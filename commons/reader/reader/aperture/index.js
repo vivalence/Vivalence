@@ -215,7 +215,7 @@ async function* added(ctx) {
 }
 
 async function* put(ctx) {
-  const headers = ctx.request.raw.headers;
+  const headers = ctx.request.headers;
   const bytes = new Uint8Array(await new Response(ctx.request.raw.body).arrayBuffer());
   const type = headers.get("content-type") ?? "text/plain";
   const name = decodeURIComponent(DISPOSED.exec(headers.get("content-disposition") ?? "")?.[1] ?? "dropped");

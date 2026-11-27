@@ -112,6 +112,9 @@
   "vYYYY.MM.N rolling, month two digits · vN.N.N LTS": 7,
   "deno.jsonc version → tag → mount stamp": 3,
   ":2026.11 moves, :v2026.11.N never": 1,
-  "jj describe · new · tag set, git push <remote> <tag>": 4
+  "jj describe · new · tag set, git push <remote> <tag>": 5,
+  "a pipeline starts on a tag vYYYY.MM.N only; the tag deploys prod": 6,
+  "registry.sh (which digest each image holds under a tag)": 1,
+  "contextmap: a mode entry's TOOLED · PRIMED maps in a recipe": 7
 }
 ```

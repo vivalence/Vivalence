@@ -29,7 +29,7 @@ A pipeline starts on a tag `vYYYY.MM.N` only (`.gitlab-ci.yml:3`). A branch push
 
 On a tag the pipeline stops before the first build when the tag is not `v` + the version.
 
-`deploy-anima` · `deploy-runtime` exist only when GitLab holds `COOLIFY_TOKEN` and `COOLIFY_BASE`, unprotected: then a tag's push deploys prod.
+A tag's push deploys prod: `deploy-anima` · `deploy-runtime` POST Coolify's `/api/v1/deploy` after the build. Before the tag, prod's Dockerfile is built to a throwaway tag and booted on a cloned volume: a registry package behind the tree fails there.
 
 ## publishing
 

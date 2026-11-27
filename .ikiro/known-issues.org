@@ -3165,3 +3165,33 @@ A mode whose =PRIMED= holds a lazy key covering its own home loses its own prime
 The same scratch boot with =PRIMED: { "/runtime/house": "lazy" }=: the bot's =role= left the system prompt and stood as =/role= under =primer=. With ="/runtime/house/mode/bot/personal": "eager"= beside it, =role= is back (407 chars).
 ** Workaround
 An eager key on the mode's own reference, as =~/.viva/instances/localhost/instance.viva.jsonc:24= now holds.
+
+* wakaru-fails-spanish-on-prods-database — OPEN (11-27)
+** Symptom
+With =@education/game/wakaru= in the spanish daemon's =modes=, a boot on a clone of prod's volume ends =r/runtime/d/spanish FAILED=, =UNIQUE constraint failed: Intent.user, Intent.slug, Intent.mode=, and the runtime with it.
+** Root cause
+Unread.
+** Evidence
+11-27, R000, a fresh clone each run: the 11-26 image and the =2026.11.3= image both fail; =nyan= alone and =francesca= alone boot. The clone holds 10 Intent slugs twice (two users) under one mode and =wander= once.
+** Workaround
+=wakaru= stays out of prod's recipe.
+
+* a-registry-package-behind-the-tree-breaks-prods-build — OPEN (11-27)
+** Symptom
+Prod's image build stops at =viva registry/tap=: =Cannot read properties of undefined (reading 'directory')=.
+** Root cause
+The build taps each package's GitHub =master=. =registry-education= =5413e9b8= called =paladin.prime.directory= (=modes/tactics/harvest/harness.js:4=), which the belt of =2026.11.3= no longer has. Nothing in a release holds the packages against the tree.
+** Evidence
+11-27: the build passed once =4837eb86= was pushed. chess, assembly and droneaid still hold unpushed local work (8 · 10 · 40 files).
+** Workaround
+Before a tag: build prod's Dockerfile to a throwaway tag on R000 and boot it on a cloned volume.
+
+* suites-red-at-v2026.11.3 — OPEN (11-27)
+** Symptom
+One shot from the root, =HOME= empty: =systems/runtime/tests/harness.metadata.snapshot.test.js:21= /"the strip pins"/ fails on a pin under =tests/snapshots/=; =commons/fixtures/memo/tests/= fails in three files (=OpenTUI native FFI is not available= · =svelte/internal/disclose-version= unresolved); pipeline 253's =build-and-push= failed twice before it passed.
+** Root cause
+Unread, all three.
+** Evidence
+=.ikiro/cut/2026.11.3.org= · =.ikiro/cut/2026.11.5.org=.
+** Workaround
+None.

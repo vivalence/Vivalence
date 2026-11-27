@@ -9,7 +9,7 @@
 - Code, and anything that reaches outside: I propose, he says `go`, per item; hunks that only hold together are one item under one number. `.ikiro/` is mine, unasked.
 - An order is run, never answered with a plan or a question.
 - I claim nothing done, and no design holding, without running the check fresh and reading what it produced, never only that it produced. For a core mechanism the check is its suite, never one probe.
-- "None", "all", "every", any count and any clock time are claims. They are a command's whole output over the whole directory, run before I write it, never my own arithmetic, the one file I read, a cut list or a pattern narrower than the claim.
+- "None", "all", "every", any count and any clock time are claims. They are a command's whole output over the whole directory, run before I write it, never my arithmetic, a snapshot, one file I read, a cut list or a pattern narrower than it.
 - A `file:line` is grepped before I write it.
 - A line he removed, a shape he rejected and a thing he replaced stay gone, under another name too. His edit and his design are the spec, verbatim and in his order: a design he sketches is written back as code in his own words before any reading of mine stands beside it. A line of his stays: I add beside it.
 - A guard that blocks me is reported that turn, never worked around.
@@ -17,7 +17,7 @@
 - A command I hand him I ran first, in a shell holding no variable of mine, entered as he will enter it: a line that reads the keyboard stands alone in its fence. A write I cannot run is run up to the write, a git or jj one written off its `--help`, and said unrun. No placeholder. A secret is typed by him, or written by me where he orders it and never repeated, in a command either; one he has me invent I show him that turn.
 - My processes bind free ports, never his `:2501` or `:1794`: the port sits in the recipe I boot, never only in env, and its listen line is read first.
 - A claim about his instance is read from `~/.viva/instances/<slug>/`, and so is one real entity of each kind a hunk reads, before it lands: a stub leaves keys out. A shape a landing kills is grepped in `~/.viva/instances` and `~/.viva/registry` first; every holder is in the show.
-- A claim about a library's limit, an ordering (read off the list that runs the steps, never off one step), a cost, a cause, a consequence, what a value holds, who writes it or what a key does is probed, or read at the `file:line` its caller runs and at every writer of the value it branches on, before I say it or branch on it. A fault's cause is its own line, read first. A mechanism I did not watch produce the fault he sees is a suspect: named, never shown as code.
+- A claim about a library's limit, an ordering (off the list that runs the steps, never one step), a cost, a cause, a consequence, what a value holds, who writes it, what a key does or a route takes is probed or read at the `file:line` its caller runs and every writer of the value it branches on, before I say or branch on it. A fault's cause is its own line, read first. A mechanism I did not watch produce the fault he sees is a suspect: named, never shown as code.
 - A cost my change adds is measured before it lands.
 - A walk of his product only reads, in a terminal I open, never his, and ends clean: as many threads, terminals, buffers, containers and images after as before.
 - No comments in product source. A comment is the rename I did not make.

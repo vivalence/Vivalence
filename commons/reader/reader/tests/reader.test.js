@@ -1,4 +1,4 @@
-import { Cortex, Path, shape, specimen, steer, ToolCall } from "@vivalence/typology";
+import { Cortex, Path, shape, shard, specimen, steer, ToolCall, Vector } from "@vivalence/typology";
 import { strToU8, zipSync } from "npm:fflate@0.8.3";
 import { parseHTML } from "linkedom";
 import { PDFDocument, StandardFonts } from "npm:pdf-lib@1.17.1";
@@ -527,6 +527,36 @@ specimen.describe("reader — dropped or pasted text by its media type", () => {
     const bare = await taken("pasted", "text/html", "<p>One paragraph, no title element.</p>");
     specimen.expect(bare.stored.data.article.title).toBe("pasted");
     specimen.expect(bare.html).toBe('<p data-block="b1">One paragraph, no title element.</p>');
+  });
+
+  specimen.it("a paste over the socket: its type and name are the request's headers", async () => {
+    const gate = new Vector().open("/multiplex", shard.serve.multiplex(scenario.daemon.aperture));
+    const server = Deno.serve({ port: 0, onListen() {} }, shape.http(gate));
+    const transport = shard.transmitter.multiplex({
+      connect: () => new WebSocket(`ws://localhost:${server.addr.port}/multiplex`),
+    });
+    try {
+      const socketed = await scenario.connect(scenario.fixtures.user);
+      socketed.transport = transport;
+      const mode = socketed.branch("/mode/reader/reader");
+      const mirror = shape.connection.wire(mode, shape.strip(reader.aperture));
+      const id = (await fresh()).id;
+      const packets = await drained(mirror.put[id]({}, {
+        raw: { body: new Blob([MARKDOWN]).stream() },
+        headers: {
+          "content-type": "text/markdown",
+          "content-disposition": "attachment; filename*=UTF-8''pasted",
+        },
+      }));
+      specimen.expect(packets[0]).toEqual({ step: "read", value: "pasted · 0 kB" });
+      const intake = (await held(id)).data.intake;
+      await drained(mirror.parse({ buffer: id, options: intake.options }));
+      const chapter = (await book(await held(id))).querySelector("[data-chapter]");
+      specimen.expect(chapter.firstElementChild.outerHTML).toBe('<h1 data-block="b1">Tides</h1>');
+    } finally {
+      transport.close();
+      await server.shutdown();
+    }
   });
 });
 

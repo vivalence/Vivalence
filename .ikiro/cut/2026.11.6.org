@@ -1,0 +1,29 @@
+#+title: release v2026.11.6 — the reader's put reads the request's headers
+#+status: DECLARED 11-27: =deno.jsonc:2= reads =2026.11.6=, no tag, nothing pushed
+# writer: agent · limit: 5000 chars · named after =deno.jsonc:2=
+
+* intent
+
+/"deploy 11.6"/
+
+* the release
+
+The tree is =v2026.11.5= plus two product files (=git diff --stat v2026.11.5=, 11-27, read off the disk).
+
+- changed =commons/reader/reader/aperture/index.js:218=, his: =put= reads =ctx.request.headers=, no longer =ctx.request.raw.headers=
+- its test: =commons/reader/reader/tests/reader.test.js=, 1 passed (35 steps), one shot, =HOME= empty
+- changed =deno.jsonc:2=: =2026.11.5= → =2026.11.6=
+- no migration step
+
+* before the tag, R000, 11-27
+
+- prod's Dockerfile built to a throwaway tag on the =2026.11.5= base: exit 0, 5 packages tapped (education =4837eb8=, chess =b609c91=, assembly =2ec5c3d=, droneaid =e4d1243= on GitHub)
+- booted on a clone of prod's volume with the live recipe: =RUNNING= after 15 s
+- backup: =/data/backup/mountpoint-2026-11-27-2026.11.6.tgz=
+- the rehearsal's image, volume and temp files are removed
+
+* handoff
+
+- next, his :: the four lines of =.ikiro/world/codemap/release.md= with =v2026.11.6=; the push to =origin= deploys prod
+- then, mine :: watch the three jobs and both hosts
+- open :: as =.ikiro/cut/2026.11.5.org=
