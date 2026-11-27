@@ -1,0 +1,35 @@
+#+title: release v2026.11.4 — the first tag that deploys prod
+#+status: DECLARED 11-27: =deno.jsonc:2= reads =2026.11.4=, no tag, nothing pushed
+# writer: agent · limit: 5000 chars · named after =deno.jsonc:2=
+
+* intent
+
+/"but lets trigger it by pushign a tag"/ · /"2026.11.4"/
+
+* the release
+
+The tree is =v2026.11.3= plus one product file (=git diff --stat v2026.11.3=, 11-27: =deno.jsonc= and two cut files).
+
+- changed =deno.jsonc:2=: =2026.11.3= → =2026.11.4=
+- not in: an rc. =v2026.11.4-rc.1= is refused by =.gitlab-ci.yml:3=, =.gitlab-ci.yml:28= and =subsystems/typology/gestalten/belt/release.js:1= (=.ikiro/reference/release/rc.probe.js=)
+- no migration step of its own. A mount on =2026.11.0= or =2026.11.1= hears nothing above =2026.11.0=
+
+* what the tag does
+
+The first pipeline with =COOLIFY_TOKEN= and =COOLIFY_BASE= set: =build-and-push=, then =deploy-anima= and =deploy-runtime= call Coolify. Never run before.
+
+* the rehearsal, R000, 11-27
+
+The =2026.11.3= base, built from Coolify's own Dockerfile, taps fresh, on a clone of prod's volume, no port:
+
+- build: exit 0 after =registry-education= =4837eb86= reached GitHub; before it =viva registry/tap= threw on =paladin.prime.directory= (=modes/tactics/harvest/harness.js:4=)
+- boot, the live recipe (md5 =0ce4e359…=): =RUNNING= after 25 s; applies =Migration…_vivalence@2026.11.3=; reinstalls the =harness/runtime= dataset
+- with =@education/game/wakaru=: =r/runtime/d/spanish= FAILED, =UNIQUE constraint failed: Intent.user, Intent.slug, Intent.mode=, the runtime with it. Cause unread. Same on the 11-26 image. Not in the recipe
+- backup before the deploy: R000 =/data/backup/mountpoint-2026-11-27-deploy.tgz=
+
+* handoff
+
+- next, his :: the five lines of =.ikiro/world/codemap/release.md= with =v2026.11.4=
+- then, mine :: watch the three jobs, both hosts, one restart of the runtime after the dataset reinstall, a surface probe
+- open, his :: =wakaru= on prod · chess, assembly, droneaid hold unpushed work locally (8 · 10 · 40 files) · rc versions
+- owed :: =v2026.11.3='s reds, unchanged

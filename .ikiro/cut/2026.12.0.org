@@ -1,5 +1,5 @@
-#+title: cut 2026.12.0 — the type system, npm and jsr, featureset f
-#+status: DECLARED: four scope items in his words, three moved here from =2026.11.0= on 11-27; the census is 1 green of 16, read 11-23; four rulings open
+#+title: cut 2026.12.0 — the type system, npm and jsr, featureset f, the first pitch
+#+status: DECLARED: six scope items in his words, three moved here from =2026.11.0= on 11-27, the pitch deck and the demo video folded in on 11-27; the census is 1 green of 16, read 11-23; four rulings open
 # writer: agent · limit: 6000 chars · the file is named on his /"move these to 26.12."/; =deno.jsonc:2= still says =2026.11.0=
 
 * intent
@@ -17,6 +17,8 @@
 
 /"dictation. ignore two way call. thats 26.12"/ (11-27)
 
+/"first pitch. i want to write a pitch deck (some js presentation format) and a video product demo."/ · /"lets fold that into 2026.12.0"/ (11-27)
+
 * scope
 
 | item | quest | measure | now | owed |
@@ -25,6 +27,8 @@
 | npm and jsr | this file | the census, greens of 16 | 1 | his ruling 2 |
 | featureset f | — | uncollected (ruling 4) | — | — |
 | two way call | =m123-call-faculty= | unruled | =/call= passed on a rig 11-17 (C4) | his walk · milestone 8, a native call provider |
+| the pitch deck | =pitch= | unruled | the story, twelve beats of his voice message | its comms folder · ruling 5, then milestones 1–3 |
+| the product demo video | =pitch= | unruled | — | its ruling 4, then milestones 4–6 |
 
 * census
 

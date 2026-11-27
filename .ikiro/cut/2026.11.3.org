@@ -1,5 +1,5 @@
 #+title: release v2026.11.3 — the tree since the channel tag, a pipeline on tags only
-#+status: DECLARED 11-27: =deno.jsonc:2= reads =2026.11.3=, no tag, nothing pushed; four suites run before the version moved, three carry reds
+#+status: TAGGED 11-27: =v2026.11.3= on =smwzprml= =665a23a2=, on =origin= and =github=, pipeline 251 green; prod still runs the 11-26 image: pipeline 251 ran before the two variables stood, no deploy job existed
 # writer: agent · limit: 5000 chars · named after =deno.jsonc:2=
 
 * intent
@@ -37,17 +37,24 @@ The tree is =v2026.11.1= plus his open work: 150 files, 3239 insertions, 1535 de
 - commons folders run: =fixtures/memo/tests= · =hallucinators= · =social= · =publishers/blog/tests= · =instances/hello-world/tests=
 - after the version moved: =viva --help= exit 0 · =release.test.js= 1 passed (5 steps)
 
-* the deploy, as read on prod 11-27
+* the deploy, as read on prod before the wiring
 
-- =.gitlab-ci.yml:52= =deploy-anima= · =:61= =deploy-runtime= exist only when =COOLIFY_TOKEN= and =COOLIFY_BASE= are set. GitLab holds no CI variable: project, group and instance tables are empty. The two jobs have never existed
-- Coolify: the API is on, no address list, =https://cool.vivalence.com=. One token, named =COOLIFY_TOKEN=, abilities =deploy= · =read=, never used
-- =https://cool.vivalence.com/api/v1/deploy?uuid=none= from a container on S000 answers 401
+- GitLab held no CI variable, so =.gitlab-ci.yml:52= =deploy-anima= · =:61= =deploy-runtime= never existed
 - a service's deploy by API is =StartService::run= (=app/Http/Controllers/Api/DeployController.php:561=). Never run on these two
 - the runtime's =.env= keys are all in Coolify's table
 
+* after the tag, 11-27
+
+- GitLab =19.5.3= → =19.5.9= → =19.6.2= (=~/gitlab-upgrade/hop.sh=, O000). Backup =1795803104_2026_11_27_19.5.3=, config =~/gitlab-upgrade/gitlab-config-2026-11-27.tgz=. Coolify's pin moved by SQL, old row I000 =/home/beef/coolify-service-15-20261127.json=
+- Coolify token =gitlab-ci deploy=: deploy · read, =runtime= and =anima= only, no expiry
+- GitLab project =beef/viva=: =COOLIFY_TOKEN= masked, the token without its =N|= (a masked value refuses =|=; Sanctum finds a bare token by hash, =vendor/laravel/sanctum/src/PersonalAccessToken.php:60=) · =COOLIFY_BASE= = =https://cool.vivalence.com/api/v1/deploy=. Both unprotected
+- R000's recipe carries the local maps: the bot's =TOOLED= · =PRIMED=, =@droneaid/topography/models= with =HARNESS= · =CONVERSATION=, the reader's =ocr=. Old file =instance.viva.jsonc.bak-20261127=. No restart. Rehearsed on the running image, cloned volume: =RUNNING=, no fault
+- the probe: =.ikiro/reference/release/recipe.probe.js=
+
 * handoff
 
-- next, his :: the two variables in GitLab, then the five lines of =.ikiro/world/codemap/release.md= with =v2026.11.3=
-- open, his :: with the variables set, the tag's push deploys prod: no backup before it, no rehearsal, a rebuild that taps each registry package's =master=
+- next, his :: the first deploy through the pipeline: no deploy job has run yet, the token has never been used
+- open, his :: spanish on prod keeps its four modes commented out; local adds =nyan= · =wakaru= · =francesca= and the =nlp= consume, not copied · S000's recipe is untouched
+- open, his :: a tag's push deploys prod: no backup before it, a rebuild that taps each registry package's =master=; a boot that reinstalls a dataset wants one restart
 - owed :: the reds above · no test holds the tag rule · =.gitlab-ci.yml:28= and =:44= still ask =-n "$CI_COMMIT_TAG"=, always true now
 - mine, on his machines :: =curlimages/curl:latest= pulled on S000 by my probe · =jj st= ran once without =--ignore-working-copy=
