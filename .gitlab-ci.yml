@@ -56,7 +56,9 @@ deploy-anima:
   rules:
     - if: $COOLIFY_TOKEN && $COOLIFY_BASE
   script:
-    - curl --fail -H "Authorization:Bearer $COOLIFY_TOKEN" "$COOLIFY_BASE?uuid=xkgcgwck8k08cgs8okoo4sko"
+    - >-
+      curl --fail -X POST -H "Authorization:Bearer $COOLIFY_TOKEN"
+      "$COOLIFY_BASE?uuid=xkgcgwck8k08cgs8okoo4sko"
 
 deploy-runtime:
   stage: deploy
@@ -65,7 +67,9 @@ deploy-runtime:
   rules:
     - if: $COOLIFY_TOKEN && $COOLIFY_BASE
   script:
-    - curl --fail -H "Authorization:Bearer $COOLIFY_TOKEN" "$COOLIFY_BASE?uuid=egcwkgw0cwg0kkwko4owooco"
+    - >-
+      curl --fail -X POST -H "Authorization:Bearer $COOLIFY_TOKEN"
+      "$COOLIFY_BASE?uuid=egcwkgw0cwg0kkwko4owooco"
 # TODO
 # only:
 #   - main

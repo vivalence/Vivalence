@@ -1,6 +1,6 @@
 #+title: pitch — the first pitch: a deck in a js presentation format, a product demo video
 #+filetags: :pitch:deck:demo:release:
-#+status: DECLARED 11-27, milestone 2 LANDED: the frame stands at =/Users/finn/vivalence/coorporation/30-39_funding/31_pitches/31.01_first-pitch/=, one slide shows; the story is twelve beats of his voice message; audience ruled; the beats, the ask and the demo walk open
+#+status: TANGLED 11-27: thirteen slides stand in =/Users/finn/vivalence/coorporation/30-39_funding/31_pitches/31.01_first-pitch/deck.md=, reveal.js over one markdown file; his walk, the ask, the theme and the demo walk open
 # writer: agent · limit: 8000 chars · UNNUMBERED · scope of =.ikiro/cut/2026.12.0.org=
 
 * intent
@@ -38,7 +38,7 @@ His close: /"es ist mir gut gelungen, dieses Ding zu bauen ... jetzt in die Welt
 | 2 | /"audience is semi technical and entrepreneurial."/ | RULED 11-27 |
 | 3 | /"home is coorporatoin somethweer in comms."/ · /"organization!"/ · /"/Users/finn/vivalence/coorporation/30-39_funding/31_pitches"/ | RULED 11-27: the last path, his folder. The deck is =31_pitches/31.01_first-pitch/= |
 | 4 | /"demo walk needs to be settled based on story adn availability."/ | OPEN until milestone 1; what stands is under =* availability= |
-| 5 | — | OPEN: which beats the deck keeps, and its length. The message names no ask |
+| 5 | /"ok write .md file"/ | RULED 11-27 on the thirteen slides of =31.01_first-pitch/deck.md=: beat 10 is the title, beat 12 stands before beat 11, the demo sits on the ledger slide; OPEN: the ask, its slide is empty |
 
 * as code
 
@@ -98,9 +98,9 @@ What the message names, against what stands. Read by folder name only, no packag
 
 | # | step | green when | state |
 |---+---+---+---|
-| 1 | the story | he rules the beats and their order (ruling 5), for a semi technical and entrepreneurial audience | DECLARED |
+| 1 | the story | he rules the beats and their order (ruling 5), for a semi technical and entrepreneurial audience | LANDED 11-27, the ask open |
 | 2 | the format | one slide of =31.01_first-pitch/deck.md= shows in a browser | LANDED 11-27: =index.html= · =deck.md= · =theme.css= · =package.json= (reveal.js =6.0.2=); headless Chrome read one parsed slide, =<h1>vivalence= |
-| 3 | the deck | every kept beat is a slide, he walks it start to end | DECLARED |
+| 3 | the deck | every kept beat is a slide, he walks it start to end | TANGLED 11-27: thirteen slides, twelve with notes, in =deck.md=; =theme.css= empty; his walk owed |
 | 4 | the demo walk | ruling 4 stands, the walk is written step by step, each step runs on an instance | DECLARED |
 | 5 | the recording | the walk is recorded once, whole, off a clean instance | DECLARED |
 | 6 | the video | the cut plays inside the deck, or beside it | DECLARED |
@@ -111,4 +111,4 @@ What the message names, against what stands. Read by folder name only, no packag
 
 * next
 
-His ruling 5: the beats a semi technical and entrepreneurial audience keeps, their order, the ask.
+His walk of the thirteen slides, and the ask. Then the demo walk on the ledger (ruling 4).

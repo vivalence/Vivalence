@@ -1,5 +1,5 @@
 #+title: release v2026.11.4 — the first tag that deploys prod
-#+status: DECLARED 11-27: =deno.jsonc:2= reads =2026.11.4=, no tag, nothing pushed
+#+status: TAGGED 11-27: =v2026.11.4= on =nrtltlqr= =6ce40d73=, on =origin= only (his /"skip github"/); pipeline 252: =build-and-push= green, =deploy-anima= · =deploy-runtime= failed, Coolify answered 405. Images pushed, prod not deployed
 # writer: agent · limit: 5000 chars · named after =deno.jsonc:2=
 
 * intent

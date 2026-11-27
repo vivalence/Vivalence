@@ -1,0 +1,20 @@
+#+title: release v2026.11.5 — the deploy jobs POST
+#+status: DECLARED 11-27: =deno.jsonc:2= reads =2026.11.5=, no tag, nothing pushed
+# writer: agent · limit: 5000 chars · named after =deno.jsonc:2=
+
+* intent
+
+/"but lets trigger it by pushign a tag"/ · pipeline 252 failed at both deploy jobs
+
+* the release
+
+- changed =.gitlab-ci.yml= =deploy-anima= · =deploy-runtime=: =curl --fail -X POST=. Coolify 4.6.0 answers a GET on =/api/v1/deploy= with 405 /"This endpoint has changed to a POST request."/ (=routes/api.php:158= · =app/Http/Controllers/Api/OtherController.php:14=); the deploy is =routes/api.php:159=, =uuid= read by =$request->input=
+- changed =deno.jsonc:2=: =2026.11.4= → =2026.11.5=
+- the token passed on 252: Coolify stamped =gitlab-ci deploy= used at 19:38:52 UTC
+
+* handoff
+
+- next, his :: the lines of =.ikiro/world/codemap/release.md= with =v2026.11.5=
+- then, mine :: watch the three jobs and both hosts, one restart of the runtime after the dataset reinstall, a surface probe
+- unrun :: the POST itself; =StartService::run= on these two services
+- the rehearsal, the backup and what is open: =.ikiro/cut/2026.11.4.org=
