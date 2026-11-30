@@ -1473,31 +1473,7 @@ specimen.describe("blog — the twitch: TWITCHY, a File entity recorded under so
 });
 #+END_SRC
 
-*** what ran — clones =base3= (the tree) · =m= (tree + the above)
-
-| run | result |
-|---|---|
-| =subsystems/paladin/tests/watch.test.js= ×3 | ok, 1 passed (4 steps) |
-| =commons/publishers/blog/tests/blog.test.js= ×3 | ok, 4 passed (15 steps): 4 press · 6 button (a real boot) · 2 watch (a real boot) · 3 twitch (real population, in process) |
-| mutation: the watch's handler emptied | both watch steps FAILED |
-| mutation: the twitch's =source/= guard out · its =?.= out | the third twitch step FAILED, each |
-| mutation: the =css= row out | the media-type step FAILED |
-| mutation: the attachment's =..= guard out | ok, 15 steps (unreachable, above) |
-| =methods/census-suites.sh= =base3= vs =m= | ten suites equal by red name; paladin 282 → 286 steps |
-
-In no test: a click on the button in a browser (the bundle is fetched and holds =mode.call.build()=; nothing mounts it) · the runtime-seated mount · anything on his =:2501=.
-
-*** what ran 11-23, the land — clones =base4= (the tree, moved wide since =base3=) · =c= (tree + the above, =VIEWABLE= in the manifest)
-
-| run | result |
-|---|---|
-| =commons/publishers/blog/tests/blog.test.js= on =c= (the button's boot adds NO word) | ok, 4 passed (15 steps) |
-| =subsystems/paladin/tests/watch.test.js= on =c= | ok, 1 passed (4 steps) |
-| mutation: =VIEWABLE= out of the manifest | the view step FAILED (no View entity), 14 of 15 |
-| =blog.probe.js <c> none=, a real process | bundle 200 =text/javascript= · =theme.css= 200 =text/css= · a hand save 404 until =/build= |
-| =methods/census-suites.sh= =base4= vs =c= | ten suites equal by red name; paladin 282 → 286 steps |
-| the land, =landc.sh= | 14 files, each =cmp= equal to =c=; =:2501= pid 10048 → 79153, =RUNNING= |
-| on the tree after: the two suites + =populate= · =registry.integrity= · =registry.wire= | ok, each |
+In no test: a click on the button in a browser (nothing mounts the bundle) · the runtime-seated mount · anything on his =:2501=.
 
 ** the real blog — BUILT 11-23 night on a clone, LANDED the same night on his /"go."/
 
@@ -1509,7 +1485,7 @@ His order: /"build me a real writing and publishing mode. fully featured blog li
 - attachment: =/= · =/on/eva= · =/on/eva.html=, =etag= + =no-cache= + 304
 - desk (=buffer/Blog.jsx=): shelf · textarea · pressed preview (=/source/preview=, drafts too) · save = write + build · picture drop → =source/images/=; routes =/source/list · read · write · remove · preview · upload/:name=
 
-Ran on the clone: blog suite =ok | 5 passed (34 steps)= (baseline 16) · ten mutations each red (=blog-0.2.mutate.py=) · registry.integrity · registry.wire · modes · watch ok · =site.probe.js= (a real boot, his five essays + seven pictures: build 157 ms cold · 83 ms unchanged; pages seen in a browser). DEPARTURES: a title comes from front matter or the file name, never the first headline · org prints no =<h1>= of its own · links are clean (=on/eva=). NOT run: the desk in anima (bundle built and fetched only) · his =:2501= (down at 22:52) · a census. LANDED: 10 files =cmp= equal to the clone + =gif: "image/gif"= (=typology/schematics/scalars/mime.js:40=, his /"amen"/); on the tree after: blog =ok | 5 passed (34 steps)= · mime · bundle · bundler · registry.integrity · registry.wire · modes · traits.receive ok; his seat (copied first to =~/.viva/bak/instances/mode_publisher_blog-20261123/=) holds 5 essays · 7 pictures · =robots.txt= · =linktree.md= · =site.json=; =:2501= down, nothing pressed there yet. OWED, mine: the site's settings (name · url · head · language) are read off =site.json= in the mountpoint, a departure from codestyle's mask rule; the mask's place is =statics= on his recipe's entry (=Mask=, =typology/schematics/primitives/instance.ts:20=), the reader to write is the mode's own mask, his =go= first · a step in =subsystems/typology/tests/schematics/mime.test.js= holding =mime.of("a.gif")= = =image/gif= (the row landed under no test) · the census ran 11-24: reds equal by name but one known ghost flake. Found: =/essays= of his old site is 404 · =FILESET= re-record of the new sheet on his mount unprobed.
+Ten mutations, each red: =blog-0.2.mutate.py=. A real boot with his essays: =site.probe.js= (build 157 ms cold · 83 ms unchanged). DEPARTURES: a title comes from front matter or the file name, never the first headline · org prints no =<h1>= of its own · links are clean (=on/eva=). NOT run: the desk in anima (bundle built and fetched only) · his =:2501= (down at 22:52) · a census. LANDED: 10 files =cmp= equal to the clone + =gif: "image/gif"= (=typology/schematics/scalars/mime.js:40=, his /"amen"/); on the tree after: blog =ok | 5 passed (34 steps)= · mime · bundle · bundler · registry.integrity · registry.wire · modes · traits.receive ok; his seat (copied first to =~/.viva/bak/instances/mode_publisher_blog-20261123/=) holds 5 essays · 7 pictures · =robots.txt= · =linktree.md= · =site.json=; =:2501= down, nothing pressed there yet. OWED, mine: the site's settings (name · url · head · language) are read off =site.json= in the mountpoint, a departure from codestyle's mask rule; the mask's place is =statics= on his recipe's entry (=Mask=, =typology/schematics/primitives/instance.ts:20=), the reader to write is the mode's own mask, his =go= first · a step in =subsystems/typology/tests/schematics/mime.test.js= holding =mime.of("a.gif")= = =image/gif= (the row landed under no test) · the census ran 11-24: reds equal by name but one known ghost flake. Found: =/essays= of his old site is 404 · =FILESET= re-record of the new sheet on his mount unprobed.
 
 ** the desk to the comp — TANGLED on a clone, =blog-0.5.diff=
 
@@ -1540,7 +1516,7 @@ The port drops what the live screen had:
 - status bar: =saved 11:02= · =unsaved= (titlebar) · =autosave 5s= · =⌘P commands= · =removed <path>= · =N placed=.
 - the inspector with no source open; an outline row's line number; the palette's fuzzy match (substring, the comp's hit mark).
 
-Ran on the clone: blog suite =ok | 6 passed (38 steps)=, before and after · =desk.probe.js= in a browser, no console error: porcelain at 1320 (welcome · write · split · preview tablet · focus · unsaved · busy · both faults · remove · palette · settings · line numbers), northsea at 1320 (split · outline · media · stats · both empty panes · a seam dragged), 390 (write · both drawers · palette · settings · preview). NOT run: the desk in anima · a drop or an upload · a move · autosave · the census.
+Seen in =desk.probe.js=, porcelain · northsea · 390. NOT run: the desk in anima · a drop or an upload · a move · autosave · the census.
 
 *** the comp, pass 2 — on the canvas, not in =blog-0.5.diff=
 
@@ -1558,7 +1534,7 @@ His order: /"do another pass"/ · /"improve"/. The canvas holds it; =comp/= + =b
 
 The port owes (a =blog-0.6.diff=, his go first): each line above in =Blog.jsx= · =editor.js=; the hung marks as a decoration on lezer's =HeaderMark= · =QuoteMark= (unprobed); a title that grows in Firefox (=scrollHeight=, unprobed); =comp/sheet.py:56= reads no nested block, the two =@container= wrappers would be dropped (read, not run).
 
-Seen: every state rendered from the two files by a static expander (the canvas's own runtime not run), porcelain at 1280 · northsea at 390, plus northsea 1440 live · porcelain 390 (welcome · write · preview · remove) · line numbers on · a long title in split · focus. NOT seen: the canvas itself in a browser · Firefox · a click.
+NOT seen: the canvas itself in a browser · Firefox · a click (rendered by a static expander, its runtime not run).
 
 * milestones
 
@@ -1569,52 +1545,15 @@ Seen: every state rendered from the two files by a static expander (the canvas's
 | a real blog: write · press · serve | LANDED 11-23 night on his /"go."/ (=** the real blog=): the mode's 10 files + the =gif= row, one pass; his essays in his seat; his first save owed |
 | the desk an editor | LANDED 11-24 as 0.4 (=blog-0.4.diff=), no fresh go; OWED: a kit + token suite step, four =.kit-= misnames, =white= |
 | the desk to the comp | TANGLED 11-24 on a clone (=blog-0.5.diff=), his go owed; the comp moved on (pass 2, =comp-2.diff=), unported |
-| a page is born a page | TANGLED, his /"amen"/: =new essay= (dated, =on/=) · =new page= (undated) over the 0.4 desk, =blog-fresh-essay-page.diff= (=patch -p1= at the root); his =land= owed; 0.5 rewrites the same lines |
+| a page is born a page | TANGLED, his /"amen"/: =new essay= (dated, =on/=) · =new page= (undated) over the 0.4 desk, =blog-fresh-essay-page.diff= (=patch -p1= at the root); his =land= owed |
 
 * testing assessment
 
-Run 11-21 on an APFS clone of the tree (no =.git= · =.jj= · =.env=), =HOME= empty, serial, pristine then changed:
-
-| suite | pristine | changed |
-|---|---|---|
-| =subsystems/typology/tests/traits.test.js= | ok, 2 passed (12 steps) | ok, 2 passed (12 steps) |
-| =subsystems/typology/tests/traits.snapshot.test.js= | ok, 2 passed (6 steps) | ok, 2 passed (6 steps) |
-| =systems/runtime/tests/mint.test.js= | ok, 6 passed (29 steps) | ok, 6 passed (29 steps) |
-| =systems/runtime/tests/mode/twitch.test.js= | ok, 1 passed (3 steps) | ok, 1 passed (7 steps) |
-| =systems/runtime/tests/mode/traits.test.js= | ok, 2 passed (24 steps) | ok, 2 passed (24 steps) |
-| =systems/runtime/tests/runtime/beats.coverage.test.js= | ok, 1 passed (10 steps) | ok, 1 passed (11 steps) |
-| =subsystems/paladin/tests/registry.integrity.test.js= | ok, 2 passed (10 steps) | ok, 2 passed (10 steps) |
-| =subsystems/paladin/tests/registry.wire.test.js= | ok, 3 passed (15 steps) | ok, 3 passed (15 steps) |
-| =subsystems/paladin/tests/settle.test.js= | ok, 2 passed (27 steps) | ok, 2 passed (27 steps) |
-| =systems/runtime/tests/modes.test.js= | ok, 4 passed (8 steps) | ok, 4 passed (8 steps) |
-
-Each new step went red once with its hunk out (the two mount rows · the graft row), green restored. The quest's blocks replayed on a fresh clone: 13 hunks · 2 new files · 0 missed, 8 of 8 files =cmp= equal to the tested clone.
+The ten suites of the area: =subsystems/typology/tests/traits.test.js= · =subsystems/typology/tests/traits.snapshot.test.js= · =systems/runtime/tests/mint.test.js= · =systems/runtime/tests/mode/twitch.test.js= · =systems/runtime/tests/mode/traits.test.js= · =systems/runtime/tests/runtime/beats.coverage.test.js= · =subsystems/paladin/tests/registry.integrity.test.js= · =subsystems/paladin/tests/registry.wire.test.js= · =subsystems/paladin/tests/settle.test.js= · =systems/runtime/tests/modes.test.js=.
 
 Expanded 11-21 on his /"expand testing here."/ · /"probe"/: a sibling mode of the file's daemon hears it, a foreign daemon's file reaches none, a route naming its own mode hears only its own · a twitch route calls =ctx.mode.call.build= and the page it records builds nothing (red with the =source/= guard out: built twice) · a grafted route that throws faults on its own mode's stdout, the file stays written.
 
 MEASURED, in no test: =TWITCHY= run twice on one mode stacks, a file is heard twice.
-
-The land, 11-21 evening, on fresh clones of that hour's tree (the six target files unmoved since the tangle; replay 14 hunks · 2 new files · 0 missed, 8 of 8 =cmp= equal to the morning's clone):
-
-| run | on | result |
-|---|---|---|
-| ten suites | the whole TANGLE | green, as the table above |
-| =boot.probe.js ATTACHED absent= | the whole TANGLE · the land set | =RUNNING=; =/attached/daemon/hello/mode/publish/attached/…= 200 =text/html= · =/attached/runtime/house/mode/publish/attached/…= 200 · a mode not wearing it 404 · its aperture 401 · =/attached/file= 401 |
-| =boot.probe.js ATTACHED,TWITCHY Vector= | the whole TANGLE | =FAILED=, =twitch.dispatch is not a function= |
-| ten suites | the land set (TANGLE minus =TWITCHY=) | green, =twitch.test.js= 3 steps · =beats.coverage= 11 |
-| =methods/census-suites.sh= | pristine vs the land set | ten suites equal by red name; runtime 710 → 711 steps; the reds are the base tree's (paladin 1 step · ghost 16 · drapes 5 · hello-world 1 · memo 2), in no touched file |
-| nine suites (the capture suite on a clone only) | the TREE after the land | green; =:2501= pid 6583 → 6841, =RUNNING= |
-
-The =TWITCHY= land, 11-21 later, on two fresh clones of that hour's tree (=base2= untouched · =b= = tree + the held hunks + the two of =** ruled=):
-
-| run | on | result |
-|---|---|---|
-| ten suites | =b= | green; =twitch.test.js= 8 steps |
-| =boot.probe.js ATTACHED,TWITCHY Vector= · =Twitch= · =ATTACHED absent= | =b= | =RUNNING= ×3, both mounts 200 |
-| =boot.probe.js ATTACHED,TWITCHY Heard= (a route on =/after/mode/boot= that prints) | =b= | =RUNNING=; heard twice, once per seat: =/mode/publish/attached under null= (the runtime's) · =under hello= (the daemon's) |
-| =twitch.test.js=, the population mint out | =b= | the proof step FAILED, the seven before it ok; green restored |
-| =methods/census-suites.sh= | =base2= vs =b= | ten suites equal by red name; runtime 711 → 716 steps |
-| nine suites (the capture suite on a clone only) | the TREE after the land | green; =:2501= pid 15158 → 37212, =RUNNING= |
 
 The boot closes the gap "no boot of a runtime with a real module" for =ATTACHED= · =TWITCHY=; it is a probe, in no suite.
 
@@ -1627,7 +1566,7 @@ COVERAGE GAP: ten suites, not the census · no boot of a runtime with a real mod
 | 1 | a mode serves outside the login | =ATTACHED= · the marker rows | amen, =expose= recast | /"amen. but make this functions a bit more readable"/ |
 | 2 | a mode hears its files | =TWITCHY= | amen | /"amen"/ |
 
-2 stops · 2 amen · 0 drilled · 0 skipped. Both LANDED 11-21 (stop 2 with the population mint, =** ruled=).
+Both LANDED 11-21 (stop 2 with the population mint, =** ruled=).
 
 * deferred
 
@@ -1641,10 +1580,8 @@ COVERAGE GAP: ten suites, not the census · no boot of a runtime with a real mod
 - 11-21 /"So a obviously"/ · /"call it TWITCHY."/ · /"amen to twitchy and attached."/ · /"yours. cut."/ · /"work the attached nd twitch out to tangle adn /show-me in 1 or 2 s."/ → =* as code= TANGLED on a clone, shown; no file of the tree written
 - departure, mine, reported: =flag= was cut in the TANGLE, not on the tree (typology, under his watcher: it lands with the rest on his =land=)
 - 11-21 /"Land teh parts that are ready."/ → connoisseur · bird pass, then the land: =ATTACHED= + the marker rows, five files, one pass; =TWITCHY= held on a real boot's fault (stop 2 was amen'd on a rig that never crossed =mode.js:20=); the fix + its pin step PROPOSED in =** held=
-- connoisseur — 5 hunks read, 0 tightened, 1 handed to the bird (=twitchy.js=: its fix sits in another owner)
 - 11-21 /"mode has to export it from module and then that gets mounted like the rest"/ → the mint in =mode/lifecycle/1-population.js:55= (twin =daemon/lifecycle/1-population.js:44=), =mode.js= untouched; =TWITCHY= LANDED, six files, one pass; the proof step crosses real population with two seats of one module
 - 11-21 /"build and test all three, but we wire up only one."/ → =** the blog=: the mode, =paladin.watch=, the =css= row, two suites, on clones; 14 blocks absorbed from the clone (=tangle.py --absorb=), dry run SAME; no tree file written
-- departure, mine, reported: a python heredoc rewrote a scratch test file once (the rule says a script FILE); =mutate.py= made after
 - 11-23 /"c"/ → the button: =VIEWABLE= into the manifest, the button's boot adds no word; fresh clones (the tree had moved wide), suites · mutation · probe · census, then the land: 14 files, one pass. Read as the WHOLE show I had offered for his letter (/"I land mode + =paladin.watch= + the =css= row"/): =paladin.watch= is in core with one unworn caller, =boot.js= · =twitch.js= on the tree unworn; his to cut
 - 11-23 /"meta is off. repo has moved"/ → my land report's manifest row was dead: =VIEWABLE= had become =SURFACED= under =done/view-to-surface.org= (ruled before my land, unread by me), the blog reworked onto the File table by a sibling session; status · milestone · frontier · the probe corrected, nothing of the product touched
 - 11-23 /"a"/ to /"A keep · B cut"/ → the unworn watch · twitch · =paladin.watch= stay
@@ -1653,12 +1590,9 @@ COVERAGE GAP: ten suites, not the census · no boot of a runtime with a real mod
 * handoff
 
 - goal: a page his mode bundled answers a stranger's GET, measured against what a blog needs
-- done: terrain · the probe (features · speed · compression sizes) · =* as code= TANGLED, both stops amen, ten suites green on a clone, replay equal (14 hunks · 2 new files)
 - ruled: a mode attaches by =ATTACHED= + =attachment= at =/attached/:reference= · twitches by =TWITCHY= + =twitch= · =flag= · =opaque= cut · sources live in the mountpoint · ONE build route on the mode's aperture, the twitch calls it, a command · a tool · a view too · the file tree is the truth, the attachment serves it, buffers are hands on files · a theme of its own, standalone html + css · the demo on ONE mode
 - open, HIS: where files live. His case 11-23: the package ships build files (html body · css · js), the mode keeps =.md= · =.org= · pngs · custom css/js in its mountpoint, out of the package. LANDED 11-23, his look owed: see =** 11-23 — files answer from the File table=
-- landed 11-21: =ATTACHED= on a mode · =flag= · =opaque= cut (five files) · =TWITCHY= + the population mint (six files, =** ruled=); landed 11-23: =@commons/publisher/blog= wearing =VIEWABLE= + =paladin.watch= + the =css= row (14 files, =** the blog=); nothing of =* as code= is off the tree
-- scratch (dies with a reboot): =/private/tmp/claude-501/-Users-finn-vivalence-code-vivalence/4d66e216-9a49-46e0-8c48-d68573c5075e/scratchpad/= holds =pristine/= · =copy/= (the whole TANGLE) · =land/= (the first land) · =fix/= (the constructor reading, not taken) · =base2/= · =b/= (the =TWITCHY= land) · =base3/= · =m/= (the blog build) · =base4/= · =c/= (the blog land) · =census/= · =censusb/= · =censusm/= · =censusc/= · the =.sh= that ran them; nothing there the quest's blocks do not carry
 - unworn on the tree, RULED KEEP 11-23 (his /"a"/ to /"A keep · B cut"/): =commons/publishers/blog/boot.js= · =twitch.js= (+ their two re-exports, the suite's 5 watch · twitch steps) · =paladin.watch= (=belt/watch.js=, its barrel rows, =tests/watch.test.js=): one word on a recipe's entry wears either
-- next: his go on =blog-0.5.diff= (=** the desk to the comp=), then the desk seen in anima light, his first save (=** the real blog=), a stranger's GET of =/attached/runtime/runtime/mode/publisher/blog/= · his rulings: the attachment's =..= guard (unreachable) · compression (at compile time | at the proxy) · =Range=
+- next: his =land= of =blog-fresh-essay-page.diff= · his look at the canvas · his go on =blog-0.5.diff= or on a 0.6 that ports pass 2 and carries =new essay= · =new page=, then the desk seen in anima light, a stranger's GET of =/attached/runtime/runtime/mode/publisher/blog/= · his rulings: the attachment's =..= guard (unreachable) · compression (at compile time | at the proxy) · =Range=
 - never: a word about traits declared by a mode · traits on a buffer (his 11-21 /"Just ignore that entirely."/) · a probe under =testament/prototypes/= · a helper over a schematic (=flag=) · a rig step that sets =module.<export>= after =new Mode= as proof of a trait (it skips the assign)
-- owed: the boot in a SUITE (today a probe) · =typology/prototypes/mode.js:17= still presets a =Twitch= population replaces (kept for the rigs' hand-built modes; =aperture = null= is its sibling's form, his to rule, typology) · =commons/dashboards/dataspace/schema.js:11= hand-lists mode trait words, lacks =ATTACHED= · =TWITCHY= (and older ones) · an attachment's ctx holds =mode= · =runtime= only, no =entities= (the demo's first reader decides) · compression (at build time | at the proxy) · =Range= · =TWITCHY= twice stacks (measured, unpinned) · a mode's route names its own files (unenforced, pinned as such) · =trait-view.snapshot.json= on the tree is the pre-land capture (gitignored; his next snapshot run rewrites it)
+- owed: the boot in a SUITE (today a probe) · =typology/prototypes/mode.js:17= still presets a =Twitch= population replaces (kept for the rigs' hand-built modes; =aperture = null= is its sibling's form, his to rule, typology) · =commons/dashboards/dataspace/schema.js:11= hand-lists mode trait words, lacks =ATTACHED= · =TWITCHY= (and older ones) · an attachment's ctx holds =mode= · =runtime= only, no =entities= (the demo's first reader decides) · compression (at build time | at the proxy) · =Range= · =TWITCHY= twice stacks (measured, unpinned) · a mode's route names its own files (unenforced, pinned as such) · =trait-view.snapshot.json= on the tree is the pre-land capture (gitignored; his next snapshot run rewrites it) · the 0.4 desk on the tree: a buffer update between the two clicks disarms =remove= (=buffer/Blog.jsx:206=, =open= is no memo; 0.5's line, no go) · =/source/remove= leaves the emptied directory in =source/= and =public/= (=aperture/index.js:238=) · =scrolled= reads =scrollTop= of a null =event.target= when CodeMirror fires its own scroll event (=buffer/Blog.jsx:310=) · the library header has no =new page= · no suite mounts the desk (probes only: a page born undated · =remove= staying armed)

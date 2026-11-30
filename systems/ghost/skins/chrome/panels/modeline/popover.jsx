@@ -3,6 +3,7 @@ import { Dynamic, useRenderer, useTerminalDimensions } from "@opentui/solid";
 import { Choice, Meter, Panel, Row } from "@vivalence/sheets";
 import * as belt from "../../../../gestalten/belt/index.js";
 import * as ambient from "../../ambient/index.js";
+import { FFMPEG } from "../../drivers/index.js";
 import * as widgets from "../../widgets/index.js";
 
 export const WIDTH = 48;
@@ -205,7 +206,7 @@ export function Box(props) {
           palette={props.palette}
           value={stated(RECORDER, {
             claimed: microphone.claimed(),
-            recorder: device.microphone.recorder,
+            recorder: FFMPEG,
           })}
         />
       </Row>

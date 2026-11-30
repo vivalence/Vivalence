@@ -1,31 +1,19 @@
-<!-- writer: agent · limit: 3400 chars · launch (no paths:) · his familiarity with each concept and entity; read before anything is shown to him -->
-# familiarity — what he knows, so a show strikes relevance · importance · familiarity
+<!-- limit: 4700 chars -->
+# familiarity — what he knows
 
-## the eight levels
-
-| n | state | what a show does with it |
+| n | state | a show gives |
 |---|---|---|
-| 0 | unseen | what it is in one sentence, its data shape, its whole code, one real value |
+| 0 | unseen | one sentence, its shape, its whole code, one real value |
 | 1 | named | what it is for, its whole code, one real value |
-| 2 | placed | its signature and its effect, one line on why it is here |
-| 3 | traced | its signature only |
-| 4 | known | its name, nothing under it |
-| 5 | fluent | its name, nothing under it |
-| 6 | ruled | not shown unless it changes; then the diff alone |
-| 7 | own | never shown, never explained |
+| 2 | placed | its signature and its effect |
+| 3 | traced | its signature |
+| 4–5 | known · fluent | its name |
+| 6 | ruled | the diff, only when it changes |
+| 7 | own | nothing |
 
-0 never met · 1 knows the word · 2 knows where it sits and what it is for · 3 followed its flow once ·
-4 knows its surface · 5 knows its insides · 6 he set its shape · 7 his own words or code.
-
-## rules
-
-- A level is his word, or his use of the thing. Never my guess, never an amen.
-- A thing not listed is level 2 until he speaks.
-- A stop spends its lines on what is low here and carries the change. What is 4 and up is a bare name.
-- A low thing a stop or a rename table leans on is shown as its code before it, never after.
-- `i dont understand X` · `what is X`: X drops to 0. `i know X` · he explains X · he rules X: X rises.
-
-## the map
+- A level is his word or his use of the thing. Never my guess, never an amen.
+- A thing not listed is level 2.
+- `i dont understand X` · `what is X`: X drops to 0. He explains or rules X: X rises.
 
 ```jsonc
 {
@@ -35,15 +23,10 @@
   "a trait is cast once · thread traits HARNESSED · CONVERSATIONAL · TOOLED · PRIMED": 6,
   "TIERS · Tier · tune": 5,
   "Role: system · user · assistant": 6,
-  "Selector": 2,
   "Queue (enqueue · drain; a mode pulls it)": 6,
-  "Pipe · Span": 2,
   "Twitch dispatch: awaited, shotguns, returns nothing": 5,
   "Part kinds · the alien part": 3,
   "Request.bytes() (a body's exact bytes, read once)": 6,
-  "cortex (Vector of avenues)": 2,
-  "Thread.parent · children": 2,
-  "Buffer attached to turns (m:n)": 2,
   "Turn.history · chain: one thread, by time": 1,
   "Packet · soma.pour · soma.transcript": 1,
   "belt/soma.js: drain · merge": 0,
@@ -87,13 +70,13 @@
   "harness.js inside: claiming · requesting · chaining · composing": 0,
   "gestalten.shard.hallucination: activating · narrating · persisting": 0,
   "actorThread · directorThread, the conversation its own vector": 6,
-  "conversation.js: direct · carry": 2,
   "conversation.js: conversing · voiced · reply · acting": 1,
 
   // clients
   "dock · terminal · activities": 6,
   "a HOME reference": 0,
   "SURFACED · surfaces: stored, bundled, framed": 5,
+  "FILESET: fileset.path recorded as File entities at install": 4,
 
   // commons/social
   "Message · About (commons/social/schematics.js)": 6,
@@ -102,11 +85,7 @@
   "heard · provider · the two masks · the bot's twitch": 3,
   "statics.users on the bot mode: address → user slug": 6,
   "a service's aperture · EXPOSED on a service (aperture before tools)": 6,
-  "whatsapp graph.js: graph · meta": 2,
-  "Meta's two levels: the app (one callback) · a number (its own override)": 2,
-  "a service hosted and consumed: two masks, one module": 2,
   "the bot's own number on its consumed entry": 4,
-  "a delivery sorted by the number it was sent to · numbers": 2,
 
   // release
   "vYYYY.MM.N rolling, month two digits · vN.N.N LTS": 7,
@@ -115,6 +94,9 @@
   "jj describe · new · tag set, git push <remote> <tag>": 5,
   "a pipeline starts on a tag vYYYY.MM.N only; the tag deploys prod": 6,
   "registry.sh (which digest each image holds under a tag)": 1,
-  "contextmap: a mode entry's TOOLED · PRIMED maps in a recipe": 7
+  "contextmap: a mode entry's TOOLED · PRIMED maps in a recipe": 7,
+
+  // blog desk
+  "new essay (dated, on/) · new page (undated)": 6
 }
 ```

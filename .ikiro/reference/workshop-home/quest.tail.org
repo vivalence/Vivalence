@@ -1,0 +1,20 @@
+* milestones
+
+| # | step | green when | state |
+|---+------+------------+-------|
+| M1 | the rig takes a daemon's modes and hands out =seat= | =topographies/*/tests= count the same passes and failures as before | LANDED |
+| M2 | the event topology: the root symbol, =SCHEDULED= =SITED= =ATTENDING= | =topologies/event/tests/event.test.js= | LANDED |
+| M3 | the workshop home: five routes, =ADMINISTERING=, the signup twitch, the views | =modes/home/workshop/tests/workshop.test.js= | LANDED |
+| M4 | the recipe mounts both and anima's =HOME= points at the home | the registry resolves every mode of =instances/droneaid/instance.viva.json= | LANDED |
+| M5 | a browser lands on the home, claims it, sets an event, opens the player from a card | he sees it on a fresh =droneaid= instance | DECLARED |
+
+How the two modes were checked on a daemon's real lifecycle: =.ikiro/reference/workshop-home/bench.probe.js=.
+
+* never
+
+- A change to =@assembly=: the event's writer is its own trait, the assembly domain's =mint= knows four kinds only.
+- An import across two entries of the package: =/event= restates the event's fields and =P-pinned= holds them equal.
+
+* next
+
+M5: clone a =droneaid= instance and walk the home in a browser.

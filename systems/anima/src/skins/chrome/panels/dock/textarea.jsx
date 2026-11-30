@@ -179,7 +179,12 @@ export const Textarea = () => {
   const app = ambient.app.consume();
   const terminal = ambient.terminal.consume();
   const terminals = from(app.client.runtime.entities.terminal.$entities);
-  const thread = from(terminal.$thread);
+  const threads = from(app.client.runtime.entities.thread.$entities);
+  const seated = from(terminal.$thread);
+  const thread = () => {
+    threads();
+    return seated();
+  };
   const activities = from(app.client.runtime.entities.activity.$entities);
   const draft = from(app.bridge.$draft);
   const focus = from(app.bridge.$focus);

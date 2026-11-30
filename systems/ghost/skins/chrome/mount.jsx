@@ -3,6 +3,7 @@ import { _render, Dynamic, RendererContext, useRenderer } from "@opentui/solid";
 import { tokens } from "@vivalence/dapper";
 import { host, pointer } from "@vivalence/sheets";
 import * as ambient from "./ambient/index.js";
+import * as drivers from "./drivers/index.js";
 import * as panels from "./panels/index.js";
 import { errored, Layout } from "./layout.jsx";
 
@@ -80,6 +81,8 @@ export const mount = async (appDie) => {
   const renderer = await createCliRenderer({ exitOnCtrlC: false });
   pointer(renderer);
   const restored = relayed(appDie.client.controller.stdout);
+  appDie.box.drivers.microphone = drivers.recorder(drivers.FFMPEG);
+  appDie.box.drivers.speaker = drivers.player(drivers.FFPLAY);
   renderer.keyInput.on("keypress", (event) => {
     if (event.ctrl && !event.shift && event.name === "c") Deno.kill(Deno.pid, "SIGINT");
     if (event.sequence === "`") renderer.console.toggle();

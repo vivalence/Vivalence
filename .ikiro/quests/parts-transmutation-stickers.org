@@ -1,0 +1,365 @@
+#+title: parts, transmutation and stickers — a turn is stored, a message is sent, one road between them
+#+status: the part sets and the embedding in the harness are designed and replayed on a copy of the tree; nothing is in the tree
+
+* as code
+
+The road:
+
+#+begin_src
+thread.turns → parsed → embedded → the request's turns → lower → translate → a provider's messages
+               harness.js, new       subsystems/typology/gestalten/belt/channel.js:101
+                                              commons/hallucinators/*/provider/translate.js
+#+end_src
+
+What is typed and what it results in, his sketch:
+
+#+begin_src
+fix the loop                  chat          a turn
+/tier fast                    /command      invocation: the repl runs it
+@buffer                       @sticker      this sticker adds current terminal.buffer to turn.
+@[entity] of set buffer literal symbol mode (@mode adds tools and primer to the threads context map! and writes some mode information serialized into the parts as string or object such as manifest, maybe more)
+@path/to/sticker              @sticker      invokes a sticker handler.
+@path/to/primer               @sticker      reference: an update to the contextmap
+#+end_src
+
+His vector, verbatim:
+
+#+begin_src js
+export const stickers = new Vector()
+  .open(
+    {
+      nature: "buffer",
+      valence: "current buffer",
+    },
+    (ctx) => {
+      ctx.turn.buffers.push(ctx.terminal.buffer);
+    },
+  );
+#+end_src
+
+The two part sets, replayed on a copy of the tree (=subsystems/typology/tests= and =commons/hallucinators=: 195 passed before and after):
+
+#+begin_src diff
+// subsystems/typology/schematics/primitives/hallucination.js:122
+-Part.Any = v.union([
++Part.Message = v.union([
+   Part.Text,
+   Part.Image,
+   Part.Audio,
+   Part.Video,
+   Part.Document,
+   Part.Object,
+   Part.ToolUse,
+   Part.ToolResult,
+   Part.Thinking,
+   Part.Alien,
+ ]);
+
++Part.Turn = v.union([
++  Part.Text,
++  Part.File,
++  Part.ToolUse,
++  Part.ToolResult,
++  Part.Thinking,
++  Part.Alien,
++]);
++
+ export const Role = v.union([v.const("system"), v.const("user"), v.const("assistant")]);
+#+end_src
+
+#+begin_src diff
+// subsystems/typology/schematics/primitives/hallucination.js:203
+-  parts: v.array(Part.Any),
++  parts: v.array(Part.Message),
+#+end_src
+
+#+begin_src diff
+// subsystems/typology/schematics/primitives/hallucination.js:372
+-  part: Part.Any,
++  part: Part.Message,
+#+end_src
+
+#+begin_src diff
+// subsystems/typology/schematics/primitives/hallucination.js:392
+-  part: Part.Any.desc("The part, rewritten whole: a polish, a correction."),
++  part: Part.Message.desc("The part, rewritten whole: a polish, a correction."),
+#+end_src
+
+#+begin_src diff
+// subsystems/typology/schematics/primitives/harness.js:20
+-  parts: v.array(v.union([hallucination.Part.Any, hallucination.Part.File])).desc('The user turn\'s parts. Example: [{ "type": "text", "text": "ciao" }]'),
++  parts: v.array(v.union([hallucination.Part.Message, hallucination.Part.File])).desc('The user turn\'s parts. Example: [{ "type": "text", "text": "ciao" }]'),
+#+end_src
+
+The embedding, in the harness. Replayed on a copy of the tree: =systems/runtime/tests/harness.filing.test.js= 4 steps green before, 5 after; the runtime tests naming harness or hallucination 37 passed and 1 failed before and after (the one red is =harness.metadata.snapshot.test.js=, red without the change).
+
+#+begin_src diff
+// systems/runtime/subjects/mode/traits/harness.js:4
+-import { belt, contexts, Controller, fromm, mime, shape, shard, soma, steer, ToolCall, v, Vector } from "@vivalence/typology";
++import { belt, contexts, Controller, fromm, mime, shape, shard, Signal, soma, steer, ToolCall, v, Vector } from "@vivalence/typology";
+#+end_src
+
+#+begin_src diff
+// systems/runtime/subjects/mode/traits/harness.js:154
+ const chaining = async (ctx, next) => {
+-  ctx.hallucination.turns = await ctx.entities.turn.history({ thread: ctx.input.thread });
++  ctx.hallucination.turns = await ctx.entities.turn.history(
++    { thread: ctx.input.thread },
++    { populate: ["buffers"] },
++  );
+#+end_src
+
+#+begin_src diff
+// systems/runtime/subjects/mode/traits/harness.js:170
+ const attending = async (ctx, next) => {
+-  ctx.hallucination.turns = await ctx.entities.turn.history({ thread: ctx.input.thread });
++  ctx.hallucination.turns = await ctx.entities.turn.history(
++    { thread: ctx.input.thread },
++    { populate: ["buffers"] },
++  );
+#+end_src
+
+#+begin_src diff
+// systems/runtime/subjects/mode/traits/harness.js:271
++const filing = async (ctx, next) => {
++const embedded = new Vector()
++  .open("file", async (ctx) => {
++    const file = await ctx.entities.file.findOneOrFail({
++      id: ctx.part.file,
++      threads: ctx.thread.id,
++    });
++    const found = HANDED.find(([carries]) => carries(file.mime));
++    if (!found) throw new Error(`[harness] no part carries '${file.mime}': ${file.path}`);
++    return found[1](file, await paladin.read.bytes(file.mount));
++  })
++  .open("buffer", (ctx) => ({
++    type: "text",
++    text:
++      `[buffer ${ctx.part.buffer.id} · ${ctx.part.buffer.mime}]\n` +
++      JSON.stringify(ctx.part.buffer.data),
++  }))
++  .open("*", (ctx) => ctx.part);
++
++const parsed = (turn) => [
++  ...turn.parts.flatMap((part) =>
++    part.type === "tool_result" && "file" in part.product
++      ? [part, ...part.product.file.map((file) => ({ type: "file", file: file.id }))]
++      : [part],
++  ),
++  ...("buffers" in turn ? turn.buffers.map((buffer) => ({ type: "buffer", buffer })) : []),
++];
++
+- const filing = async (ctx, next) => {
+-  ctx.hallucination.turns = await swapped(ctx.hallucination.turns, handed(ctx));
++  const transmute = (turn) =>
++    Promise.all(
++      parsed(turn).map((part) =>
++        steer.dispatch.execute(embedded, { ...ctx, part }, new Signal(part.type)),
++      ),
++    );
++  ctx.hallucination.turns = await Promise.all(
++    ctx.hallucination.turns.map(async (turn) => ({
++      role: turn.role,
++      parts: (await transmute(turn)).flat(),
++      meta: turn.meta,
++    })),
++  );
+   await next();
+   if (ctx.output[Symbol.asyncIterator]) ctx.output = landing(ctx, ctx.output);
+   else if (ctx.output.turns) ctx.output.turns = await swapped(ctx.output.turns, filed(ctx));
+ };
+#+end_src
+
+Its test, a fifth step in the standing suite:
+
+#+begin_src diff
+// systems/runtime/tests/harness.filing.test.js:147
++  specimen.it("/dialogue: a buffer of an earlier turn is embedded; the stored turn is not mutated", async () => {
++    const thread = await scenario.createThread();
++    const turn = await scenario.entities.turn.chain({
++      role: "user",
++      parts: [{ type: "text", text: "look at this" }],
++      parent: null,
++      thread: thread.id,
++      mode: scenario.dewey.id,
++    });
++    const buffer = await scenario.entities.buffer.create({
++      mode: scenario.dewey.id,
++      mime: "text/javascript",
++      data: { text: "const a = 1;" },
++      thread: thread.id,
++      turns: [turn.id],
++    });
++    await scenario.em.flush();
++    scenario.em.clear();
++    await scenario.dewey.harness.dialogue.render({
++      thread: thread.id,
++      id: "witness",
++      parts: [{ type: "text", text: "why does it fail?" }],
++    });
++    specimen.expect(seen[0].turns[0].parts).toEqual([
++      { type: "text", text: "look at this" },
++      { type: "text", text: `[buffer ${buffer.id} · text/javascript]\n{"text":"const a = 1;"}` },
++    ]);
++    specimen.expect(seen[0].turns[1].parts).toEqual([{ type: "text", text: "why does it fail?" }]);
++    scenario.em.clear();
++    const stored = await scenario.entities.turn.history({ thread: thread.id });
++    specimen.expect(stored[0].parts).toEqual([{ type: "text", text: "look at this" }]);
++  });
++
+   specimen.it("a file of another thread is not handed", async () => {
+#+end_src
+
+The cache, measured. Not replayed:
+
+#+begin_src diff
+// commons/hallucinators/anthropic/provider/translate.js:156
+ const counted = (usage) => [
+   { name: "input", unit: "tokens", amount: usage.input_tokens },
+   { name: "output", unit: "tokens", amount: usage.output_tokens },
++  { name: "cached", unit: "tokens", amount: usage.cache_read_input_tokens },
+ ];
+#+end_src
+
+#+begin_src diff
+// commons/hallucinators/openrouter/provider/translate.js:157
+ const counted = (usage) => [
+   { name: "input", unit: "tokens", amount: usage.prompt_tokens },
+   { name: "output", unit: "tokens", amount: usage.completion_tokens },
++  { name: "cached", unit: "tokens", amount: usage.prompt_tokens_details.cached_tokens },
+   ...(usage.cost === undefined ? [] : [{ name: "cost", unit: "usd", amount: usage.cost }]),
+ ];
+#+end_src
+
+Stickers run on the runtime, after =chaining=. What is typed and what it does, his examples:
+
+#+begin_src
+fix the loop              chat       a turn
+/tier fast                /command   the repl runs it; its input is a finite set, completed from the set
+@buffer                   @sticker   adds the current terminal.buffer to the turn
+@buffer/3                 @sticker   a buffer of this thread by index
+@buffer/-1                           the last
+@buffer/0:10                         a range, the first ten
+@literal/casa             @sticker   a literal by slug
+@symbol/…                 @sticker   a symbol
+@mode                     @sticker   adds tools and primer to the thread's context map,
+                                     writes mode information (manifest, maybe more) into the parts
+@path/to/sticker          @sticker   invokes a sticker handler
+@path/to/primer           @sticker   a reference: an update to the context map
+@lesson/:slug             @sticker   a mode's own
+@daemon/reference/literal            a far daemon's literal
+#+end_src
+
+Candidates. A completer is an effect, asking for candidates is a signal. The signature key =query= maps a parameter, as typed, to its completer:
+
+#+begin_src js
+const candidates = new Vector()
+  .open("buffer", (ctx) => ({
+    complete: true,
+    candidates: ctx.thread.buffers.map((buffer) => ({ label: buffer.name, value: buffer.id })),
+  }));
+
+{ nature: "/buffer/:query", valence: "a buffer of this thread", query: { ":query": "buffer" } }
+
+{
+  nature: "/mode",
+  valence: "move the thread",
+  input: v.object({ reference: v.string(), slug: v.string().optional() }),
+  query: { reference: "mode", "--slug": "mode" },
+}
+#+end_src
+
+A finite set needs no entry in =query=: an enum in =input= is its own complete set. Standing today, =/tier fa= narrows the nine tiers to =fast= (=systems/ghost/gestalten/shard/keymap.js:12=, =systems/ghost/gestalten/belt/catalog.js:62=).
+
+The schematics and the strip, replayed on a copy of the tree (=subsystems/typology/tests=: 179 passed, 814 steps, 0 failed):
+
+#+begin_src diff
+// subsystems/typology/schematics/primitives/signatures.js:6
+ export const Rank = v.enum(["active", "hidden", "void"]);
++
++export const Candidate = v.union([
++  v.const("buffer"),
++  v.const("literal"),
++  v.const("symbol"),
++  v.const("mode"),
++  v.const("thread"),
++  v.const("primer"),
++  v.string(),
++]);
++
++export const Query = v.object(
++  {},
++  {
++    additionalProperties: false,
++    patternProperties: {
++      "^:[a-z]+$": Candidate,
++      "^[a-z]+$": Candidate,
++      "^--[a-z]+$": Candidate,
++    },
++  },
++);
++
++export const Sticker = v.union([
++  v.const("buffer"),
++  v.const("literal"),
++  v.const("symbol"),
++  v.const("mode"),
++  v.const("primer"),
++  v.string(),
++]);
+#+end_src
+
+#+begin_src diff
+// subsystems/typology/gestalten/shape/strip.js:11
+   if (pattern?.rank !== undefined) meta.rank = pattern.rank;
+   if (pattern?.load !== undefined) meta.load = pattern.load;
++  if (pattern?.query !== undefined) meta.query = pattern.query;
+   if (effect?.methods) meta.methods = Object.keys(effect.methods);
+#+end_src
+
+Probes, each run with =deno run -A --no-check --no-lock --config deno.jsonc <file>= from the root:
+
+#+begin_src
+.ikiro/reference/parts-transmutation-stickers/
+  nest.probe.js         his sticker vector dispatched; a nested nature runs; an unknown one throws NotFound
+  two-turns.probe.js    two stored turns of his instance, as entity and as message
+  two-unions.probe.js   a stored file turn is a valid turn and not a valid message
+  part-sets.probe.js    all 276 stored parts fit Part.Turn; Part.Message refuses the 5 file parts
+  embed.probe.js        the parser, then one table of applies and apply
+  embed-vector.probe.js the same cases as a vector, =*= for a part a message already takes
+  candidates.probe.js   one candidates vector serves a sticker and a command through the strip
+  candidates-path.probe.js  a path step =:query= completes; a picked value dispatches into the sticker
+  pattern-query.probe.js    =query= on the signature survives the pattern and a plucked strip, bare natures
+  query-schema.probe.js     the three key spellings pass; a bad key and a bad value fault
+  tier.probe.js         =/tier fa= narrows to =fast= today, from the enum in its input
+#+end_src
+
+What stands today:
+- =systems/runtime/subjects/mode/traits/harness.js:271= =filing=: in, =handed= swaps a file part for bytes; out, =filed= writes bytes to disk and leaves a file part.
+- =subsystems/typology/gestalten/belt/soma.js:45= =files(parts)=, written into the relation at =harness.js:160= · =:323= · =:340= · =:382=.
+- Nine mode harness files fetch their own buffer inside a primer section: assembly guide editor · guide player · model editor, education comando · cocina · dojo · wakaru, vcompany calendar · email.
+- =subsystems/typology/entities/Turn.ts:121= =buffers=, written only by =systems/runtime/gestalten/tools/surfacing.js:119=, read by nobody on the request path.
+- A cache mark sits on primer sections and on tools (=commons/hallucinators/anthropic/provider/translate.js:99=), never on a message.
+- On his instance 3 of 5 turns holding a file part have no =turn_files= entry.
+
+
+* intent
+
+"one thing i like they have also is this idea of chat level references like #{buffer} to load the current buffer into context."
+"we dont have something like this yet. we use the menu down low to add primers by path."
+"we need something like that. \"just chat, /commands, or @sticker\". where @sticker pulls some entity into context. sticker can be entitites, primer or commands. /comamnds is invocation. @commands is references. so two mechanism. @sticker is parsed and results in either a Entity added to Turn like @buffer or an update to the contextmap for @path/to/primer."
+
+"maybe we create a sticker vector where each effect receives the turn pre send, and has the ctx.terminal and everything available and the stickers job is to update the turn somehow."
+
+"the @ is the indicator for the parser. and they can nest, of course."
+
+"omg. this is horrible." (on nine modes each fetching their own buffer in a primer section)
+
+"parts is a small, defined, finite set."
+
+"i dont think this has to be a vector on the cast side. its really a reducer over each turn individually. with some context. stickers turn text content into changes of the turn. [we need a name here] changes thread.turns into hallucination.turns."
+
+"Architecturally, I think we attach this to the vector in the harness vector in two parts, or it's one middleware doing two parts, and one is in, one is out. Where on one step we transmute the turn into the hallucination parts. And then on the out, we take what was provided, but the responses, and turn that into the proper embedding on the turn. So we take the message and turn it into a turn that is properly wired up, has all of the relations, and everything is updated."
+
+"We accept that this means an update to a buffer attached to a turn earlier invalidates the cache. All I expect is that the caching is properly handled and integrated into the system, as in we know that it happened. And it doesn't cause any issues, any carry-on issues, as well as this information would be available to the interface in some serialized JSON part format, maybe, or mechanism. Maybe this mechanism can rely on the turn parts itself, like we can deduce it from the data. Just the information needs to travel in a formalized way, at a formalized place."
+

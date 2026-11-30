@@ -3,6 +3,7 @@ import { emit, scales, THEMES } from "@vivalence/dapper";
 import "@vivalence/dapper/font.css";
 import "@vivalence/drapes/parts.css";
 import * as ambient from "./ambient/index.js";
+import * as drivers from "./drivers/index.js";
 import { Cover } from "./panels/cover/cover.jsx";
 import { SIDEBAR } from "./panels/sidebar/sidebar.jsx";
 import { SEED } from "./panels/telemetry/telemetry.jsx";
@@ -79,6 +80,10 @@ export const mount = (appDie) => {
   };
   globalThis.document.addEventListener("focusin", held);
   globalThis.document.addEventListener("focusout", dropped);
+  appDie.box.drivers.audio = new drivers.AudioDriver(appDie.box);
+  appDie.box.drivers.microphone = drivers.microphone;
+  appDie.box.drivers.speaker = drivers.speaker;
+  drivers.permitted(appDie.box.device.microphone);
   appDie.bridge.$sidebar.set({ ...appDie.bridge.sidebar, width: SIDEBAR.width });
   const seated = Object.hasOwn(appDie.telemetry.state, "lens") ? {} : SEED;
   appDie.telemetry.$state.set({

@@ -1,8 +1,9 @@
 import { atom } from "nanostores";
 import { persistentAtom } from "@nanostores/persistent";
+import { vault } from "@vivalence/typology";
 
 export class Bridge {
-  $terminal = persistentAtom("viva.bridge.terminal", null, { encode: JSON.stringify, decode: JSON.parse });
+  $terminal = vault.session("viva.bridge.terminal", null);
   $viewport = atom({ width: null, height: null, narrow: false });
   $focus = atom("dock.input");
   $focusHistory = atom([]);

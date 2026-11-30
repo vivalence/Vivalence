@@ -1,6 +1,7 @@
 import { atom } from "nanostores";
 import { ReplSignal, specimen, steer } from "@vivalence/typology";
-import { Microphone } from "../../../subjects/app/prototypes/box/device/microphone/index.js";
+import * as drivers from "../../../skins/chrome/drivers/index.js";
+import { Microphone } from "../../../subjects/app/prototypes/index.js";
 import { dictate } from "../../../gestalten/commands/content/dictate.js";
 import { mic } from "../../../gestalten/commands/content/mic.js";
 import { polish } from "../../../gestalten/commands/content/polish.js";
@@ -64,8 +65,7 @@ const world = (draft, { faulty = false, recorder = SPEAKING } = {}) => {
   const requests = [];
   const frames = [];
   const sent = [];
-  const microphone = new Microphone({ drivers: {} });
-  microphone.recorder = { command: Deno.execPath(), args: ["eval", recorder] };
+  const microphone = new Microphone({ drivers: { microphone: drivers.recorder({ command: Deno.execPath(), args: ["eval", recorder] }) } });
   const stream = async function* (source, options) {
     requests.push(options);
     let heard = 0;
@@ -153,16 +153,14 @@ specimen.describe("/dictate — the microphone is the switch, one bridge store h
 
 specimen.describe("the tty microphone — a recorder spawned on the machine (Q17)", () => {
   specimen.it("a recorder that dies tears the microphone down and says why", async () => {
-    const microphone = new Microphone({ drivers: {} });
-    microphone.recorder = { command: Deno.execPath(), args: ["eval", "console.error('no input device'); Deno.exit(3)"] };
+    const microphone = new Microphone({ drivers: { microphone: drivers.recorder({ command: Deno.execPath(), args: ["eval", "console.error('no input device'); Deno.exit(3)"] }) } });
     await microphone.claim();
     await until(() => !microphone.claimed);
     specimen.expect(microphone.error).toContain("exited 3: no input device");
   });
 
   specimen.it("the recorder's chunks set the level: a steady 0.25 reads 0.25, and the release zeroes it", async () => {
-    const microphone = new Microphone({ drivers: {} });
-    microphone.recorder = { command: Deno.execPath(), args: ["eval", SPEAKING] };
+    const microphone = new Microphone({ drivers: { microphone: drivers.recorder({ command: Deno.execPath(), args: ["eval", SPEAKING] }) } });
     await microphone.claim();
     await until(() => microphone.level > 0);
     specimen.expect(microphone.level).toBeCloseTo(0.25, 5);
@@ -171,8 +169,7 @@ specimen.describe("the tty microphone — a recorder spawned on the machine (Q17
   });
 
   specimen.it("an absent recorder command rejects the claim", async () => {
-    const microphone = new Microphone({ drivers: {} });
-    microphone.recorder = { command: "viva-no-such-recorder", args: [] };
+    const microphone = new Microphone({ drivers: { microphone: drivers.recorder({ command: "viva-no-such-recorder", args: [] }) } });
     await specimen.expect(microphone.claim()).rejects.toThrow();
     specimen.expect(microphone.claimed).toBe(false);
   });
@@ -180,8 +177,7 @@ specimen.describe("the tty microphone — a recorder spawned on the machine (Q17
 
 specimen.describe("/mic · /polish — the box and the thread, each a repl line", () => {
   specimen.it("/mic mute: the recorder runs, nothing it hears is sent; /mic on: frames flow again", async () => {
-    const microphone = new Microphone({ drivers: {} });
-    microphone.recorder = { command: Deno.execPath(), args: ["eval", SPEAKING] };
+    const microphone = new Microphone({ drivers: { microphone: drivers.recorder({ command: Deno.execPath(), args: ["eval", SPEAKING] }) } });
     const client = { app: { box: { device: { microphone } } } };
     const run = (typed) => steer.dispatch.execute(mic, { client, signal: new ReplSignal(typed) }, new ReplSignal(typed));
     await microphone.claim();

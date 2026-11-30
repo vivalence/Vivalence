@@ -11,6 +11,7 @@ Object.defineProperty(globalThis, "localStorage", {
   },
 });
 Object.assign(globalThis, { window, document });
+await import("node:crypto");
 delete globalThis.Deno;
 
 const { default: paladin, factories } = await import("@vivalence/paladin");

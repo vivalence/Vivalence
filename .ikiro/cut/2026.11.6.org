@@ -1,5 +1,5 @@
 #+title: release v2026.11.6 — the reader's put reads the request's headers
-#+status: DECLARED 11-27: =deno.jsonc:2= reads =2026.11.6=, no tag, nothing pushed
+#+status: PUBLISHED 11-27: tag =v2026.11.6= on =origin= only; pipeline 254 green, three jobs, each on its first run; prod runtime and anima run =2026.11.6=
 # writer: agent · limit: 5000 chars · named after =deno.jsonc:2=
 
 * intent
@@ -22,8 +22,12 @@ The tree is =v2026.11.5= plus two product files (=git diff --stat v2026.11.5=, 1
 - backup: =/data/backup/mountpoint-2026-11-27-2026.11.6.tgz=
 - the rehearsal's image, volume and temp files are removed
 
+* the mark — PUBLISHED 11-27
+
+- R000: image =1a1012e097cd= built 20:09:26 UTC, =RUNNING= 20:09:37; applied =Migration20261127200936_vivalence@2026.11.6=; 0 reinstalls, 0 faults, no restart; the recipe untouched (md5 =0ce4e359…=)
+- S000: anima started 20:07:56 UTC, stamp =d4bcd3e5=, bundle =index-CcsD2h-M.js=, =https://vivalence.com= 200
+- not read: the reader's =put= on prod
+
 * handoff
 
-- next, his :: the four lines of =.ikiro/world/codemap/release.md= with =v2026.11.6=; the push to =origin= deploys prod
-- then, mine :: watch the three jobs and both hosts
-- open :: as =.ikiro/cut/2026.11.5.org=
+- open :: as =.ikiro/cut/2026.11.5.org=; =github= has no =v2026.11.4= · =v2026.11.5= · =v2026.11.6=

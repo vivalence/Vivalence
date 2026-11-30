@@ -638,10 +638,12 @@ export const Blog = (props) => {
     command[3]();
   };
 
-  const kept = () =>
+  const kept = (event) => {
+    if (event.relatedTarget !== null) return;
     queueMicrotask(() => {
       if (root.ownerDocument.activeElement === root.ownerDocument.body) root.focus();
     });
+  };
 
   const resize = (dock, sign) => (event, rect) =>
     setDragged({

@@ -1,0 +1,150 @@
+#+title: editor-nvim — neovim as a mode, its tools the hands of any harnessed thread
+#+status: tapped as @editor and listed in the localhost recipe's runtime modes; 8 of 9 test files green; the live runtime has not restarted onto it
+
+* intent
+
+"is this the optimal solution?"
+"is the agent harness nice and modal?"
+"are keymaps propperly used?"
+"amen. go. write the mode to disk. keep a quest tracking the issues"
+
+* rulings
+
+| his words                              | state                                                        |
+|----------------------------------------+--------------------------------------------------------------|
+| amen (on: in the dock, like every chat) | the editor has no agent; =tools.js= is what a thread loads   |
+| go. write the mode to disk             | LANDED at =~/.viva/registry/editor=                          |
+| keep a quest tracking the issues       | this file; each issue is a milestone below                   |
+| add the editor to my localhost instance | =registry.json= holds =@editor=; the recipe line is in       |
+| remove :Agent. thats not how we do things. we have commands and keymaps. use /agent | =:Agent= is gone from the package; =/agent= is DECLARED |
+| ok. lets steal the idea of a diff view. | milestone 6 |
+
+* as code
+
+The package is a copy of =/Users/finn/Downloads/editor=, which is untouched. Every changed line is in =.ikiro/reference/editor-nvim/package.diff=. What changed in the copy:
+
+#+begin_src
+~/.viva/registry/editor/
+  modes/editor/nvim/
+    agent.js            gone
+    tools.js            born
+    nvim.viva.js        SURFACED · buffer · surfaces · tools; four agent statics gone
+    pool.js             agent state gone; read · write born
+    roots.js            settled moved in from agent.js
+    aperture.js         /prompt gone; owned exported
+    schematics.js       Prompt gone; Output.Root loses agent
+    viva.lua            transcript · ask · :Agent · :AgentStop · :AgentUse gone
+    buffer/keys.js      RELEASE gone; ctrl-v answers null
+    buffer/editor.jsx   default (element, { terminal, buffer, renderer, palette, focused })
+    buffer/Editor.svelte  props { terminal, buffer }; engage · release exports gone
+  tests/
+    fixtures/agent.js   gone
+    rig.js              signer path · bundled · THEME · invoke
+#+end_src
+
+=modes/editor/nvim/tools.js=, whole:
+
+#+begin_src js
+import { v, Vector } from "@vivalence/typology";
+import { owned } from "./aperture.js";
+
+const BUFFER = v.string().desc('The editor buffer\'s id. Example: "01JQ…".');
+const PATH = v
+  .string()
+  .desc('Absolute path inside the editor\'s root. Example: "/home/finn/code/a.js".');
+
+export const tools = new Vector()
+  .use(async (ctx, next) => {
+    await owned(ctx, ctx.input.buffer);
+    await next();
+  })
+  .open(
+    {
+      nature: "/read",
+      valence: "Read a file as the editor holds it, unsaved edits included. " +
+        'Example: { buffer: "01JQ…", path: "/home/finn/code/a.js" }.',
+      input: v.object({ buffer: BUFFER, path: PATH }),
+    },
+    async (ctx) => ({
+      message: await ctx.mode.editor.read(ctx.input.buffer, ctx.input.path),
+    }),
+  )
+  .open(
+    {
+      nature: "/write",
+      valence: "Write a file inside the editor's root; an open buffer reloads, u undoes. " +
+        'Example: { buffer: "01JQ…", path: "/home/finn/code/a.js", content: "x" }.',
+      input: v.object({ buffer: BUFFER, path: PATH, content: v.string() }),
+    },
+    async (ctx) => ({
+      message: `wrote ${ctx.input.path}`,
+      reloaded: await ctx.mode.editor.write(
+        ctx.input.buffer,
+        ctx.input.path,
+        ctx.input.content,
+      ),
+    }),
+  );
+#+end_src
+
+The keys, in both faces:
+
+#+begin_src js
+// modes/editor/nvim/buffer/editor.jsx
+  const keypress = (key) => {
+    if (!focused() || terminal.legend.chord !== null) return;
+    const keys = tty(key);
+    if (keys === null) return;
+#+end_src
+
+The suite, one shot, from the vivalence root:
+
+#+begin_src sh
+deno test -A --no-check --no-lock --config deno.jsonc ~/.viva/registry/editor/tests/
+#+end_src
+
+* milestones
+
+| step                         | green when                                                                 | state    |
+|------------------------------+----------------------------------------------------------------------------+----------|
+| 1 the mode without an agent  | =tests/= minus =tty.test.js= pass                                          | LANDED   |
+| 2 the ghost face             | =tests/tty.test.js= passes                                                 | DECLARED |
+| 3 the theme                  | the face tests take =tokens.camel("northsea", "1")= and nvim's bg is plane | DECLARED |
+| 4 statics as a schematic     | =configure= is gone, defaults ride =.default=                              | DECLARED |
+| 5 tapped and walked          | a daemon holds the mode; ghost and anima draw it; a thread edits by tool   | DECLARED |
+| 6 a diff view                | a tool's write shows as hunks in the buffer; a key takes or drops each     | DECLARED |
+| 8 /agent                     | a command and a chord of the mode reach the seated thread                  | DECLARED |
+| 7 the package's codestyle    | no =?.= without proof, no line over 100, no helper beside a vector         | DECLARED |
+
+** 2 the ghost face
+Known issue =tty-chrome-opentui-node-ffi=. =tests/tty.test.js= fails before the face runs: "OpenTUI native FFI is not available for this runtime yet". =~/.viva/registry/chess/modes/board/play/tests/tty.render.test.js= fails the same way in the same shell. The keypress rule above, the click that dispatches =/focus frame= and the new mount contract are unrun on a tty.
+
+** 3 the theme
+=modes/editor/nvim/buffer/paint.js:75= reads =surface · surfaceSunk · surfaceLift · signalPrimary · signalPositive · signalCaution · signalNegative=. Dapper's palette (=subsystems/dapper/lib/tokens.js:129=) names them =plane · planeSunk · planeLift · signal.<name>.fill|ink=. =Editor.svelte:260= reads =var(--surface)=. =editor.jsx:73= expects hex strings on =palette=. =tests/rig.js= carries a =THEME= of the old names, so the face tests are green on names no client sends.
+
+** 4 statics as a schematic
+=modes/editor/nvim/nvim.viva.js:49= =configure= validates every static by hand and falls back silently.
+
+** 5 tapped and walked
+=.ikiro/reference/editor-nvim/boot.probe.js= boots a twin runtime holding the mode on a free port: RUNNING, both surfaces stored, =/runtime/house/mode/editor/nvim/metadata/aperture= answers 200. =~/.viva/registry.json= holds =@editor=, =~/.viva/instances/localhost/instance.viva.jsonc:16= lists =@editor/editor/nvim=. Unrun against the live runtime:
+- =nvim.viva.js:69= =writer= calls =context.entities.buffer.updateOne= from the boot context, outside a request. The rig passes; the Buffer =user= filter on a live datamap is unproven.
+- =Editor.svelte:211= focuses its input at mount. =systems/anima/src/skins/chrome/panels/frame/frame.jsx:111= focuses the frame body on =/focus frame=, not the editor's input, until a first click.
+- =nvim.viva.js:62= =ground= makes a temp directory when the mode has no mountpoint.
+- The surfaces carry =slug: "editor"= for both mimes; no client has listed them.
+
+** 6 a diff view
+The idea is taken from codecompanion.nvim =lua/codecompanion/diff/= (line hunks by =vim.text.diff= histogram, word refinement, extmarks, keys to accept or reject a hunk or all) and sidekick.nvim =lua/sidekick/nes/ui.lua= (extmarks only, shown at the cursor). Neither is copied. What stands today:
+=modes/editor/nvim/pool.js:306= =write= lands on disk, then =Viva.reload= runs =edit!=: unsaved text in that buffer is replaced without a question. =u= restores it.
+
+** 7 the package's codestyle
+41 =?.= and 98 lines over 100 chars under =modes/=. Module-level helpers beside the vectors (=aperture.js= =upstream= · =editor= · =owned=, =pool.js= =queue= · =serial= · =within=). =nvim.js:1-2= imports =jsr:= and =npm:= inline.
+
+* never
+
+- An agent subprocess owned by the mode.
+- A transcript kept in an nvim buffer.
+- A private release key in a face.
+
+* next
+
+He restarts the runtime; then a buffer of the mode is opened in ghost and anima.

@@ -1,0 +1,1352 @@
+diff --color -ru /Users/finn/Downloads/editor/README.md /Users/finn/.viva/registry/editor/README.md
+--- /Users/finn/Downloads/editor/README.md	2026-11-29 01:20:50.000000000 +0100
++++ /Users/finn/.viva/registry/editor/README.md	2026-11-29 01:40:53.169332931 +0100
+@@ -1,6 +1,6 @@
+ # @editor — Neovim as a vivalence mode
+ 
+-One mode, `@editor/editor/nvim`. Each buffer runs one `nvim --embed`. Ghost and anima draw its grid, and an ACP agent works inside it.
++One mode, `@editor/editor/nvim`. Each buffer runs one `nvim --embed`. Ghost and anima draw its grid. The mode has no agent of its own: its tools are the hands any harnessed thread loads.
+ 
+ ## Install
+ 
+@@ -17,8 +17,7 @@
+ Or clone the template: `viva instance/clone editor --use`.
+ 
+ Requirements:
+-- `nvim` on the runtime's PATH (or set `statics.nvim`); tested on 0.12.
+-- For the default agent, `npx` and a working Claude Code login or `ANTHROPIC_API_KEY`.
++- `nvim` on the runtime's PATH (or set `statics.nvim`); the suite ran on 0.11.6.
+ 
+ ## Statics
+ 
+@@ -29,36 +28,34 @@
+ | `colors` | `"auto"` | `"dapper"` maps the face's theme onto nvim highlights; `"nvim"` keeps nvim's own; `auto` is dapper for `mode`, nvim for `user` |
+ | `roots` | `[]` | extra allowed roots, `"~/x"` or `{ label, path }` |
+ | `root` | `null` | default root; else the first allowed |
+-| `agents` | `{ claude: npx -y @agentclientprotocol/claude-agent-acp }` | `{ name: { command, args, env } }`, any ACP agent |
+-| `agent` | `"claude"` | default agent |
+-| `permissions` | `"ask"` | `"allow"` picks the first allow option without asking |
+ | `linger` | `600000` | ms an editor nobody looks at stays alive; it quits only with nothing unsaved |
+-| `timeout` | `120000` | ms an agent may take to initialize |
+ 
+-Allowed roots are your declared `roots`, then paladin's `repository`, `registry`, `instance` and `mountpoint` scopes, then `scratch` under the mode's seat. A root must resolve inside one of them, and so must every agent read and write.
++Allowed roots are your declared `roots`, then paladin's `repository`, `registry`, `instance` and `mountpoint` scopes, then `scratch` under the mode's seat. A root must resolve inside one of them, and every tool read and write must resolve inside the buffer's root.
+ 
+ ## Use
+ 
+-- The editor owns every key while engaged, ctrl-c included.
+-- **ctrl-v** releases the editor and passes through to the client as its prefix.
+-- Clicking the editor engages it again.
++- The editor owns every key while the frame holds the keys, ctrl-c included.
++- The client's leader (ctrl-v on a tty) and every key of an open chord pass to the client. `ctrl-v d f` hands the keys to the dock.
++- Clicking the editor takes the keys back (`/focus frame`).
+ - For visual block, use vim's `ctrl-q`.
+ 
+ | command | |
+ |---|---|
+ | `:Root <dir>` | point this buffer's editor at a directory (completes dirs) |
+ | `:Roots` | pick from the allowed roots |
+-| `:Agent <text>` | prompt the agent; with a range (`:'<,'>Agent …`) the selection goes along |
+-| `:AgentStop` | cancel the turn |
+-| `:AgentUse <name>` | switch agent |
+ 
+-The agent answers in a `viva://agent` split. Permission requests come up as a picker inside nvim. Agent writes go to disk and reload the open buffer, so `u` undoes them.
++The root and the last file with its cursor persist on `buffer.data`.
+ 
+-The root, the agent and the last file with its cursor persist on `buffer.data`.
++## Tools
+ 
+-A face's mount handle has `engage()` and `release()`, so a client control bar can focus the frame:
+-- ghost: the returned handle
+-- anima: `handle.instance`
++A thread loads them by reference (`tool_load`), then talks in the dock as always.
++
++| tool | |
++|---|---|
++| `/read` `{ buffer, path }` | the file as the editor holds it, unsaved edits included |
++| `/write` `{ buffer, path, content }` | writes to disk inside the root; an open buffer reloads, `u` undoes |
++
++Both refuse a buffer of another mode, a buffer with no live editor and a path outside the root.
+ 
+ ## Aperture
+ 
+@@ -67,7 +64,6 @@
+ | `/session` | duplex, converse over multiplex. Up: `/ui/attach` first, then `/key` `/paste` `/mouse` `/ui/resize` `/ui/palette`. Down: `/root`, `/redraw` (a snapshot first, then nvim's batches untranslated), `/exit` |
+ | `/roots` `{ buffer }` | allowed roots |
+ | `/root` `{ buffer, root }` | repoint, refused outside the roots |
+-| `/prompt` `{ buffer, text }` | one agent turn; returns the transcript |
+ 
+ ## Tests
+ 
+@@ -75,4 +71,4 @@
+ deno test -A --no-check --config <vivalence>/deno.jsonc <editor>/tests/
+ ```
+ 
+-These run a real nvim, the runtime's multiplex socket, paladin's bundler and both faces: ghost through opentui's test renderer, anima in linkedom. A fake ACP agent covers reads, permissions, writes and refusals outside the root.
++These run a real nvim, the runtime's multiplex socket, paladin's bundler and both faces: ghost through opentui's test renderer, anima in linkedom.
+Only in /Users/finn/Downloads/editor/modes/editor/nvim: agent.js
+diff --color -ru /Users/finn/Downloads/editor/modes/editor/nvim/aperture.js /Users/finn/.viva/registry/editor/modes/editor/nvim/aperture.js
+--- /Users/finn/Downloads/editor/modes/editor/nvim/aperture.js	2026-11-29 01:12:08.000000000 +0100
++++ /Users/finn/.viva/registry/editor/modes/editor/nvim/aperture.js	2026-11-29 01:36:38.270264786 +0100
+@@ -1,5 +1,5 @@
+ import { Vector } from "@vivalence/typology";
+-import { Input, Output, Prompt, Root, Session } from "./schematics.js";
++import { Input, Output, Root, Session } from "./schematics.js";
+ 
+ const decoder = new TextDecoder();
+ 
+@@ -38,7 +38,7 @@
+   return ctx.mode.editor;
+ };
+ 
+-const owned = async (ctx, id) => {
++export const owned = async (ctx, id) => {
+   if (typeof id !== "string" || id === "") throw new Error("editor: input.buffer is required");
+   const buffer = await ctx.entities.buffer.findOne({ id });
+   if (buffer === null) throw new Error(`editor: no buffer ${id}`);
+@@ -120,16 +120,4 @@
+       if (!Root.check(ctx.input)) throw new Error("editor: { buffer, root } are required");
+       return { root: await editor(ctx).reroot(buffer.id, ctx.input.root) };
+     },
+-  )
+-  .open(
+-    {
+-      nature: "/prompt",
+-      valence: "one turn for the buffer's ACP agent; its answer lands in the editor's agent buffer and comes back as the transcript. Example: { buffer: 'b7', text: 'add a test for resolve.js' }",
+-      input: Prompt,
+-    },
+-    async (ctx) => {
+-      const buffer = await owned(ctx, ctx.input?.buffer);
+-      if (!Prompt.check(ctx.input)) throw new Error("editor: { buffer, text } are required");
+-      return await editor(ctx).prompt(buffer.id, ctx.input.text);
+-    },
+   );
+diff --color -ru /Users/finn/Downloads/editor/modes/editor/nvim/buffer/Editor.svelte /Users/finn/.viva/registry/editor/modes/editor/nvim/buffer/Editor.svelte
+--- /Users/finn/Downloads/editor/modes/editor/nvim/buffer/Editor.svelte	2026-11-29 01:21:01.000000000 +0100
++++ /Users/finn/.viva/registry/editor/modes/editor/nvim/buffer/Editor.svelte	2026-11-29 01:37:03.118530415 +0100
+@@ -2,10 +2,10 @@
+   import { onMount } from "svelte";
+   import { apply, empty, flushed } from "./grid.js";
+   import { cursor as caret, hex, kebab, KEYS_OF_PALETTE, memo, palette as clean } from "./paint.js";
+-  import { dom, RELEASE, text } from "./keys.js";
++  import { dom, text } from "./keys.js";
+   import { link } from "./link.js";
+ 
+-  let { buffer, mode = undefined } = $props();
++  const { terminal, buffer } = $props();
+ 
+   let root = $state(null);
+   let sink = $state(null);
+@@ -23,8 +23,6 @@
+   let dragging = null;
+   let committed = null;
+ 
+-  const owner = () => mode ?? buffer.mode;
+-
+   const line = memo();
+ 
+   const look = (held, run) => {
+@@ -94,7 +92,7 @@
+     model = empty();
+     alive = true;
+     notice = "connecting…";
+-    wire = link({ connection: owner().connection, buffer: buffer.id, attach: { width: size.width, height: size.height, face: "anima", palette: palette() }, on });
++    wire = link({ connection: buffer.mode.connection, buffer: buffer.id, attach: { width: size.width, height: size.height, face: "anima", palette: palette() }, on });
+   };
+ 
+   const send = (event) => alive && wire?.send(event);
+@@ -113,21 +111,11 @@
+     pending = setTimeout(() => send({ event: "/ui/resize", width, height }), 30);
+   };
+ 
+-  export function engage() {
+-    sink?.focus({ preventScroll: true });
+-  }
+-
+-  export function release() {
+-    sink?.blur();
+-  }
++  const engage = () => sink.focus({ preventScroll: true });
+ 
+   const keydown = (event) => {
++    if (terminal.legend.chord !== null) return;
+     const keys = dom(event);
+-    if (keys === RELEASE) {
+-      event.preventDefault();
+-      release();
+-      return;
+-    }
+     if (keys === null) return;
+     event.preventDefault();
+     event.stopPropagation();
+diff --color -ru /Users/finn/Downloads/editor/modes/editor/nvim/buffer/editor.jsx /Users/finn/.viva/registry/editor/modes/editor/nvim/buffer/editor.jsx
+--- /Users/finn/Downloads/editor/modes/editor/nvim/buffer/editor.jsx	2026-11-29 01:21:01.000000000 +0100
++++ /Users/finn/.viva/registry/editor/modes/editor/nvim/buffer/editor.jsx	2026-11-29 01:37:03.118154164 +0100
+@@ -1,7 +1,7 @@
+ import { Renderable, RGBA, TextAttributes } from "@opentui/core";
+ import { apply, empty, flushed } from "./grid.js";
+ import { memo, palette as clean } from "./paint.js";
+-import { RELEASE, tty } from "./keys.js";
++import { tty } from "./keys.js";
+ import { link } from "./link.js";
+ 
+ const BUTTONS = { 0: "left", 1: "middle", 2: "right" };
+@@ -16,12 +16,12 @@
+   };
+ };
+ 
+-const attributes = (look, dim) =>
++const attributes = (look) =>
+   (look.bold ? TextAttributes.BOLD : 0) |
+   (look.italic ? TextAttributes.ITALIC : 0) |
+   (look.underline ? TextAttributes.UNDERLINE : 0) |
+   (look.strike ? TextAttributes.STRIKETHROUGH : 0) |
+-  (look.dim || dim ? TextAttributes.DIM : 0);
++  (look.dim ? TextAttributes.DIM : 0);
+ 
+ const decoder = new TextDecoder();
+ 
+@@ -35,7 +35,6 @@
+       },
+     });
+     this.state = empty();
+-    this.engaged = true;
+     this.notice = null;
+     this.color = colors();
+     this.line = memo();
+@@ -60,7 +59,7 @@
+       for (const run of this.line(state, row)) {
+         if (run.col >= width) continue;
+         const text = [...run.text].slice(0, width - run.col).join("");
+-        buffer.drawText(text, left + run.col, top + row, color(run.style.fg), color(run.style.bg), attributes(run.style, !this.engaged));
++        buffer.drawText(text, left + run.col, top + row, color(run.style.fg), color(run.style.bg), attributes(run.style));
+       }
+     }
+     if (this.notice !== null) buffer.drawText(this.notice.slice(0, width), left, top, this.fallback.fg, this.fallback.bg, 0);
+@@ -69,9 +68,8 @@
+ 
+ const hexed = (value, fallback) => (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? RGBA.fromHex(value) : fallback);
+ 
+-export const mount = (element, terminal, { renderer, palette = {} }) => {
+-  const buffer = terminal.buffer;
+-  const connection = terminal.mode.connection;
++export default (element, { terminal, buffer, renderer, palette, focused }) => {
++  const connection = buffer.mode.connection;
+   const fallback = { fg: hexed(palette.textMuted, RGBA.fromInts(160, 160, 160, 255)), bg: hexed(palette.surface, RGBA.fromInts(0, 0, 0, 255)) };
+   let wire = null;
+   let alive = false;
+@@ -127,24 +125,12 @@
+     pending = setTimeout(() => send({ event: "/ui/resize", width, height }), 30);
+   };
+ 
+-  const engage = () => {
+-    if (grid.engaged) return;
+-    grid.engaged = true;
+-    draw();
+-  };
+-
+-  const release = () => {
+-    if (!grid.engaged) return;
+-    grid.engaged = false;
+-    draw();
+-  };
+-
+   let dragging = null;
+   const mouse = (event, col, row) => {
+     if (col < 0 || row < 0 || col >= grid.width || row >= grid.height) return;
+     const mods = modifier(event.modifiers);
+     if (event.type === "down") {
+-      engage();
++      if (!focused()) terminal.repl.dispatch("/focus frame");
+       dragging = BUTTONS[event.button] ?? null;
+       if (dragging !== null) send({ event: "/mouse", button: dragging, action: "press", modifier: mods, row, col });
+       return;
+@@ -161,9 +147,8 @@
+   const grid = new Grid(renderer, { id: `editor-${buffer.id}`, fallback, sized, mouse });
+ 
+   const keypress = (key) => {
+-    if (!grid.engaged) return;
++    if (!focused() || terminal.legend.chord !== null) return;
+     const keys = tty(key);
+-    if (keys === RELEASE) return release();
+     if (keys === null) return;
+     key.preventDefault();
+     key.stopPropagation();
+@@ -175,7 +160,7 @@
+   };
+ 
+   const paste = (event) => {
+-    if (!grid.engaged) return;
++    if (!focused()) return;
+     event.preventDefault();
+     event.stopPropagation();
+     const text = decoder.decode(event.bytes);
+@@ -187,11 +172,6 @@
+   element.add(grid);
+ 
+   return {
+-    engage,
+-    release,
+-    get engaged() {
+-      return grid.engaged;
+-    },
+     get state() {
+       return state;
+     },
+@@ -206,5 +186,3 @@
+     },
+   };
+ };
+-
+-export default mount;
+diff --color -ru /Users/finn/Downloads/editor/modes/editor/nvim/buffer/keys.js /Users/finn/.viva/registry/editor/modes/editor/nvim/buffer/keys.js
+--- /Users/finn/Downloads/editor/modes/editor/nvim/buffer/keys.js	2026-11-29 00:31:00.000000000 +0100
++++ /Users/finn/.viva/registry/editor/modes/editor/nvim/buffer/keys.js	2026-11-29 01:36:38.270477912 +0100
+@@ -1,5 +1,3 @@
+-export const RELEASE = Symbol("release");
+-
+ const literal = (text) => text.replaceAll("<", "<lt>");
+ 
+ const wrap = (prefix, name) => (prefix === "" && name.length === 1 ? literal(name) : `<${prefix}${name === "<" ? "lt" : name}>`);
+@@ -40,7 +38,7 @@
+ const prefix = ({ ctrl, meta, shift, super: command }) => `${ctrl ? "C-" : ""}${meta ? "M-" : ""}${command ? "D-" : ""}${shift ? "S-" : ""}`;
+ 
+ export const tty = (key) => {
+-  if (key.ctrl && !key.meta && !key.shift && key.name === "v") return RELEASE;
++  if (key.ctrl && !key.meta && !key.shift && key.name === "v") return null;
+   const name = special(key.name ?? "");
+   const command = key.super === true;
+   if (name !== null) {
+@@ -93,7 +91,7 @@
+   if (event.isComposing || BARE.has(event.key)) return null;
+   if (event.metaKey) return null;
+   const lower = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+-  if (event.ctrlKey && !event.altKey && lower === "v") return event.shiftKey ? null : RELEASE;
++  if (event.ctrlKey && !event.altKey && lower === "v") return null;
+   if (event.shiftKey && !event.ctrlKey && !event.altKey && event.key === "Insert") return null;
+   const name = Object.hasOwn(DOM_SPECIAL, event.key) ? DOM_SPECIAL[event.key] : FUNCTION.test(event.key.toLowerCase()) ? event.key.toUpperCase() : null;
+   if (name !== null) return `<${prefix({ ctrl: event.ctrlKey, meta: event.altKey, shift: event.shiftKey })}${name}>`;
+diff --color -ru /Users/finn/Downloads/editor/modes/editor/nvim/nvim.viva.js /Users/finn/.viva/registry/editor/modes/editor/nvim/nvim.viva.js
+--- /Users/finn/Downloads/editor/modes/editor/nvim/nvim.viva.js	2026-11-29 00:41:44.000000000 +0100
++++ /Users/finn/.viva/registry/editor/modes/editor/nvim/nvim.viva.js	2026-11-29 01:40:29.589412456 +0100
+@@ -1,15 +1,18 @@
+-import { App, mime, v } from "@vivalence/typology";
++import { mime, v } from "@vivalence/typology";
+ import { pool } from "./pool.js";
+ 
+ export { aperture } from "./aperture.js";
++export { tools } from "./tools.js";
+ 
+ export const manifest = {
+   type: "editor",
+   slug: "nvim",
+   name: "Editor",
+-  description: "Neovim embedded headless, drawn by both faces, steered by any ACP agent; each buffer is one nvim pointed at a root.",
++  description:
++    "Neovim embedded headless, drawn by both faces; each buffer is one nvim pointed at a root. " +
++    "Its tools are an agent's hands in the open editor.",
+   version: "0.1.0",
+-  traits: ["APPLICATION", "EXPOSED", "BOOTED"],
++  traits: ["SURFACED", "EXPOSED", "BOOTED", "TOOLING"],
+ };
+ 
+ export const statics = {
+@@ -19,32 +22,32 @@
+   linger: 600000,
+   roots: [],
+   root: null,
+-  agent: "claude",
+-  agents: {
+-    claude: { command: "npx", args: ["-y", "@agentclientprotocol/claude-agent-acp"] },
+-  },
+-  permissions: "ask",
+-  timeout: 120000,
+ };
+ 
+-export const application = new App(
+-  [
+-    { mime: mime.tty.solid, mount: "buffer/editor.jsx" },
+-    { mime: mime.dom.svelte, mount: "buffer/Editor.svelte" },
+-  ],
+-  v.buffer({
++export const buffer = v
++  .buffer({
+     data: {
+-      root: v.string().desc("The directory this editor is pointed at. Example: /home/finn/code/vivalence").optional(),
+-      agent: v.string().desc("The ACP agent answering :Agent. Example: claude").optional(),
+-      view: v.object({ file: v.string(), cursor: v.array(v.integer()) }).desc("Where the editor was left. Example: { file: 'src/mod.js', cursor: [42, 8] }").optional(),
++      root: v
++        .string()
++        .optional()
++        .desc("The directory this editor is pointed at. Example: /home/finn/code/vivalence"),
++      view: v
++        .object({ file: v.string(), cursor: v.array(v.integer()) })
++        .optional()
++        .desc("Where the editor was left. Example: { file: 'src/mod.js', cursor: [42, 8] }"),
+     },
+-  }),
+-);
++  })
++  .desc("One nvim pointed at a root. Example: { root: '/home/finn/code/vivalence' }");
++
++export const surfaces = [
++  { slug: "editor", mount: "buffer/editor.jsx", mime: mime.tty.solid },
++  { slug: "editor", mount: "buffer/Editor.svelte", mime: mime.dom.svelte },
++];
+ 
+ const positive = (value, fallback) => (Number.isInteger(value) && value > 0 ? value : fallback);
+ 
+ export const configure = (held = {}) => {
+-  const merged = { ...statics, ...held, agents: { ...statics.agents, ...(held.agents ?? {}) } };
++  const merged = { ...statics, ...held };
+   const config = merged.config === "user" ? "user" : "mode";
+   return {
+     statics: merged,
+@@ -53,10 +56,6 @@
+     colors: merged.colors === "dapper" || merged.colors === "nvim" ? merged.colors : config === "user" ? "nvim" : "dapper",
+     linger: positive(merged.linger, statics.linger),
+     root: typeof merged.root === "string" && merged.root !== "" ? merged.root : null,
+-    agents: merged.agents,
+-    agent: Object.hasOwn(merged.agents, merged.agent) ? merged.agent : Object.keys(merged.agents)[0],
+-    permissions: merged.permissions === "allow" ? "allow" : "ask",
+-    timeout: positive(merged.timeout, statics.timeout),
+   };
+ };
+ 
+@@ -68,11 +67,8 @@
+ };
+ 
+ const writer = (context) => async (id, patch) => {
+-  const em = context.entities.em.fork();
+-  const row = await em.findOne(context.entities.buffer.getEntityName(), { id }, { filters: false });
+-  if (row === null) return;
+-  row.data = { ...(row.data ?? {}), ...patch };
+-  await em.flush();
++  const buffer = await context.entities.buffer.findOneOrFail({ id });
++  await context.entities.buffer.updateOne({ id }, { data: { ...buffer.data, ...patch } });
+ };
+ 
+ export const boot = async (context, mode) => {
+diff --color -ru /Users/finn/Downloads/editor/modes/editor/nvim/pool.js /Users/finn/.viva/registry/editor/modes/editor/nvim/pool.js
+--- /Users/finn/Downloads/editor/modes/editor/nvim/pool.js	2026-11-29 01:17:27.000000000 +0100
++++ /Users/finn/.viva/registry/editor/modes/editor/nvim/pool.js	2026-11-29 01:36:23.922359620 +0100
+@@ -1,10 +1,9 @@
+-import { join, relative, isAbsolute } from "jsr:@std/path@1.1.4";
++import { dirname, join, relative, isAbsolute } from "jsr:@std/path@1.1.4";
+ import { apply, empty, snapshot } from "./buffer/grid.js";
+ import { palette as clean } from "./buffer/paint.js";
+ import { spawn } from "./nvim.js";
+ import { scheme } from "./theme.js";
+-import { blocks, start } from "./agent.js";
+-import { candidates, inside, settle } from "./roots.js";
++import { candidates, inside, settle, settled } from "./roots.js";
+ 
+ const INIT = new URL("./init.lua", import.meta.url).pathname;
+ const VIVA = new URL("./viva.lua", import.meta.url).pathname;
+@@ -60,20 +59,6 @@
+   };
+ };
+ 
+-const UPDATES = {
+-  agent_message_chunk: (update, out) => update.content?.type === "text" && out.write(update.content.text),
+-  tool_call: (update, out, titles) => {
+-    titles.set(update.toolCallId, update.title ?? update.kind ?? update.toolCallId);
+-    return out.block([`· ${titles.get(update.toolCallId)}`]);
+-  },
+-  tool_call_update: (update, out, titles) => {
+-    if (update.title) titles.set(update.toolCallId, update.title);
+-    if (update.status === "completed") return out.block([`  ✓ ${titles.get(update.toolCallId) ?? update.toolCallId}`]);
+-    if (update.status === "failed") return out.block([`  ✕ ${titles.get(update.toolCallId) ?? update.toolCallId}`]);
+-  },
+-  plan: (update, out) => out.block((update.entries ?? []).map((entry) => `  [${entry.status === "completed" ? "x" : entry.status === "in_progress" ? "~" : " "}] ${entry.content}`)),
+-};
+-
+ const within = (promise, ms) => {
+   let timer;
+   return Promise.race([promise, new Promise((resolve) => (timer = setTimeout(() => resolve(null), ms)))]).finally(() => clearTimeout(timer));
+@@ -111,60 +96,11 @@
+     return session.lua("Viva.scheme(...)", held.background, held.groups).catch((error) => log("scheme", error.message));
+   };
+ 
+-  const transcript = (session) => ({
+-    write: (text) => session.lua("Viva.write(...)", text),
+-    block: (lines) => session.lua("Viva.block(...)", lines),
+-  });
+-
+-  const ensureAgent = async (session) => {
+-    if (session.agent !== null && session.agent.alive && session.agent.root === session.root) return session.agent;
+-    if (session.agent !== null) await session.agent.close().catch(() => {});
+-    session.agent = null;
+-    const name = session.agentName;
+-    const out = transcript(session);
+-    await out.block([`— ${name} · ${session.root}`]);
+-    const titles = new Map();
+-    const agent = await start({
+-      name,
+-      spec: settings.agents[name],
+-      root: session.root,
+-      policy: settings.permissions,
+-      timeout: settings.timeout,
+-      editor: {
+-        read: (path) => session.lua("return Viva.read(...)", path),
+-        reload: (path) => session.lua("return Viva.reload(...)", path),
+-        ask: (id, title, options) => session.lua("Viva.ask(...)", id, title, options),
+-        update: (update) => UPDATES[update.sessionUpdate]?.(update, out, titles),
+-      },
+-    });
+-    session.agent = agent;
+-    agent.exited.then(({ code }) => {
+-      if (session.agent !== agent) return;
+-      session.agent = null;
+-      if (session.nvim.alive) out.block([`— ${name} exited (${code})`]).catch(() => {});
+-    });
+-    return agent;
+-  };
+-
+-  const prompt = async (session, text, context) => {
+-    const out = transcript(session);
+-    try {
+-      const agent = await ensureAgent(session);
+-      const result = await agent.prompt(blocks({ text, file: context?.file ?? null, selection: context?.selection ?? null, root: session.root }));
+-      await out.block(["", `— ${result.stopReason}`, ""]);
+-    } catch (error) {
+-      await out.block([`✕ ${error.message}`, ""]).catch(() => {});
+-    }
+-  };
+-
+   const reroot = async (session, wanted) => {
+     const roots = await listing();
+     const path = await settle(wanted, roots, session.root);
+     await persist(session.id, { root: path });
+     session.root = path;
+-    const agent = session.agent;
+-    session.agent = null;
+-    if (agent !== null) agent.close().catch(() => {});
+     session.lua("Viva.root(...)", path).catch((error) => log("root", error.message));
+     broadcast(session, { event: "/root", root: path });
+     return path;
+@@ -173,16 +109,6 @@
+   const viva = (session, [kind, ...args]) => {
+     const report = (error) => session.lua("vim.notify(...)", `viva: ${error.message}`, 4).catch(() => {});
+     const KINDS = {
+-      prompt: ([text, context]) => typeof text === "string" && session.turns(() => prompt(session, text, context)),
+-      cancel: () => session.agent?.cancel().catch(report),
+-      permission: ([id, optionId]) => session.agent?.answer(id, typeof optionId === "string" ? optionId : null),
+-      agent: ([name]) => {
+-        if (!Object.hasOwn(settings.agents, name)) return report(new Error(`no agent ${name} — ${Object.keys(settings.agents).join(" · ")}`));
+-        session.agentName = name;
+-        persist(session.id, { agent: name }).catch(report);
+-        if (session.agent !== null) session.agent.close().catch(() => {});
+-        session.agent = null;
+-      },
+       root: ([path]) => reroot(session, path).catch(report),
+     };
+     KINDS[kind]?.(args);
+@@ -207,9 +133,6 @@
+ 
+   const stop = async (session, command) => {
+     clearTimeout(session.timer);
+-    const agent = session.agent;
+-    session.agent = null;
+-    if (agent !== null) await agent.close().catch(() => {});
+     if (!session.nvim.alive) return session.nvim.exited;
+     if (command !== null) {
+       await session.nvim.notify("nvim_command", command);
+@@ -241,18 +164,14 @@
+     const state = join(mountpoint, "nvim", buffer.id);
+     await Deno.mkdir(state, { recursive: true });
+     const { arg, cursor } = await target(root, data.view);
+-    const agentName = Object.hasOwn(settings.agents, data.agent) ? data.agent : settings.agent;
+     const session = {
+       id: buffer.id,
+       root,
+-      agentName,
+-      agent: null,
+       uis: new Map(),
+       size: { width: Math.max(MIN.width, integer(first.width, 80)), height: Math.max(MIN.height, integer(first.height, 24)) },
+       state: empty(),
+       palette: null,
+       timer: null,
+-      turns: serial(),
+       gate: Promise.resolve(),
+     };
+     const ordered = serial();
+@@ -275,13 +194,12 @@
+     session.nvim.exited.then((status) => {
+       clearTimeout(session.timer);
+       if (sessions.get(session.id) === session) sessions.delete(session.id);
+-      session.agent?.close().catch(() => {});
+       broadcast(session, { event: "/exit", code: status.code, ...(status.code !== 0 && status.stderr !== "" && { reason: status.stderr.split("\n").at(-1) }) });
+       for (const ui of session.uis.values()) ui.out.close();
+     });
+     try {
+       const [channel] = await session.nvim.call("nvim_get_api_info");
+-      await session.nvim.lua(`dofile(...) Viva.attach(select(2, ...))`, VIVA, channel, roots, Object.keys(settings.agents));
++      await session.nvim.lua(`dofile(...) Viva.attach(select(2, ...))`, VIVA, channel, roots);
+       await session.nvim.call("nvim_ui_attach", session.size.width, session.size.height, { ext_linegrid: true, rgb: true });
+     } catch (error) {
+       await session.nvim.kill("SIGKILL");
+@@ -324,7 +242,7 @@
+     clearTimeout(session.timer);
+     const token = Symbol(buffer.id);
+     const ui = { out: queue(), width: integer(first.width, session.size.width), height: integer(first.height, session.size.height) };
+-    ui.out.push({ event: "/root", root: session.root, agent: session.agentName });
++    ui.out.push({ event: "/root", root: session.root });
+     ui.out.push({ event: "/redraw", batch: snapshot(session.state), snapshot: true });
+     session.uis.set(token, ui);
+     if (!session.nvim.alive) {
+@@ -360,6 +278,14 @@
+     };
+   };
+ 
++  const live = (id) => {
++    const session = sessions.get(id);
++    if (session === undefined || !session.nvim.alive) {
++      throw new Error(`buffer ${id} has no live editor — open it first`);
++    }
++    return session;
++  };
++
+   return {
+     sessions,
+     listing,
+@@ -371,12 +297,18 @@
+       await persist(id, { root: path });
+       return path;
+     },
+-    prompt: async (id, text) => {
+-      const live = sessions.get(id);
+-      if (live === undefined || !live.nvim.alive) throw new Error(`buffer ${id} has no live editor — open it first`);
+-      await live.lua("Viva.show() Viva.block(...)", ["", `> ${text}`, ""]);
+-      await live.turns(() => prompt(live, text, null));
+-      return { transcript: await live.lua("return Viva.lines()") };
++    read: async (id, path) => {
++      const session = live(id);
++      const held = await settled(session.root, path);
++      const text = await session.lua("return Viva.read(...)", held);
++      return text === null ? await Deno.readTextFile(held) : text;
++    },
++    write: async (id, path, content) => {
++      const session = live(id);
++      const held = await settled(session.root, path);
++      await Deno.mkdir(dirname(held), { recursive: true });
++      await Deno.writeTextFile(held, content);
++      return await session.lua("return Viva.reload(...)", held);
+     },
+     async close() {
+       const held = [...sessions.values()];
+diff --color -ru /Users/finn/Downloads/editor/modes/editor/nvim/roots.js /Users/finn/.viva/registry/editor/modes/editor/nvim/roots.js
+--- /Users/finn/Downloads/editor/modes/editor/nvim/roots.js	2026-11-29 00:31:32.000000000 +0100
++++ /Users/finn/.viva/registry/editor/modes/editor/nvim/roots.js	2026-11-29 01:36:23.922024286 +0100
+@@ -1,5 +1,5 @@
+ import paladin from "@vivalence/paladin";
+-import { isAbsolute, join, normalize, resolve, SEPARATOR } from "jsr:@std/path@1.1.4";
++import { basename, dirname, isAbsolute, join, normalize, resolve, SEPARATOR } from "jsr:@std/path@1.1.4";
+ 
+ const SCOPES = [
+   ["repository", "vivalence"],
+@@ -78,3 +78,21 @@
+   if (!inside(root, held)) throw new Error(`path ${held} is outside the editor root ${root}`);
+   return held;
+ };
++
++export const settled = async (root, path) => {
++  const held = contained(root, path);
++  const rest = [];
++  let probe = held;
++  while (true) {
++    try {
++      const resolved = await Deno.realPath(probe);
++      return contained(root, rest.length ? join(resolved, ...rest.toReversed()) : resolved);
++    } catch (error) {
++      if (!(error instanceof Deno.errors.NotFound)) throw error;
++      const up = dirname(probe);
++      if (up === probe) throw error;
++      rest.push(basename(probe));
++      probe = up;
++    }
++  }
++};
+diff --color -ru /Users/finn/Downloads/editor/modes/editor/nvim/schematics.js /Users/finn/.viva/registry/editor/modes/editor/nvim/schematics.js
+--- /Users/finn/Downloads/editor/modes/editor/nvim/schematics.js	2026-11-29 00:36:36.000000000 +0100
++++ /Users/finn/.viva/registry/editor/modes/editor/nvim/schematics.js	2026-11-29 01:36:38.269145574 +0100
+@@ -49,7 +49,7 @@
+   snapshot: v.boolean().optional(),
+ });
+ 
+-Output.Root = v.object({ event: v.const("/root"), root: v.string(), agent: v.string().optional() });
++Output.Root = v.object({ event: v.const("/root"), root: v.string() });
+ 
+ Output.Exit = v.object({ event: v.const("/exit"), code: v.integer(), reason: v.string().optional() });
+ 
+@@ -61,8 +61,3 @@
+   buffer: v.string().desc("The editor buffer. Example: b7"),
+   root: v.string().desc("A directory inside an allowed root; ~ expands. Example: ~/code/vivalence"),
+ });
+-
+-export const Prompt = v.object({
+-  buffer: v.string().desc("The editor buffer whose agent answers. Example: b7"),
+-  text: v.string({ minLength: 1 }).desc("The prompt. Example: add a test for resolve.js"),
+-});
+Only in /Users/finn/.viva/registry/editor/modes/editor/nvim: tools.js
+diff --color -ru /Users/finn/Downloads/editor/modes/editor/nvim/viva.lua /Users/finn/.viva/registry/editor/modes/editor/nvim/viva.lua
+--- /Users/finn/Downloads/editor/modes/editor/nvim/viva.lua	2026-11-29 01:10:33.000000000 +0100
++++ /Users/finn/.viva/registry/editor/modes/editor/nvim/viva.lua	2026-11-29 01:36:38.268783739 +0100
+@@ -1,4 +1,4 @@
+-local M = { channel = nil, roots = {}, agents = {}, transcript = nil, streaming = false }
++local M = { channel = nil, roots = {} }
+ 
+ _G.Viva = M
+ 
+@@ -10,106 +10,9 @@
+ 
+ M.send = send
+ 
+-function M.attach(channel, roots, agents)
++function M.attach(channel, roots)
+   M.channel = channel
+   M.roots = roots or {}
+-  M.agents = agents or {}
+-end
+-
+-function M.lists(roots, agents)
+-  M.roots = roots or M.roots
+-  M.agents = agents or M.agents
+-end
+-
+-local function transcript()
+-  if M.transcript ~= nil and vim.api.nvim_buf_is_valid(M.transcript) then
+-    return M.transcript
+-  end
+-  local buf = vim.api.nvim_create_buf(true, true)
+-  vim.api.nvim_buf_set_name(buf, "viva://agent")
+-  vim.bo[buf].filetype = "markdown"
+-  vim.bo[buf].bufhidden = "hide"
+-  vim.bo[buf].swapfile = false
+-  M.transcript = buf
+-  return buf
+-end
+-
+-local function window(buf)
+-  for _, win in ipairs(vim.api.nvim_list_wins()) do
+-    if vim.api.nvim_win_get_buf(win) == buf then
+-      return win
+-    end
+-  end
+-  return nil
+-end
+-
+-function M.show()
+-  local buf = transcript()
+-  local found = window(buf)
+-  if found ~= nil then
+-    return found
+-  end
+-  local current = vim.api.nvim_get_current_win()
+-  vim.cmd("botright vsplit")
+-  local win = vim.api.nvim_get_current_win()
+-  vim.api.nvim_win_set_buf(win, buf)
+-  vim.wo[win].wrap = true
+-  vim.wo[win].linebreak = true
+-  vim.wo[win].number = false
+-  vim.api.nvim_set_current_win(current)
+-  return win
+-end
+-
+-local function follow(buf)
+-  local win = window(buf)
+-  if win ~= nil and win ~= vim.api.nvim_get_current_win() then
+-    pcall(vim.api.nvim_win_set_cursor, win, { vim.api.nvim_buf_line_count(buf), 0 })
+-  end
+-end
+-
+-function M.write(text)
+-  local buf = transcript()
+-  local count = vim.api.nvim_buf_line_count(buf)
+-  local last = vim.api.nvim_buf_get_lines(buf, count - 1, count, false)[1] or ""
+-  local parts = vim.split(text, "\n", { plain = true })
+-  if M.streaming or last == "" then
+-    parts[1] = last .. parts[1]
+-    vim.api.nvim_buf_set_lines(buf, count - 1, count, false, parts)
+-  else
+-    vim.api.nvim_buf_set_lines(buf, count, count, false, parts)
+-  end
+-  M.streaming = true
+-  follow(buf)
+-end
+-
+-function M.block(lines)
+-  M.streaming = false
+-  local buf = transcript()
+-  local count = vim.api.nvim_buf_line_count(buf)
+-  local first = vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] or ""
+-  if count == 1 and first == "" then
+-    vim.api.nvim_buf_set_lines(buf, 0, 1, false, lines)
+-  else
+-    vim.api.nvim_buf_set_lines(buf, count, count, false, lines)
+-  end
+-  follow(buf)
+-end
+-
+-function M.lines()
+-  return vim.api.nvim_buf_get_lines(transcript(), 0, -1, false)
+-end
+-
+-function M.ask(id, title, options)
+-  vim.schedule(function()
+-    vim.ui.select(options, {
+-      prompt = title,
+-      format_item = function(item)
+-        return item.name
+-      end,
+-    }, function(choice)
+-      send("permission", id, choice ~= nil and choice.id or vim.NIL)
+-    end)
+-  end)
+ end
+ 
+ local function find(path)
+@@ -188,41 +91,6 @@
+   end
+ end
+ 
+-local function context(opts)
+-  local buf = vim.api.nvim_get_current_buf()
+-  local file = vim.api.nvim_buf_get_name(buf)
+-  local selection = vim.NIL
+-  if opts.range > 0 then
+-    selection = {
+-      first = opts.line1,
+-      last = opts.line2,
+-      text = table.concat(vim.api.nvim_buf_get_lines(buf, opts.line1 - 1, opts.line2, false), "\n"),
+-      filetype = vim.bo[buf].filetype,
+-    }
+-  end
+-  return { file = vim.bo[buf].buftype == "" and file or vim.NIL, selection = selection }
+-end
+-
+-vim.api.nvim_create_user_command("Agent", function(opts)
+-  M.show()
+-  M.block({ "", "> " .. opts.args, "" })
+-  send("prompt", opts.args, context(opts))
+-end, { nargs = "+", range = true, desc = "prompt the ACP agent" })
+-
+-vim.api.nvim_create_user_command("AgentStop", function()
+-  send("cancel")
+-end, { nargs = 0, desc = "cancel the running agent turn" })
+-
+-vim.api.nvim_create_user_command("AgentUse", function(opts)
+-  send("agent", opts.args)
+-end, {
+-  nargs = 1,
+-  desc = "pick the ACP agent",
+-  complete = function()
+-    return M.agents
+-  end,
+-})
+-
+ vim.api.nvim_create_user_command("Root", function(opts)
+   send("root", opts.args)
+ end, { nargs = 1, complete = "dir", desc = "point the editor at a directory" })
+diff --color -ru /Users/finn/Downloads/editor/package.viva.js /Users/finn/.viva/registry/editor/package.viva.js
+--- /Users/finn/Downloads/editor/package.viva.js	2026-11-29 00:59:20.000000000 +0100
++++ /Users/finn/.viva/registry/editor/package.viva.js	2026-11-29 01:40:53.169513307 +0100
+@@ -3,6 +3,6 @@
+   type: "package",
+   slug: "editor",
+   name: "Editor",
+-  description: "Neovim as one vivalence mode: nvim --embed per buffer, drawn by ghost and anima, pointed at any allowed root, an ACP agent inside the editor.",
++  description: "Neovim as one vivalence mode: nvim --embed per buffer, drawn by ghost and anima, pointed at any allowed root, its tools the hands of any harnessed thread.",
+   version: "0.1.0",
+ };
+diff --color -ru /Users/finn/Downloads/editor/tests/dom.test.js /Users/finn/.viva/registry/editor/tests/dom.test.js
+--- /Users/finn/Downloads/editor/tests/dom.test.js	2026-11-29 00:58:35.000000000 +0100
++++ /Users/finn/.viva/registry/editor/tests/dom.test.js	2026-11-29 01:40:19.476294354 +0100
+@@ -1,12 +1,9 @@
+ import { parseHTML } from "linkedom";
+-import paladin from "@vivalence/paladin";
+ import { mime, specimen } from "@vivalence/typology";
+-import { tokens } from "@vivalence/dapper";
+-import { until, world } from "./rig.js";
++import { bundled, THEME, until, world } from "./rig.js";
+ 
+ const { describe, it, expect, beforeAll, afterAll } = specimen;
+ 
+-const THEME = tokens("northsea", "1");
+ const VARS = Object.fromEntries(Object.entries(THEME).map(([key, value]) => [`--${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`, value]));
+ 
+ const install = () => {
+@@ -83,12 +80,17 @@
+ 
+   beforeAll(async () => {
+     held = await world();
+-    const bundler = paladin.bundler(await Deno.makeTempDir({ prefix: "editor-svelte-" }));
+-    const bundle = await bundler.bundle({ mime: mime.dom.svelte, entry: new URL("../modes/editor/nvim/buffer/Editor.svelte", import.meta.url).pathname });
+-    expect(bundle.entries.map((entry) => entry.mime)).toEqual([mime.dom.svelte]);
+-    const served = await bundler.serve(bundle.entries[0].mount);
++    const bundle = await bundled(mime.dom.svelte, new URL("../modes/editor/nvim/buffer/Editor.svelte", import.meta.url).pathname);
++    expect(bundle.mimes).toEqual([mime.dom.svelte]);
+     const directory = await Deno.makeTempDir({ prefix: "editor-svelte-module-" });
+-    await Deno.writeTextFile(`${directory}/editor.mjs`, served.text);
++    const client = import.meta.resolve("svelte/internal/client");
++    const LINKED = {
++      "svelte": new URL("../../index-client.js", client).href,
++      "svelte/internal/client": client,
++      "svelte/internal/disclose-version": new URL("../disclose-version.js", client).href,
++    };
++    const linked = bundle.code.replaceAll(/(["'])(svelte(?:\/[^"']*)?)\1/g, (_, quote, name) => `${quote}${LINKED[name]}${quote}`);
++    await Deno.writeTextFile(`${directory}/editor.mjs`, linked);
+     module = await import(`file://${directory}/editor.mjs`);
+   });
+ 
+@@ -103,10 +105,11 @@
+     document.body.append(target);
+     const bubbled = [];
+     document.body.addEventListener("keydown", (event) => bubbled.push(event.ctrlKey ? `ctrl-${event.key}` : event.key));
+-    const handle = module.default(target, { buffer: { id, mode: { connection: held.connection } }, terminal: { id: "k1" } });
++    const terminal = { legend: { chord: null } };
++    const handle = module.default(target, { buffer: { id, mode: { connection: held.connection } }, terminal });
+     const screen = () => [...target.querySelectorAll(".row")].map((row) => [...row.querySelectorAll(".run")].map((run) => run.textContent).join(""));
+     const sees = (text, what = text) => until(() => screen().some((line) => line.includes(text)), what);
+-    return { id, target, handle, bubbled, screen, sees, sink: target.querySelector(".sink"), editor: target.querySelector(".editor") };
++    return { id, target, handle, terminal, bubbled, screen, sees, sink: target.querySelector(".sink"), editor: target.querySelector(".editor") };
+   };
+ 
+   it("measures cells, attaches at the frame's size with the theme read off the css vars, and paints the grid", async () => {
+@@ -120,7 +123,7 @@
+     view.handle.destroy();
+   });
+ 
+-  it("keys typed into the sink reach nvim and stop there; ctrl-v blurs, prevents the browser paste and bubbles to the client", async () => {
++  it("keys typed into the sink reach nvim and stop there; the leader and an open chord bubble to the client untouched", async () => {
+     const view = await mount();
+     await view.sees("hello.txt", "the listing");
+     type(view.sink, [":", "e", " ", "h", "e", "l", "l", "o", ".", "t", "x", "t", "Enter"]);
+@@ -129,12 +132,16 @@
+     await view.sees("<x> hello from disk", "the typed text with a literal <");
+     expect(view.bubbled).toEqual([]);
+ 
+-    const released = fire(view.sink, "keydown", { key: "v", code: "KeyV", ctrlKey: true });
+-    expect(released.defaultPrevented).toBe(true);
++    const leader = fire(view.sink, "keydown", { key: "v", code: "KeyV", ctrlKey: true });
++    expect(leader.defaultPrevented).toBe(false);
+     expect(view.bubbled).toEqual(["ctrl-v"]);
+-    expect(document.activeElement).toBe(null);
+-    await until(() => view.editor.classList.contains("released"), "the released look");
++    view.terminal.legend.chord = { branches: {} };
++    type(view.sink, ["d", "f"]);
++    expect(view.bubbled).toEqual(["ctrl-v", "d", "f"]);
++    view.terminal.legend.chord = null;
+ 
++    view.sink.blur();
++    await until(() => view.editor.classList.contains("released"), "the look of a frame without the keys");
+     fire(view.editor, "mousedown", { button: 0, clientX: 8 * 4 + 2, clientY: 16 * 1 + 2 });
+     expect(document.activeElement).toBe(view.sink);
+     fire(view.editor, "mouseup", { button: 0, clientX: 8 * 4 + 2, clientY: 16 * 1 + 2 });
+@@ -155,14 +162,4 @@
+     expect(view.bubbled).toEqual(["c"]);
+     view.handle.destroy();
+   });
+-
+-  it("component exports engage and release for the client's frame", async () => {
+-    const view = await mount();
+-    await view.sees("hello.txt", "the listing");
+-    view.handle.instance.release();
+-    expect(document.activeElement).toBe(null);
+-    view.handle.instance.engage();
+-    expect(document.activeElement).toBe(view.sink);
+-    view.handle.destroy();
+-  });
+ });
+Only in /Users/finn/Downloads/editor/tests: fixtures
+diff --color -ru /Users/finn/Downloads/editor/tests/keys.test.js /Users/finn/.viva/registry/editor/tests/keys.test.js
+--- /Users/finn/Downloads/editor/tests/keys.test.js	2026-11-29 00:43:33.000000000 +0100
++++ /Users/finn/.viva/registry/editor/tests/keys.test.js	2026-11-29 01:37:27.109689802 +0100
+@@ -1,5 +1,5 @@
+ import { specimen } from "@vivalence/typology";
+-import { dom, RELEASE, text, tty } from "../modes/editor/nvim/buffer/keys.js";
++import { dom, text, tty } from "../modes/editor/nvim/buffer/keys.js";
+ 
+ const { describe, it, expect } = specimen;
+ 
+@@ -7,7 +7,7 @@
+ 
+ const press = (value, extra = {}) => ({ key: value, code: "", ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, isComposing: false, ...extra });
+ 
+-describe("keys — both faces' presses in nvim notation; ctrl-v stays the client's prefix", () => {
++describe("keys — both faces' presses in nvim notation; ctrl-v stays the client's leader", () => {
+   it("tty: printable text passes literally, < becomes <lt>, specials and chords are bracketed", () => {
+     const cases = [
+       [key("a"), "a"],
+@@ -37,8 +37,8 @@
+     for (const [held, expected] of cases) expect([held, tty(held)]).toEqual([held, expected]);
+   });
+ 
+-  it("tty: ctrl-v is RELEASE; ctrl-shift-v and ctrl-q reach nvim", () => {
+-    expect(tty(key("v", { ctrl: true, sequence: "\x16" }))).toBe(RELEASE);
++  it("tty: ctrl-v is left to the client's leader; ctrl-shift-v and ctrl-q reach nvim", () => {
++    expect(tty(key("v", { ctrl: true, sequence: "\x16" }))).toBe(null);
+     expect(tty(key("v", { ctrl: true, shift: true, sequence: "\x16" }))).toBe("<C-S-v>");
+     expect(tty(key("q", { ctrl: true, sequence: "\x11" }))).toBe("<C-q>");
+   });
+@@ -74,7 +74,7 @@
+       [press("AudioVolumeUp"), null],
+     ];
+     for (const [held, expected] of cases) expect([held.key, dom(held)]).toEqual([held.key, expected]);
+-    expect(dom(press("v", { code: "KeyV", ctrlKey: true }))).toBe(RELEASE);
++    expect(dom(press("v", { code: "KeyV", ctrlKey: true }))).toBe(null);
+   });
+ 
+   it("text escapes < for nvim_input", () => {
+diff --color -ru /Users/finn/Downloads/editor/tests/nvim.test.js /Users/finn/.viva/registry/editor/tests/nvim.test.js
+--- /Users/finn/Downloads/editor/tests/nvim.test.js	2026-11-29 00:37:37.000000000 +0100
++++ /Users/finn/.viva/registry/editor/tests/nvim.test.js	2026-11-29 01:38:25.371518718 +0100
+@@ -39,14 +39,14 @@
+     return state;
+   };
+   const [channel] = await nvim.call("nvim_get_api_info");
+-  await nvim.lua("dofile(...) Viva.attach(select(2, ...))", VIVA, channel, [{ label: "root", path: root }], ["claude"]);
++  await nvim.lua("dofile(...) Viva.attach(select(2, ...))", VIVA, channel, [{ label: "root", path: root }]);
+   await nvim.call("nvim_ui_attach", 60, 12, { ext_linegrid: true, rgb: true });
+   return { nvim, settle, notes, get state() { return state; } };
+ };
+ 
+ describe("nvim --embed behind the msgpack-rpc session", { sanitizeOps: false, sanitizeResources: false }, () => {
+   it("draws the file into the linegrid, takes keys, answers lua and quits cleanly", async () => {
+-    const root = await Deno.makeTempDir({ prefix: "editor-nvim-" });
++    const root = await Deno.realPath(await Deno.makeTempDir({ prefix: "editor-nvim-" }));
+     const file = join(root, "hello.txt");
+     await Deno.writeTextFile(file, "first line\nsecond line\n");
+     const held = await boot(root, file);
+@@ -79,18 +79,14 @@
+     expect(exit.code).toBe(0);
+   });
+ 
+-  it("an rpcnotify from :Root and :Agent reaches the embedder as a viva notification", async () => {
++  it("an rpcnotify from :Root reaches the embedder as a viva notification", async () => {
+     const root = await Deno.makeTempDir({ prefix: "editor-nvim-" });
+     const held = await boot(root, ".");
+     await held.settle((state) => state.height === 12);
+     held.nvim.notify("nvim_input", ":Root /tmp<CR>");
+-    held.nvim.notify("nvim_input", ":Agent explain this<CR>");
+     const started = Date.now();
+-    while (held.notes.length < 2 && Date.now() - started < 3000) await new Promise((resolve) => setTimeout(resolve, 20));
++    while (held.notes.length < 1 && Date.now() - started < 3000) await new Promise((resolve) => setTimeout(resolve, 20));
+     expect(held.notes[0]).toEqual(["root", "/tmp"]);
+-    expect(held.notes[1][0]).toBe("prompt");
+-    expect(held.notes[1][1]).toBe("explain this");
+-    expect(await held.nvim.lua("return Viva.lines()")).toEqual(["", "> explain this", ""]);
+     held.nvim.kill("SIGTERM");
+     await held.nvim.exited;
+   });
+diff --color -ru /Users/finn/Downloads/editor/tests/rig.js /Users/finn/.viva/registry/editor/tests/rig.js
+--- /Users/finn/Downloads/editor/tests/rig.js	2026-11-29 00:45:42.000000000 +0100
++++ /Users/finn/.viva/registry/editor/tests/rig.js	2026-11-29 01:39:09.403355399 +0100
+@@ -1,11 +1,29 @@
+-import { Connection, shape, shard, Url } from "@vivalence/typology";
++import { Connection, contexts, shape, shard, steer, Url } from "@vivalence/typology";
++import paladin from "@vivalence/paladin";
+ import { daemon as lighthouse, mountMode } from "@vivalence/runtime/scenarios";
+ import { join } from "jsr:@std/path@1.1.4";
+ import * as viva from "../modes/editor/nvim/nvim.viva.js";
+ 
+-const { signer } = await import(new URL("./lifecycle/lighthouse/signer.js", import.meta.resolve("@vivalence/runtime")).href);
++const { signer } = await import(new URL("./subjects/lighthouse/signer.js", import.meta.resolve("@vivalence/runtime")).href);
+ 
+-export const AGENT = new URL("./fixtures/agent.js", import.meta.url).pathname;
++export const THEME = {
++  surface: "#06101D",
++  surfaceLift: "#0A1628",
++  textInk: "#B4BFCB",
++  textMuted: "#6B7E91",
++  signalPrimary: "#1EBCB5",
++  inverseOn: "#06101D",
++};
++
++export const bundled = async (mime, entry) => {
++  const store = await Deno.makeTempDir({ prefix: "editor-bundle-" });
++  const bundle = await paladin.bundle.directory(store).bundle({ mime, entry });
++  const files = [];
++  for await (const file of Deno.readDir(`${store}/bundle`)) files.push(file.name);
++  const code = await Deno.readTextFile(`${store}/bundle/${files.find((name) => name.endsWith(".mjs"))}`);
++  await Deno.remove(store, { recursive: true });
++  return { mimes: bundle.entries.map((held) => held.mime), code };
++};
+ 
+ export const until = async (test, what, limit = 8000) => {
+   const started = Date.now();
+@@ -28,8 +46,6 @@
+     ...viva.statics,
+     nvim: Deno.env.get("VIVA_NVIM") ?? "nvim",
+     roots: [{ label: "fixture", path: root }],
+-    agents: { fake: { command: Deno.execPath(), args: ["run", "-A", "--no-lock", "--no-config", AGENT] } },
+-    agent: "fake",
+     linger: 60000,
+     ...statics,
+   };
+@@ -47,6 +63,16 @@
+     return id;
+   };
+ 
++  const tools = shape.proxy(scenario.mode.tools, steer.strategy.direct);
++  const invoke = (path, input) =>
++    scenario.scoped(() =>
++      tools[path]({
++        ...shard.context.lift(contexts.daemonDie, scenario.daemon),
++        mode: scenario.mode,
++        input,
++      }),
++    );
++
+   const row = async (id) => await scenario.orm.em.fork().findOne(names().buffer, { id }, { filters: false });
+ 
+   const abort = new AbortController();
+@@ -64,6 +90,7 @@
+     connection,
+     names,
+     buffer,
++    invoke,
+     row,
+     async close() {
+       await teardown();
+diff --color -ru /Users/finn/Downloads/editor/tests/roots.test.js /Users/finn/.viva/registry/editor/tests/roots.test.js
+--- /Users/finn/Downloads/editor/tests/roots.test.js	2026-11-29 00:43:48.000000000 +0100
++++ /Users/finn/.viva/registry/editor/tests/roots.test.js	2026-11-29 01:37:40.267055296 +0100
+@@ -2,7 +2,6 @@
+ import { join } from "jsr:@std/path@1.1.4";
+ import { candidates, contained, inside, settle } from "../modes/editor/nvim/roots.js";
+ import { scheme } from "../modes/editor/nvim/theme.js";
+-import { blocks } from "../modes/editor/nvim/agent.js";
+ import { configure, statics } from "../modes/editor/nvim/nvim.viva.js";
+ 
+ const { describe, it, expect } = specimen;
+@@ -43,7 +42,7 @@
+   });
+ });
+ 
+-describe("theme, prompt blocks and statics", () => {
++describe("theme and statics", () => {
+   it("a dark palette asks for a dark background and maps the groups to tokens", () => {
+     const held = scheme({ surface: "#06101D", surfaceLift: "#0A1628", textInk: "#B4BFCB", textMuted: "#6B7E91", signalPrimary: "#1EBCB5", inverseOn: "#06101D" });
+     expect(held.background).toBe("dark");
+@@ -55,23 +54,10 @@
+     expect(scheme({})).toBe(null);
+   });
+ 
+-  it("a prompt carries the text, a link to the file inside the root and the selection", () => {
+-    expect(blocks({ text: "why", file: "/r/a.js", selection: { first: 2, last: 3, text: "x\ny", filetype: "javascript" }, root: "/r" })).toEqual([
+-      { type: "text", text: "why" },
+-      { type: "resource_link", uri: "file:///r/a.js", name: "a.js" },
+-      { type: "text", text: "/r/a.js:2-3\n```javascript\nx\ny\n```" },
+-    ]);
+-    expect(blocks({ text: "why", file: "/elsewhere/a.js", selection: null, root: "/r" })).toEqual([{ type: "text", text: "why" }]);
+-  });
+-
+-  it("configure fills every default, keeps the declared agents beside claude and refuses nonsense", () => {
+-    const held = configure({ agents: { fake: { command: "fake" } }, agent: "fake", colors: "bogus", linger: -1 });
+-    expect(Object.keys(held.agents)).toEqual(["claude", "fake"]);
+-    expect(held.agent).toBe("fake");
++  it("configure fills every default and refuses nonsense", () => {
++    const held = configure({ colors: "bogus", linger: -1 });
+     expect(held.colors).toBe("dapper");
+     expect(held.linger).toBe(statics.linger);
+     expect(configure({ config: "user" }).colors).toBe("nvim");
+-    expect(configure({ agent: "nobody" }).agent).toBe("claude");
+-    expect(configure({}).permissions).toBe("ask");
+   });
+ });
+diff --color -ru /Users/finn/Downloads/editor/tests/session.test.js /Users/finn/.viva/registry/editor/tests/session.test.js
+--- /Users/finn/Downloads/editor/tests/session.test.js	2026-11-29 01:20:14.000000000 +0100
++++ /Users/finn/.viva/registry/editor/tests/session.test.js	2026-11-29 01:38:25.371908344 +0100
+@@ -76,33 +76,34 @@
+     expect(scenario.mode.editor.sessions.size).toBe(1);
+   });
+ 
+-  it("a reattach finds the same nvim with its unsaved edit; the agent reads it, asks, writes, and the buffer reloads", async () => {
++  it("a reattach finds the same nvim; the tools read its unsaved edit, write, and the buffer reloads", async () => {
+     const ui = face(connection, buffer, { width: 90, height: 20, face: "test" });
+     await until(() => ui.screen().includes("edited hello from disk"), "the unsaved edit after reattach");
++    const file = join(root, "hello.txt");
+ 
+-    ui.link.send({ event: "/key", keys: ":Agent shout it<CR>" });
+-    await until(() => ui.screen().includes("Allow · allow_once"), "the permission prompt", 60000);
+-    ui.link.send({ event: "/key", keys: "1<CR>" });
+-    await until(async () => (await Deno.readTextFile(join(root, "hello.txt"))).startsWith("PASTED"), "the agent's write");
+-    const written = await Deno.readTextFile(join(root, "hello.txt"));
+-    expect(written).toBe("PASTED EDITED HELLO FROM DISK\nLINE TWO\n");
++    const read = await held.invoke("/read", { buffer, path: file });
++    expect(read.message).toBe("pasted edited hello from disk\nline two\n");
++    expect(await Deno.readTextFile(file)).toBe("hello from disk\nline two\n");
++
++    const wrote = await held.invoke("/write", { buffer, path: file, content: read.message.toUpperCase() });
++    expect(wrote.reloaded).toBe(true);
++    expect(await Deno.readTextFile(file)).toBe("PASTED EDITED HELLO FROM DISK\nLINE TWO\n");
+     await until(() => ui.screen().startsWith("PASTED EDITED HELLO FROM DISK"), "the reloaded buffer in the grid");
+-    const session = scenario.mode.editor.sessions.get(buffer);
+-    let transcript = [];
+-    const started = Date.now();
+-    while (!transcript.some((line) => line.includes("end_turn")) && Date.now() - started < 20000) {
+-      transcript = await session.lua("return Viva.lines()");
+-      await new Promise((resolve) => setTimeout(resolve, 50));
+-    }
+-    expect(transcript).toContain("> shout it");
+-    expect(transcript.some((line) => line.startsWith("asked: shout it"))).toBe(true);
+-    expect(transcript).toContain("first: pasted edited hello from disk");
+-    expect(transcript).toContain("· edit hello.txt");
+-    expect(transcript).toContain("  ✓ edit hello.txt");
+-    expect(transcript).toContain("refused outside the root");
+-    expect(transcript).toContain("— end_turn");
+-    const loaded = await session.lua("return Viva.read(...)", join(root, "hello.txt"));
+-    expect(loaded).toBe(written);
++
++    const made = await held.invoke("/write", { buffer, path: join(root, "new", "made.txt"), content: "made\n" });
++    expect(made.reloaded).toBe(false);
++    expect(await Deno.readTextFile(join(root, "new", "made.txt"))).toBe("made\n");
++    await ui.link.close();
++  });
++
++  it("the tools refuse a path outside the root, a buffer with no live editor and a buffer that is not there", async () => {
++    const ui = face(connection, buffer, { width: 70, height: 16, face: "test" });
++    await until(() => ui.roots.length > 0, "the first /root");
++    const refused = async (path, input) => held.invoke(path, input).then(() => null, (error) => error.message);
++    expect(await refused("/read", { buffer, path: "/etc/hosts" })).toContain("outside the editor root");
++    expect(await refused("/write", { buffer, path: "/tmp/escape.txt", content: "x" })).toContain("outside the editor root");
++    expect(await refused("/read", { buffer: await held.buffer({}), path: join(root, "hello.txt") })).toContain("no live editor");
++    expect(await refused("/read", { buffer: "nope", path: join(root, "hello.txt") })).toContain("no buffer nope");
+     await ui.link.close();
+   });
+ 
+@@ -126,24 +127,6 @@
+     await ui.link.close();
+   });
+ 
+-  it("/prompt runs one agent turn from outside the editor; a rejected permission leaves the file alone", async () => {
+-    const ui = face(connection, buffer, { width: 90, height: 24 });
+-    await until(() => ui.roots.length > 0, "the first /root");
+-    await connection.call("/root", { buffer, root });
+-    await until(() => ui.roots.at(-1) === root, "the root back at the fixture");
+-    const before = await Deno.readTextFile(join(root, "hello.txt"));
+-    const answer = connection.call("/prompt", { buffer, text: "via the api" });
+-    await until(() => ui.screen().includes("Reject · reject_once"), "the permission prompt", 60000);
+-    ui.link.send({ event: "/key", keys: "2<CR>" });
+-    const { transcript } = await answer;
+-    expect(transcript).toContain("> via the api");
+-    expect(transcript.some((line) => line.startsWith("asked: via the api"))).toBe(true);
+-    expect(transcript).toContain("  ✕ edit hello.txt");
+-    expect(transcript.at(-2)).toBe("— end_turn");
+-    expect(await Deno.readTextFile(join(root, "hello.txt"))).toBe(before);
+-    await ui.link.close();
+-  });
+-
+   it(":qa exits nvim, the face hears /exit, and the next attach respawns", async () => {
+     const ui = face(connection, buffer, { width: 70, height: 16, face: "test" });
+     await until(() => ui.roots.length > 0, "the first /root");
+diff --color -ru /Users/finn/Downloads/editor/tests/tty.test.js /Users/finn/.viva/registry/editor/tests/tty.test.js
+--- /Users/finn/Downloads/editor/tests/tty.test.js	2026-11-29 01:22:14.000000000 +0100
++++ /Users/finn/.viva/registry/editor/tests/tty.test.js	2026-11-29 01:39:09.403897235 +0100
+@@ -1,9 +1,7 @@
+-import "@vivalence/sheets/host";
+-import paladin from "@vivalence/paladin";
++import "@vivalence/sheets";
+ import { mime, specimen } from "@vivalence/typology";
+-import { tokens } from "@vivalence/dapper";
+ import { testRender } from "@opentui/solid";
+-import { until, world } from "./rig.js";
++import { bundled, THEME, until, world } from "./rig.js";
+ 
+ const { describe, it, expect, beforeAll, afterAll } = specimen;
+ 
+@@ -13,11 +11,9 @@
+ 
+   beforeAll(async () => {
+     held = await world();
+-    const bundler = paladin.bundler(await Deno.makeTempDir({ prefix: "editor-bundle-" }));
+-    const bundle = await bundler.bundle({ mime: mime.tty.solid, entry: new URL("../modes/editor/nvim/buffer/editor.jsx", import.meta.url).pathname });
+-    expect(bundle.entries.map((entry) => entry.mime)).toEqual([mime.tty.solid]);
+-    const served = await bundler.serve(bundle.entries[0].mount);
+-    const url = URL.createObjectURL(new Blob([served.text], { type: "text/javascript" }));
++    const bundle = await bundled(mime.tty.solid, new URL("../modes/editor/nvim/buffer/editor.jsx", import.meta.url).pathname);
++    expect(bundle.mimes).toEqual([mime.tty.solid]);
++    const url = URL.createObjectURL(new Blob([bundle.code], { type: "text/javascript" }));
+     module = await import(url);
+     URL.revokeObjectURL(url);
+   });
+@@ -31,14 +27,29 @@
+     const setup = await testRender(() => [], { width, height });
+     const passed = [];
+     setup.renderer.keyInput.on("keypress", (key) => passed.push(key.ctrl ? `ctrl-${key.name}` : key.name));
+-    const terminal = { id: "k1", buffer: { id }, mode: { connection: held.connection } };
+-    const handle = module.default(setup.renderer.root, terminal, { renderer: setup.renderer, palette: tokens("northsea", "1") });
++    const client = { focused: true, dispatched: [] };
++    const terminal = {
++      legend: { chord: null },
++      repl: {
++        dispatch: (signal) => {
++          client.dispatched.push(signal);
++          client.focused = signal === "/focus frame";
++        },
++      },
++    };
++    const handle = module.default(setup.renderer.root, {
++      terminal,
++      buffer: { id, mode: { connection: held.connection } },
++      renderer: setup.renderer,
++      palette: THEME,
++      focused: () => client.focused,
++    });
+     const frame = async () => {
+       await setup.renderOnce();
+       return setup.captureCharFrame();
+     };
+     const sees = (text, what = text, limit = 8000) => until(async () => (await frame()).includes(text), what, limit);
+-    return { id, setup, handle, passed, frame, sees };
++    return { id, setup, handle, passed, frame, sees, client, terminal };
+   };
+ 
+   it("fills the frame with the nvim grid at the box's size and themes it from the palette", async () => {
+@@ -46,12 +57,12 @@
+     await view.sees("hello.txt", "the netrw listing in the frame");
+     expect(view.handle.state.width).toBe(70);
+     expect(view.handle.state.height).toBe(16);
+-    expect(view.handle.state.defaults.bg).toBe(Number.parseInt(tokens("northsea", "1").surface.slice(1), 16));
++    expect(view.handle.state.defaults.bg).toBe(Number.parseInt(THEME.surface.slice(1), 16));
+     view.handle.destroy();
+     view.setup.renderer.destroy();
+   });
+ 
+-  it("owns every key while engaged — none reach the client, ctrl-c included — and ctrl-v releases to the client", async () => {
++  it("owns every key while the frame holds the keys, ctrl-c included; the leader, an open chord and an unfocused frame pass to the client", async () => {
+     const view = await mount();
+     await view.sees("hello.txt", "the listing");
+     await view.setup.mockInput.typeText(":e hello.txt");
+@@ -62,21 +73,24 @@
+     view.setup.mockInput.pressEscape();
+     await view.sees("typed hello from disk", "the typed text");
+     expect(view.passed).toEqual([]);
+-    expect(view.handle.engaged).toBe(true);
+ 
+     view.setup.mockInput.pressKey("v", { ctrl: true });
+-    await until(() => !view.handle.engaged, "the release");
+-    expect(view.passed).toEqual(["ctrl-v"]);
++    await until(() => view.passed.length === 1, "the leader reaching the client");
++    view.terminal.legend.chord = { branches: {} };
++    await view.setup.mockInput.typeText("df");
++    expect(view.passed).toEqual(["ctrl-v", "d", "f"]);
++    view.terminal.legend.chord = null;
++    view.client.focused = false;
+     await view.setup.mockInput.typeText("xyz");
+-    expect(view.passed).toEqual(["ctrl-v", "x", "y", "z"]);
++    expect(view.passed).toEqual(["ctrl-v", "d", "f", "x", "y", "z"]);
+     expect(await view.frame()).toContain("typed hello from disk");
+ 
+     await view.setup.mockMouse.click(5, 1);
+-    await until(() => view.handle.engaged, "the click engaging the editor");
++    expect(view.client.dispatched).toEqual(["/focus frame"]);
+     await view.setup.mockInput.typeText("ix");
+     view.setup.mockInput.pressEscape();
+     await view.sees("line xtwo", "the click moving nvim's cursor, then the insert");
+-    expect(view.passed).toEqual(["ctrl-v", "x", "y", "z"]);
++    expect(view.passed).toEqual(["ctrl-v", "d", "f", "x", "y", "z"]);
+     view.handle.destroy();
+     view.setup.renderer.destroy();
+   });

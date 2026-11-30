@@ -33,7 +33,7 @@ Probes and their outputs: =reference/molt/2026-11-22/= (=voice= · =yap= · =usa
 | 3 | routines: fold · unfold · molt | LANDED |
 | 4 | the loop: drill-me · show-me · quest · change · debug · bird · connoisseur · name | LANDED |
 | 5 | codestyle | LANDED |
-| 6 | codemap: map + seven shards | map LANDED, seven shards DECLARED |
+| 6 | codemap: map + eight shards | LANDED: cut to rules, code anchors checked on the tree, prose facts carried unchecked |
 | 7 | recipes: mode · domain · package · topography · design · readme · ops · servers | LANDED |
 | 8 | shed: dead methods · reference · done · known-issues · index · release | DECLARED |
 | 9 | measure again | DECLARED |
@@ -54,4 +54,4 @@ Probes and their outputs: =reference/molt/2026-11-22/= (=voice= · =yap= · =usa
 
 The seven codemap shards, each fact checked against the tree. Then the guards, then the shed.
 
-The text before the prune is in =~/.viva/bak/ikiro/prune-20261123/=.
+The text before the prune is in =~/.viva/bak/ikiro/prune-20261123/=. The text before the 60% cut of codestyle, codemap, skills and README is in =~/.viva/bak/ikiro/prune-20261130/=.

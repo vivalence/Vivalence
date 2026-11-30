@@ -17,6 +17,7 @@ export * as pcm from "./pcm.js";
 export * as sse from "./sse.js";
 export * as verbatim from "./verbatim.js";
 export * as atom from "./atom.js";
+export * as vault from "./vault.js";
 export * as recipe from "./recipe.js";
 export * as traits from "./traits.js";
 export * as trace from "./trace.js";

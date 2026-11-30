@@ -1,7 +1,7 @@
 import { atom } from "nanostores";
 import { Controller, ReplSignal, Span, specimen, steer } from "@vivalence/typology";
-import { Microphone } from "../../../subjects/app/prototypes/box/device/microphone/index.js";
-import { Speaker } from "../../../subjects/app/prototypes/box/device/speaker/index.js";
+import * as drivers from "../../../skins/chrome/drivers/index.js";
+import { Microphone, Speaker } from "../../../subjects/app/prototypes/index.js";
 import { call } from "../../../gestalten/commands/content/call.js";
 
 const until = async (predicate, ms = 5000) => {
@@ -43,10 +43,8 @@ const world = () => {
   const merges = [];
   const states = [];
   const fed = [];
-  const microphone = new Microphone({ drivers: {} });
-  microphone.recorder = { command: Deno.execPath(), args: ["eval", SPEAKING] };
-  const speaker = new Speaker({ drivers: {} });
-  speaker.player = { command: Deno.execPath(), args: ["eval", LISTENING] };
+  const microphone = new Microphone({ drivers: { microphone: drivers.recorder({ command: Deno.execPath(), args: ["eval", SPEAKING] }) } });
+  const speaker = new Speaker({ drivers: { speaker: drivers.player({ command: Deno.execPath(), args: ["eval", LISTENING] }) } });
   const stream = async function* (source, options) {
     fed.push(options);
     const reading = (async () => {

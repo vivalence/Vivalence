@@ -2760,9 +2760,6 @@ Each step stands on the one above.
 
 Beside the fall, no step stands on them: a ledger file with a stray key is refused (=subsystems/paladin/ledger/prototype.js=, HELD) · the daemon entity holds its mask (=subsystems/typology/entities/Daemon.ts=, DECLARED).
 
-* the shelf=) |
-| the daemon entity holds its mask | =subsystems/typology/entities/Daemon.ts= | DECLARED |
-
 * the shelf — what moves outside the repo before a deploy; nothing under =~/.viva= is written by a replay
 
 The three migrated recipes and their diff: =.ikiro/reference/faculty-unfolding/shelf-11-20/=.

@@ -26,6 +26,7 @@
 | members | /"if we accept three as a bundle member, we might be able to gain heavily on view bundle sizes if we declare three as a permanent member."/ · =done/m82-runtime-clients.org:18= /"We for sure go with thin faces, not a problem. That anima holds it."/ |
 | the member array | /"our array of [svelte,solid,@drapes,@dapper]"/ |
 | arcade | /"arcade standalone subsystem amen"/ |
+| arcade, dropped | /"ok. drop arcade then. whipe it. quest too."/ |
 | Q1 | /"q1 a. maybe some shared components or logic can come from root later."/ |
 | the rest | /"go whole"/ |
 
@@ -37,8 +38,7 @@ typology
 dapper     tokens · themes · parts: the model of a part painted on both media
    │
    ├─ drapes   DOM   /solid (the clients' set, full) · /svelte (the mode set)
-   ├─ sheets   TTY   Solid
-   └─ arcade   its own subsystem
+   └─ sheets   TTY   Solid
           │
 ghost · anima · registry modes
           │
@@ -86,7 +86,6 @@ Departures from the tangle, mine, reported:
 - Dapper carries no framework and no medium. Its build tooling rides its own subpaths, never the barrel.
 - A member is built from the =node_modules= the view was built from; a view names its members, a client maps them.
 - A member is an EXACT specifier in =MEMBERS=; a runtime subpath outside it fails the bundle, loud. A member holds no alias.
-- Arcade is a subsystem of its own: never in dapper, never under a kit's framework.
 
 * milestones
 
@@ -136,7 +135,7 @@ COVERAGE GAP: no suite mounts a thin view in a real page; the Chrome probe lives
 - =drapes/Markdown.jsx:3= reads =./svelte/display/markdown.js=: the first logic for the dead root.
 - any standalone bundle of the Solid kit now carries dapper's barrel and typology: =design/out/design.js= 233 467 → 874 419 B.
 - Split: one bound, two units (=drapes/Split.jsx:3= 0.2–0.8 clamps, =sheets/Split.jsx:13= 20–80 throws).
-- the kit's sheet in a view; =drapes/svelte/stage/= (echarts) in the barrel, now 898 kB of one member; a Svelte subset of the Solid set; arcade's own quest.
+- the kit's sheet in a view; =drapes/svelte/stage/= (echarts) in the barrel, now 898 kB of one member; a Svelte subset of the Solid set.
 
 * changelog
 

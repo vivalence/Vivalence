@@ -204,6 +204,7 @@ None — test strings → =[ERROR]=, or =run.js:19= → =viva=.
 ** Evidence: the same fault on the pristine copy and on m126's replayed copy; on a snapshot of his existing =localhost.viva.db= both boot (=RUNNING=, 2.5 s)
 ** Root cause: not traced: a =literal.uses= pair written twice during the install (a pivot insert, =PivotCollectionPersister=)
 ** Why not fixed: registry package =@education=, outside m126. A fresh instance of spanish does not boot; an instance with its data does
+** 11-29 (stoa first boot, his =localhost=, existing db): same fault logged once at =r/runtime/d/spanish=, 10 ms after =topography/stoa-english-to-spanish/install/literal.uses done 5 · total 5=; NOT fatal there: daemon =RUNNING=, both stoa modes stamped =installed=, db read after: 5 sentences hold their =literal_uses= (2·2·2·2·7), 45 symbol links, no bare literal. So the pairs are written once and something inserts them a second time after the phase's flush. 10 ms rules out =promise.retry= (200 ms delay). Thrower still not traced.
 
 * paladin-vault-twin-deno-not-defined — OPEN (found 11-20, m126 replay baseline)
 ** Symptom: =subsystems/paladin/tests/vault.test.js:87= /"loads under a DOM-ish global with Deno gone"/ fails: =twin exited 1=, =ReferenceError: Deno is not defined= at =ext:deno_node/internal/options.ts= (=isWarmupPhase=), reached through =node:crypto=
@@ -2844,7 +2845,7 @@ What Esc does outside a dictation is his ruling; inside one it stops it (=quests
 
 * tty-microphone-has-no-echo-cancellation — OPEN (11-19 /"ignore terminal echo mark udner known issues."/)
 ** Symptom: a terminal call on speakers: the ear hears her voice as the learner's
-** Root cause: ffmpeg avfoundation records raw (=systems/ghost/subjects/app/prototypes/box/device/microphone/microphone.js:21-31=); only the browser asks for cancellation (=:93=)
+** Root cause: ffmpeg avfoundation records raw (=systems/ghost/skins/chrome/drivers/microphone.js:3-14=); only the browser asks for cancellation (=systems/anima/src/skins/chrome/drivers/microphone.js:6=)
 ** Workaround: headphones; pausing the microphone while she speaks (=:78=) removes interruption
 
 * anima-dock-phone-width — OPEN (found 11-18, m121)
@@ -3195,3 +3196,23 @@ Unread, all three.
 =.ikiro/cut/2026.11.3.org= · =.ikiro/cut/2026.11.5.org=.
 ** Workaround
 None.
+
+* dictate-frames-rate-step-red — OPEN (11-28)
+** Symptom
+=systems/ghost/tests/subjects/terminal/dictate.test.js:116= /"the frames are audio packets of the one medium family, pts climbing"/ fails: =frames[0].audio.rate= is =undefined=, expected =16000=. In the same one shot =systems/ghost/tests/skins/chrome/voice.test.js= fails every step (=OpenTUI native FFI is not available=) and =systems/anima/tests/call.test.js= · =dictation.test.js= do not load (esbuild: =Could not resolve "@vivalence/paladin"= at =systems/anima/src/skins/chrome/panels/sidebar/sections.js:3=).
+** Root cause
+The first: =systems/ghost/subjects/app/prototypes/microphone.js:54= writes the rate into =audio.mime= only. The other two unread.
+** Evidence
+=deno test -A --no-check= on the three ghost files and the three anima files from the root: 4 passed, 7 failed.
+** Workaround
+None.
+
+* droneaid-models-harvest-two-steps-red — OPEN
+** Symptom
+=topographies/models/tests/harvest.test.js= step =P-canonical= and =topographies/models/tests/interceptor.test.js= step =P-placements= fail in =~/.viva/registry/droneaid/=.
+** Root cause
+Not read. The package's working copy holds uncommitted edits to =topographies/models/dataset/literals/{parts,placements}.js= and =topographies/models/harvest/=.
+** Evidence
+=HOME=$(mktemp -d) deno test -A --no-check --config deno.jsonc ~/.viva/registry/droneaid/= → =AssertionError: Values are not strictly equal.= (=P-canonical=) and =AssertionError: interceptor.tail.0: Values are not equal.= (=P-placements=). The same two steps fail on a copy taken before the workshop home landed.
+** Workaround
+none
