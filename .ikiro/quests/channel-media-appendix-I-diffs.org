@@ -1971,7 +1971,7 @@ specimen.describe("Faculty — channels are part of what a faculty is, its vias 
 #+end_src
 
 #+begin_src diff
-// commons/editors/darkroom/tests/picture.test.js:11
+// commons/editors/vivid/tests/picture.test.js:11
    tune: [0.5, 0.5, 0.5],
 -  channels: { in: ["text", "image"], out: ["image"] },
 -  via: {

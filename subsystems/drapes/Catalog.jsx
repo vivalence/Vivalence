@@ -47,14 +47,9 @@ export const Catalog = (props) => {
 export const chosen = (options, filter) => options.filter((option) => option.label.includes(filter)).map((option) => ({ ...option, parts: lit(filter, option.label) }));
 
 export const Chooser = (props) => {
-  const held = mergeProps({ items: [], selected: 0, filter: "" }, props);
+  const held = mergeProps({ items: [], selected: 0 }, props);
   return (
     <div class="pb chooser">
-      <div class="cf">
-        <span class="q">{held.filter}</span>
-        <span class="caret" />
-        <span class="n">{held.items.length}</span>
-      </div>
       <For each={held.items}>
         {(item, index) => (
           <button class={index() === held.selected ? "crow sel" : "crow"} onClick={() => held.onPick(item)}>

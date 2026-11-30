@@ -73,7 +73,7 @@ ENV VIVA_REPOSITORY_MOUNT=/viva/repository \
 RUN viva ledger/install /viva/ledger && viva registry/tap /viva/repository/commons
 
 ARG VIVA_REGISTRY_TAPS=""
-RUN for url in $VIVA_REGISTRY_TAPS; do viva registry/tap "$url"; done && viva registry/doctor
+RUN for url in $VIVA_REGISTRY_TAPS; do viva registry/tap "$url"; done && viva registry/doctor && viva registry/install
 
 CMD ["bash"]
 

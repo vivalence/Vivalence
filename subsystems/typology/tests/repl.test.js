@@ -40,4 +40,15 @@ specimen.describe("shape.repl — wire is the ana of strip; the leaf decides wha
     specimen.expect(tools.branch("mode").effect).toBe(null);
     specimen.expect(tools.branch("mode/console").effect).toBe(null);
   });
+
+  specimen.it("the repl leaf carries a command's candidates across the strip and JSON", () => {
+    const moving = new Vector().open(
+      { nature: "/mode", valence: "move the thread", candidates: { reference: "mode", "--slug": "mode" } },
+      () => "moved",
+    );
+    const wire = JSON.parse(JSON.stringify(shape.strip(moving)));
+    const [moved] = steer.trie.leaves(shape.repl.wire(wire, shape.repl.repl(() => "sent")));
+    specimen.expect(moved.pattern.candidates).toEqual({ reference: "mode", "--slug": "mode" });
+    specimen.expect(shape.strip(moving).branches.mode.effect.candidates).toEqual(moved.pattern.candidates);
+  });
 });

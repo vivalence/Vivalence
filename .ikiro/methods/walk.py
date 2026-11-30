@@ -23,7 +23,7 @@ with open(sys.argv[1]) as handle:
             else:
                 texts = [part.get("text", "") for part in (content or []) if part.get("type") == "text"]
             for text in texts:
-                if not text.strip() or text.startswith("Base directory for this skill"):
+                if not text.strip() or entry.get("isMeta"):
                     continue
                 if "<system-reminder>" in text[:40]:
                     continue

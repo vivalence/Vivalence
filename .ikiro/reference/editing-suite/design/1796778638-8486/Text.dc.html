@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>vega · text</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=Poppins:wght@600&family=Victor+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+.v{--plane:#06101D;--plane-sunk:#030812;--plane-lift:#0A1628;--boundary:#243544;--boundary-strong:#4F6175;--divider:#1A2A38;--text-header:#F4F6F9;--text-strong:#E6EAEF;--text-ink:#B4BFCB;--text-light:#8FA0B1;--text-muted:#6B7E91;--control-contrast-pressed:#243544;--signal-primary:#1EBCB5;--signal-primary-ink:#51D8D0;--signal-primary-on:#060D14;--signal-positive-ink:#B0D19A;--signal-caution-ink:#E7C271;--inverse:#E6EAEF;--sans:Inter,system-ui,sans-serif;--code:"Victor Mono",ui-monospace,monospace;--head:Poppins,system-ui,sans-serif}
+.v [data-zone="2"]{--plane:#060D14;--plane-sunk:#030812;--plane-lift:#0E1A25;--boundary:#1A2A38;--boundary-strong:#384A5E;--divider:#0E1A25}
+.v [data-zone="3"]{--plane:#1A2A38;--plane-sunk:#0E1A25;--plane-lift:#243544;--boundary:#384A5E;--boundary-strong:#6B7E91;--divider:#243544}
+.v button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.c{font-family:var(--code);font-variant-numeric:tabular-nums}
+.l{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-light)}
+.h{position:absolute;width:9px;height:9px;background:var(--plane-sunk);box-shadow:0 0 0 1.5px var(--signal-primary-ink)}
+</style>
+</helmet>
+<div class="v" style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--plane); color: var(--text-ink); font-family: var(--sans); font-size: 13px; line-height: 1.2">
+
+<header style="height: 48px; flex: none; display: flex; align-items: center; padding: 0 10px 0 2px">
+<button type="button" aria-label="ascend" style="width: 40px; height: 44px; display: grid; place-items: center; color: var(--text-light)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5l-5 5 5 5"></path></svg></button>
+<b style="font-family: var(--head); font-weight: 600; font-size: 15px; color: var(--text-header)">harbour</b>
+<button type="button" aria-label="version" style="height: 44px; display: flex; align-items: center; gap: 2px; padding: 0 8px"><span class="c" style="font-size: 12px; color: var(--signal-primary-ink)">reel</span><svg class="i" viewBox="0 0 20 20" aria-hidden="true" style="width: 14px; height: 14px; color: var(--text-light)"><path d="M6 8l4 4 4-4"></path></svg></button>
+<span style="flex-grow: 1"></span>
+<button type="button" aria-label="undo" style="width: 40px; height: 44px; display: grid; place-items: center; color: var(--text-light)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5L3 9l4 4M3 9h9a4 4 0 0 1 0 8h-2"></path></svg></button>
+<button type="button" aria-label="redo" style="width: 40px; height: 44px; display: grid; place-items: center; color: var(--text-muted)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M13 5l4 4-4 4M17 9H8a4 4 0 0 0 0 8h2"></path></svg></button>
+<span class="c" style="font-size: 12px; color: var(--signal-caution-ink); padding: 0 10px 0 6px">◐ 1</span>
+<button type="button" style="height: 44px; display: flex; align-items: center"><span style="height: 30px; display: flex; align-items: center; padding: 0 12px; background: var(--signal-primary); color: var(--signal-primary-on); border-radius: 1px; font-size: 12px; font-weight: 600">render ▸</span></button>
+</header>
+
+<main style="flex: 1 1 0; min-height: 0; display: flex; justify-content: center; padding: 2px 0 6px">
+<div style="height: 100%; aspect-ratio: 9 / 16; position: relative; overflow: hidden; background: var(--plane-sunk); box-shadow: 0 0 0 1px var(--boundary)">
+<svg viewBox="0 0 270 480" preserveAspectRatio="xMidYMid slice" role="img" aria-label="the take at the playhead" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<circle cx="135" cy="262" r="38" style="fill: none; stroke: var(--signal-primary-ink); stroke-width: 1.5; filter: drop-shadow(0 0 6px var(--signal-primary-ink))"></circle>
+<rect y="300" width="270" height="180" style="fill: var(--plane-sunk)"></rect>
+<path d="M0 300v-6h22v-10h6v10h30v-18l12-7v25h50v-8h10v8h40v-14h8v14h92" style="fill: none; stroke: var(--text-muted); stroke-width: 1"></path>
+<path d="M0 300h270" style="stroke: var(--text-light); stroke-width: 1"></path>
+<path d="M95 316h80M105 332h60M112 348h46M120 364h30M126 380h18" style="stroke: var(--signal-primary-ink); stroke-width: 1.5; stroke-dasharray: 10 6; opacity: .7"></path>
+<path d="M-10 480L118 392M70 480L150 392M118 392h32M96 407h41M72 424h52M44 443h66M12 465h82M118 392v-16M150 392v-16" style="fill: none; stroke: var(--text-ink); stroke-width: 1.5"></path>
+<path d="M186 132q7-9 13 0q6-9 13 0" style="fill: none; stroke: var(--text-strong); stroke-width: 1.5"></path>
+</svg>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 12%; border-top: 1px dashed var(--boundary-strong)"></div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 18%; border-top: 1px dashed var(--boundary-strong)"></div>
+<span class="c" style="position: absolute; right: 8px; top: 12%; margin-top: 4px; font-size: 10px; color: var(--text-light)">safe</span>
+<div aria-hidden="true" style="position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--signal-primary-ink); opacity: .5"></div>
+<div style="position: absolute; left: 36px; right: 36px; top: 84px; padding: 8px 0; box-shadow: 0 0 0 1.5px var(--signal-primary-ink)">
+<div style="text-align: center; font-family: Anton, Impact, sans-serif; font-size: 36px; line-height: 1; text-transform: uppercase; color: #fff; -webkit-text-stroke: 6px #000; paint-order: stroke fill">Shot once</div>
+<i class="h" style="left: -5px; top: -5px"></i><i class="h" style="right: -5px; top: -5px"></i><i class="h" style="left: -5px; bottom: -5px"></i><i class="h" style="right: -5px; bottom: -5px"></i>
+<i aria-hidden="true" style="position: absolute; left: 50%; bottom: -22px; width: 1px; height: 22px; background: var(--signal-primary-ink)"></i>
+<i class="h" style="left: 50%; bottom: -31px; margin-left: -4px; border-radius: 999px"></i>
+</div>
+<div style="position: absolute; left: 8px; right: 8px; bottom: 21%; text-align: center; font-family: Anton, Impact, sans-serif; font-size: 36px; line-height: 1; text-transform: uppercase; color: #fff; -webkit-text-stroke: 6px #000; paint-order: stroke fill; opacity: .35">Recast in post</div>
+<span class="c" style="position: absolute; left: 8px; top: 8px; font-size: 10px; color: var(--text-light)">1080 × 1920</span>
+</div>
+</main>
+
+<div style="height: 44px; flex: none; display: flex; align-items: center; padding: 0 12px 0 2px">
+<button type="button" aria-label="play" style="width: 44px; height: 44px; display: grid; place-items: center; color: var(--text-strong)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z"></path></svg></button>
+<span class="c" style="font-size: 13px; color: var(--text-strong)">00:04:06</span>
+<span class="c" style="font-size: 13px; color: var(--text-muted)">&nbsp;/ 00:27:00</span>
+<span style="flex-grow: 1"></span>
+<span class="l">scale</span><span class="c" style="min-width: 30px; text-align: right; font-size: 13px; color: var(--signal-primary-ink)">2s</span>
+</div>
+
+<section data-zone="3" aria-label="the line, folded to the text" style="height: 52px; flex: none; position: relative; overflow: hidden; background: var(--plane)">
+<div aria-hidden="true" style="position: absolute; left: 14px; right: 0; top: 0; height: 5px; background: repeating-linear-gradient(90deg, var(--boundary-strong) 0 1px, transparent 1px 22px)"></div>
+<span class="c" style="position: absolute; left: 102px; top: 0; height: 14px; padding-left: 3px; border-left: 1px solid var(--boundary-strong); font-size: 9px; line-height: 11px; color: var(--text-light)">00:00</span>
+<span class="c" style="position: absolute; left: 300px; top: 0; height: 14px; padding-left: 3px; border-left: 1px solid var(--boundary-strong); font-size: 9px; line-height: 11px; color: var(--text-light)">00:09</span>
+<div style="position: absolute; left: 113px; top: 18px; width: 110px; height: 28px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; background: var(--plane-lift); box-shadow: inset 0 0 0 2px var(--signal-primary-ink)">
+<i aria-hidden="true" style="width: 10px; align-self: stretch; background: var(--signal-primary-ink)"></i>
+<span style="font-size: 11px; color: var(--text-strong)">shot once</span>
+<i aria-hidden="true" style="width: 10px; align-self: stretch; background: var(--signal-primary-ink)"></i>
+</div>
+<div style="position: absolute; left: 300px; top: 18px; width: 132px; height: 28px; display: flex; align-items: center; padding: 0 8px; box-sizing: border-box; background: var(--plane-lift); box-shadow: inset 0 0 0 1px var(--boundary-strong); font-size: 11px; white-space: nowrap; color: var(--text-ink)">recast in post</div>
+<div aria-hidden="true" style="position: absolute; left: 194px; top: 0; bottom: 0; width: 2px; background: var(--inverse)"></div>
+</section>
+
+<footer data-zone="2" style="flex: none; padding-bottom: 10px; background: var(--plane)">
+<div class="c" style="height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 11px"><span style="color: var(--signal-primary-ink)">/style</span><span style="color: var(--text-light)">meme</span></div>
+<div style="height: 72px; display: flex; align-items: center; gap: 6px; padding: 0 12px; overflow: hidden">
+<button type="button" style="flex: none; width: 84px; height: 56px; background: var(--plane-lift); box-shadow: inset 0 0 0 2px var(--signal-primary-ink)"><span style="font-family: Anton, Impact, sans-serif; font-size: 20px; text-transform: uppercase; color: #fff; -webkit-text-stroke: 4px #000; paint-order: stroke fill">meme</span></button>
+<button type="button" style="flex: none; width: 84px; height: 56px; background: var(--plane-lift)"><span style="padding: 3px 7px; background: #fff; color: #000; font-size: 14px; font-weight: 600">caption</span></button>
+<button type="button" style="flex: none; width: 84px; height: 56px; background: var(--plane-lift)"><span style="font-family: var(--head); font-size: 18px; font-weight: 600; color: var(--text-header)">title</span></button>
+<button type="button" style="flex: none; width: 84px; height: 56px; background: var(--plane-lift)"><span style="font-size: 15px; font-weight: 600; color: var(--text-light)"><span style="color: var(--signal-caution-ink)">kara</span>oke</span></button>
+<button type="button" style="flex: none; width: 84px; height: 56px; background: var(--plane-lift)"><span class="c" style="font-size: 14px; color: var(--text-strong)">typed_</span></button>
+</div>
+<nav aria-label="text tools" style="height: 60px; display: flex; overflow: hidden; padding: 0 4px">
+<sc-for list="{{rail}}" as="r" hint-placeholder-count="7"><button type="button" style="flex: none; width: 58px; height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 11px; color: {{r.ink}}"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="{{r.d}}"></path></svg><span>{{r.id}}</span></button></sc-for>
+</nav>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const I = { edit: 'M4 16l1-4 8-8 3 3-8 8zM12 5l3 3', font: 'M5 15l5-10 5 10M7 11h6', style: 'M5 14l5-10 5 10M7 10h6M3 17h14', fill: 'M10 3c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z', stroke: 'M4 4h12v12H4zM7 7h6v6H7z', shadow: 'M4 4h9v9H4zM7 16h9V7', align: 'M4 5h12M6 9h8M4 13h12M6 17h8', animate: 'M7 6l4 4-4 4-4-4zM13 10h1M16 10h1', speak: 'M10 3a2 2 0 0 0-2 2v5a2 2 0 0 0 4 0V5a2 2 0 0 0-2-2zM5 10a5 5 0 0 0 10 0M10 15v2' };
+    return { rail: Object.keys(I).map((id) => ({ id, d: I[id], ink: id === 'style' ? 'var(--signal-primary-ink)' : 'var(--text-light)' })) };
+  }
+}
+</script>
+</body>
+</html>

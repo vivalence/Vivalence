@@ -27,3 +27,10 @@ specimen.it("catalog lists a command's options: the words of its first input's e
     .open({ nature: "/split", valence: "the share", input: v.object({ share: v.number().desc("A share. Example: 0.5") }) }, () => "split");
   specimen.expect(ghost.shard.keymap.catalog(repl).map((entry) => [entry.nature, entry.options])).toEqual([["/dock", ["left", "closed"]], ["/split", []]]);
 });
+
+specimen.it("catalog carries a command's candidates, absent where none is declared", () => {
+  const repl = new Vector()
+    .open({ nature: "/mode", valence: "move", candidates: { reference: "mode" } }, () => "moved")
+    .open({ nature: "/quit", valence: "leave" }, () => "left");
+  specimen.expect(ghost.shard.keymap.catalog(repl).map((entry) => entry.candidates)).toEqual([{ reference: "mode" }, undefined]);
+});

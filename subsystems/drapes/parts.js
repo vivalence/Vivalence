@@ -26,6 +26,7 @@ export { Prog, CAUTION as PROG_CAUTION } from "./Prog.jsx";
 export { Artcard } from "./Artcard.jsx";
 export { Artchip } from "./Artchip.jsx";
 export { Atts } from "./Atts.jsx";
+export { Stickers } from "./Stickers.jsx";
 export { Dictfault, Dictline } from "./Dictline.jsx";
 export { Consent } from "./Consent.jsx";
 export { Split, Seam, FLOOR, CEILING, ALONG, ORIENTATION, clamp } from "./Split.jsx";

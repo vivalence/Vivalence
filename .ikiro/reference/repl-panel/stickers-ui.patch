@@ -1,0 +1,792 @@
+diff --color -ruN -x node_modules -x '.#*' base/subsystems/drapes/Field.jsx copy/subsystems/drapes/Field.jsx
+--- base/subsystems/drapes/Field.jsx	2026-12-01 20:20:31.603270675 +0100
++++ copy/subsystems/drapes/Field.jsx	2026-12-01 20:21:28.689574088 +0100
+@@ -15,7 +15,7 @@
+     if (held.onSubmit) held.onSubmit(element.value);
+   };
+   const input = (event) => {
+-    if (held.onInput) held.onInput(event.target.value);
++    if (held.onInput) held.onInput(event.target.value, event.target.selectionStart);
+   };
+   return (
+     <div class="field" classList={{ focus: held.focus, dict: held.dictating, repl: repl() }}>
+diff --color -ruN -x node_modules -x '.#*' base/subsystems/drapes/Stickers.jsx copy/subsystems/drapes/Stickers.jsx
+--- base/subsystems/drapes/Stickers.jsx	1970-01-01 01:00:00.000000000 +0100
++++ copy/subsystems/drapes/Stickers.jsx	2026-12-01 20:21:28.689893762 +0100
+@@ -0,0 +1,16 @@
++import { For, Show } from "solid-js";
++
++export const Stickers = (props) => (
++  <Show when={props.stickers.length > 0}>
++    <div class="atts">
++      <For each={props.stickers}>
++        {(sticker) => (
++          <button class="att" title={`drop · @${sticker.nature}`} onClick={() => props.onDrop(sticker)}>
++            {`@${sticker.nature}`}
++            <span class="x">✕</span>
++          </button>
++        )}
++      </For>
++    </div>
++  </Show>
++);
+diff --color -ruN -x node_modules -x '.#*' base/subsystems/drapes/parts.js copy/subsystems/drapes/parts.js
+--- base/subsystems/drapes/parts.js	2026-12-01 20:20:31.602558992 +0100
++++ copy/subsystems/drapes/parts.js	2026-12-01 20:21:28.690356980 +0100
+@@ -26,6 +26,7 @@
+ export { Artcard } from "./Artcard.jsx";
+ export { Artchip } from "./Artchip.jsx";
+ export { Atts } from "./Atts.jsx";
++export { Stickers } from "./Stickers.jsx";
+ export { Dictfault, Dictline } from "./Dictline.jsx";
+ export { Consent } from "./Consent.jsx";
+ export { Split, Seam, FLOOR, CEILING, ALONG, ORIENTATION, clamp } from "./Split.jsx";
+diff --color -ruN -x node_modules -x '.#*' base/subsystems/typology/gestalten/belt/index.js copy/subsystems/typology/gestalten/belt/index.js
+--- base/subsystems/typology/gestalten/belt/index.js	2026-12-01 20:20:31.683705292 +0100
++++ copy/subsystems/typology/gestalten/belt/index.js	2026-12-01 20:20:53.200749802 +0100
+@@ -1,6 +1,7 @@
+ export * as object from "./object.js";
+ export * as query from "./query.js";
+ export * as candidate from "./candidate.js";
++export * as sticker from "./sticker.js";
+ export * as string from "./string.js";
+ export * as array from "./array.js";
+ export * as fn from "./fn.js";
+diff --color -ruN -x node_modules -x '.#*' base/subsystems/typology/gestalten/belt/sticker.js copy/subsystems/typology/gestalten/belt/sticker.js
+--- base/subsystems/typology/gestalten/belt/sticker.js	1970-01-01 01:00:00.000000000 +0100
++++ copy/subsystems/typology/gestalten/belt/sticker.js	2026-12-01 20:20:36.545103973 +0100
+@@ -0,0 +1,8 @@
++const STICKER = /(?<=^|\s)@([\w.-]+(?:\/[\w.:,-]*)*)/g;
++
++export const stuck = (text) =>
++  [...text.matchAll(STICKER)].map((held) => ({
++    from: held.index,
++    to: held.index + held[0].length,
++    nature: held[1].replace(/[.:,/-]+$/, ""),
++  }));
+diff --color -ruN -x node_modules -x '.#*' base/subsystems/typology/tests/gestalten/belt/sticker.test.js copy/subsystems/typology/tests/gestalten/belt/sticker.test.js
+--- base/subsystems/typology/tests/gestalten/belt/sticker.test.js	1970-01-01 01:00:00.000000000 +0100
++++ copy/subsystems/typology/tests/gestalten/belt/sticker.test.js	2026-12-01 20:22:34.315641612 +0100
+@@ -0,0 +1,25 @@
++import { belt, specimen } from "@vivalence/typology";
++
++const STUCK = [
++  ["look at @buffer/oct please", [{ from: 8, to: 19, nature: "buffer/oct" }]],
++  ["@buffer/0,4 and @primer/tactics/voice.", [
++    { from: 0, to: 11, nature: "buffer/0,4" },
++    { from: 16, to: 38, nature: "primer/tactics/voice" },
++  ]],
++  ["@buffer/", [{ from: 0, to: 8, nature: "buffer" }]],
++  ["@buffer/0, then", [{ from: 0, to: 10, nature: "buffer/0" }]],
++  ["mail me at a@b.c", []],
++];
++
++specimen.describe("belt.sticker.stuck — the stickers of a text, where each stands and the nature it dispatches", () => {
++  for (const [text, stuck] of STUCK)
++    specimen.it(JSON.stringify(text), () => {
++      specimen.expect(belt.sticker.stuck(text)).toEqual(stuck);
++    });
++
++  specimen.it("source is not mutated", () => {
++    const text = "@buffer/0,4";
++    belt.sticker.stuck(text);
++    specimen.expect(text).toBe("@buffer/0,4");
++  });
++});
+diff --color -ruN -x node_modules -x '.#*' base/systems/anima/src/skins/chrome/panels/dock/textarea.jsx copy/systems/anima/src/skins/chrome/panels/dock/textarea.jsx
+--- base/systems/anima/src/skins/chrome/panels/dock/textarea.jsx	2026-12-01 20:20:36.313598291 +0100
++++ copy/systems/anima/src/skins/chrome/panels/dock/textarea.jsx	2026-12-01 20:22:11.030008458 +0100
+@@ -11,8 +11,9 @@
+ } from "solid-js";
+ import * as parts from "@vivalence/drapes/solid";
+ import { belt } from "@vivalence/ghost";
++import { belt as typology } from "@vivalence/typology";
+ import * as ambient from "../../ambient/index.js";
+-import { PROMPT } from "../repl/repl.jsx";
++import { clamped, PROMPT } from "../repl/repl.jsx";
+ import { controlled, elapsed, percent, playback, speed } from "../sidebar/sections.js";
+ 
+ export const CONSENT = { onApprove: "/resume", onSkip: "/stop", onEdit: "/abort" };
+@@ -25,6 +26,28 @@
+ 
+ const placeholder = (draft, mode) => PLACEHOLDERS.find(([test]) => test(draft, mode))[1];
+ 
++export const PICKING = [
++  [(offered) => offered === null, false],
++  [(offered) => offered.candidates.length === 0, false],
++  [
++    (offered) =>
++      offered.candidates.map(belt.catalog.written).includes(belt.catalog.term(offered.typed)),
++    false,
++  ],
++  [() => true, true],
++];
++
++const picking = (offered) => PICKING.find(([test]) => test(offered))[1];
++
++export const stickable = (offered) =>
++  offered.candidates.map((candidate) => ({
++    label: belt.catalog.written(candidate),
++    sub: belt.catalog.said(candidate),
++    cur: false,
++    candidate,
++    parts: parts.lit(belt.catalog.term(offered.typed), belt.catalog.written(candidate)),
++  }));
++
+ export const DEAF = [
+   [(thread) => thread === null, "dictate · no thread on this terminal"],
+   [(thread) => thread.mode === null || !thread.mode.implements("HARNESS"), "dictate · this thread's mode has no harness"],
+@@ -187,6 +210,8 @@
+   };
+   const activities = from(app.client.runtime.entities.activity.$entities);
+   const draft = from(app.bridge.$draft);
++  const selected = from(app.bridge.$selected);
++  const offered = from(terminal.repl.$offered);
+   const focus = from(app.bridge.$focus);
+   const catalog = from(terminal.repl.$catalog);
+   const dictation = from(app.bridge.$dictation);
+@@ -214,13 +239,19 @@
+   const submit = (text) => {
+     if (uploading()) return;
+     if (dictation() !== null) return sent("/dictate/send");
++    if (picking(offered()))
++      return terminal.repl.stick(
++        offered().candidates[clamped(selected(), offered().candidates.length)],
++      );
+     if (text.trim() === "") return;
+     app.bridge.$draft.set("");
++    terminal.repl.$offered.set(null);
+     sent(text);
+   };
+-  const typed = (text) => {
++  const typed = (text, cursor) => {
+     app.bridge.$draft.set(text);
+     app.bridge.$selected.set(0);
++    terminal.repl.offer(text, cursor).catch((error) => terminal.controller.stdout.fault(error));
+     if (text === "/") {
+       terminal.legend.dispatch("leader");
+       terminal.legend.dispatch("leader");
+@@ -234,6 +265,10 @@
+       fallback={
+         <>
+           <parts.Atts attachments={uploads()} onDrop={(attachment) => sent(`/upload/trash ${attachment.name}`)} />
++          <parts.Stickers
++            stickers={typology.sticker.stuck(draft())}
++            onDrop={(sticker) => app.bridge.$draft.set(belt.catalog.unstuck(draft(), sticker))}
++          />
+           <Show when={dictation()}>
+             {(held) => (
+               <parts.Dictline
+@@ -312,6 +347,14 @@
+               </Show>
+             </parts.Field>
+           </Show>
++          <Show when={offered() !== null && offered().candidates.length > 0}>
++            <parts.Chooser
++              filter={belt.catalog.term(offered().typed)}
++              items={stickable(offered())}
++              selected={clamped(selected(), offered().candidates.length)}
++              onPick={(item) => terminal.repl.stick(item.candidate)}
++            />
++          </Show>
+         </>
+       }>
+       {(activity) => (
+diff --color -ruN -x node_modules -x '.#*' base/systems/anima/tests/stickers.test.js copy/systems/anima/tests/stickers.test.js
+--- base/systems/anima/tests/stickers.test.js	1970-01-01 01:00:00.000000000 +0100
++++ copy/systems/anima/tests/stickers.test.js	2026-12-01 20:24:41.899904606 +0100
+@@ -0,0 +1,196 @@
++import * as esbuild from "esbuild";
++import { atom } from "nanostores";
++import { shape as strip, specimen, Vector } from "@vivalence/typology";
++import * as ghost from "@vivalence/ghost";
++import { compile, fire, screen, settle } from "@vivalence/drapes/scenarios";
++import { oracle, shape } from "../../../subsystems/drapes/tests/parts/oracle.js";
++
++const DOCK = new URL("../src/skins/chrome/panels/dock/", import.meta.url).pathname;
++const PARTS = new URL("../../../subsystems/drapes/parts.js", import.meta.url).pathname;
++const GESTALTEN = new URL("../../ghost/gestalten/", import.meta.url).pathname;
++const NODE_MODULES = new URL("../../../node_modules/", import.meta.url).pathname;
++
++const ENTRY = `
++import { createComponent } from "solid-js";
++import * as ambient from "../../ambient/index.js";
++import { Textarea } from "./textarea.jsx";
++export { render } from "solid-js/web";
++export const Mounted = (props) =>
++  createComponent(ambient.app.Provider, {
++    value: props.app,
++    get children() {
++      return createComponent(ambient.terminal.Provider, {
++        value: props.terminal,
++        get children() {
++          return createComponent(Textarea, {});
++        },
++      });
++    },
++  });
++`;
++
++const GHOST = `
++export { ambient } from "${GESTALTEN}ambient.js";
++export * as belt from "${GESTALTEN}belt/index.js";
++`;
++
++const seams = {
++  name: "dock-seams",
++  setup(build) {
++    build.onResolve({ filter: /^@vivalence\/drapes\/solid$/ }, () => ({ path: PARTS }));
++    build.onResolve({ filter: /^@vivalence\/ghost$/ }, () => ({
++      path: "ghost",
++      namespace: "ghost",
++    }));
++    build.onLoad({ filter: /.*/, namespace: "ghost" }, () => ({
++      contents: GHOST,
++      loader: "js",
++      resolveDir: GESTALTEN,
++    }));
++  },
++};
++
++const bundle = async () => {
++  const result = await esbuild.build({
++    stdin: { contents: ENTRY, resolveDir: DOCK, loader: "js" },
++    bundle: true,
++    format: "esm",
++    platform: "browser",
++    write: false,
++    external: ["@vivalence/typology", "@vivalence/dapper", "@vivalence/paladin", "nanostores"],
++    nodePaths: [NODE_MODULES],
++    plugins: [seams, compile],
++    logLevel: "silent",
++  });
++  await esbuild.stop();
++  const directory = await Deno.makeTempDir({ prefix: "anima-dock-" });
++  await Deno.writeTextFile(`${directory}/dock.js`, result.outputFiles[0].text);
++  return await import(`file://${directory}/dock.js`);
++};
++
++const dock = await bundle();
++
++const stickers = new Vector()
++  .open({ nature: "buffer", valence: "current buffer" }, () => undefined)
++  .open({ nature: "buffer/:buffer", valence: "buffers", candidates: { ":buffer": "buffer" } }, () => undefined);
++
++const BUFFERS = [
++  { id: "b0", index: 0, traits: ["LABELED"], trait: { LABELED: { name: "Octopuses" } } },
++  { id: "b1", index: 1, traits: ["LABELED"], trait: { LABELED: { name: "Cuttlefish" } } },
++];
++
++const MODE = {
++  repl: new Vector(),
++  implements: (trait) => trait === "HARNESS",
++  daemon: { $status: atom({ code: "HEALTHY" }) },
++  reference: { absolute: "/runtime/mode/teacher" },
++  metadata: {
++    harness: {
++      stickers: JSON.parse(JSON.stringify(strip.strip(stickers))),
++      tools: { branches: {} },
++      primer: { branches: {} },
++    },
++  },
++};
++
++const seated = () => {
++  const sent = [];
++  const app = {
++    bridge: {
++      $draft: atom(""),
++      $focus: atom("dock.input"),
++      $selected: atom(0),
++      $dictation: atom(null),
++      $dictationFault: atom(null),
++      $call: atom(null),
++      $uploads: atom([]),
++      get draft() {
++        return this.$draft.get();
++      },
++      get selected() {
++        return this.$selected.get();
++      },
++    },
++    client: {
++      runtime: {
++        entities: {
++          activity: { $entities: atom([]) },
++          terminal: { $entities: atom([]) },
++          thread: { $entities: atom([]) },
++          mode: { $entities: atom([]) },
++          buffer: { find: () => Promise.resolve(BUFFERS) },
++        },
++      },
++    },
++  };
++  const terminal = {
++    client: { app, modes: {}, runtime: app.client.runtime },
++    $thread: atom({ id: "thread-1", mode: MODE, trait: { HARNESSED: { slugging: false }, TOOLED: {}, PRIMED: {} } }),
++    get thread() {
++      return this.$thread.get();
++    },
++    get mode() {
++      return this.thread === null ? null : this.thread.mode;
++    },
++    legend: { dispatch: () => {} },
++    dock: { lens: ["turns"] },
++    controller: { stdout: { fault: (error) => sent.push(error) } },
++  };
++  terminal.repl = new ghost.terminal.Repl(terminal);
++  Object.defineProperty(terminal.repl, "commands", { get: () => new Vector() });
++  terminal.repl.dispatch = (signal) => {
++    sent.push(signal);
++    return Promise.resolve();
++  };
++  const rig = screen(() => dock.Mounted({ app, terminal }), { render: dock.render });
++  return { app, terminal, sent, rig };
++};
++
++const labels = (rig) => [...rig.target.querySelectorAll(".chooser .crow")].map((row) => row.textContent);
++const chips = (rig) => [...rig.target.querySelectorAll(".atts .att")].map((chip) => chip.textContent);
++
++specimen.describe("anima dock.input — stickers: collected above the line, the candidates of the one under the cursor below it", () => {
++  specimen.it("the stickers of a draft sit above the input; a chip's click drops its sticker from the draft", async () => {
++    const { rig, app } = seated();
++    app.bridge.$draft.set("look at @buffer/0 and @buffer please");
++    await settle();
++    specimen.expect(chips(rig)).toEqual(["@buffer/0✕", "@buffer✕"]);
++    fire(rig.target.querySelectorAll(".atts .att")[0], "click");
++    await settle();
++    specimen.expect(app.bridge.draft).toBe("look at and @buffer please");
++    rig.close();
++  });
++
++  specimen.it("typing inside a sticker lists its candidates under the line; a click writes the pick", async () => {
++    const { rig, app } = seated();
++    const field = rig.target.querySelector("textarea");
++    field.value = "look at @buffer/";
++    field.selectionStart = 16;
++    fire(field, "input");
++    await settle();
++    await settle();
++    specimen.expect(labels(rig)).toEqual(["0Octopuses", "1Cuttlefish"]);
++    fire(rig.target.querySelectorAll(".chooser .crow")[1], "click");
++    await settle();
++    specimen.expect([app.bridge.draft, rig.target.querySelector(".chooser")]).toEqual(["look at @buffer/1 ", null]);
++    rig.close();
++  });
++
++  specimen.it("enter with candidates open picks the selected one; enter on a term a candidate writes sends the line", async () => {
++    const { rig, app, terminal, sent } = seated();
++    app.bridge.$draft.set("@buffer/cutt");
++    await terminal.repl.offer("@buffer/cutt", 12);
++    await settle();
++    const field = rig.target.querySelector("textarea");
++    fire(field, "keydown", { key: "Enter" });
++    await settle();
++    specimen.expect([app.bridge.draft, sent]).toEqual(["@buffer/1 ", []]);
++    app.bridge.$draft.set("@buffer/1");
++    await terminal.repl.offer("@buffer/1", 9);
++    await settle();
++    fire(field, "keydown", { key: "Enter" });
++    await settle();
++    specimen.expect([app.bridge.draft, sent, terminal.repl.offered]).toEqual(["", ["@buffer/1"], null]);
++    rig.close();
++  });
++});
+diff --color -ruN -x node_modules -x '.#*' base/systems/ghost/gestalten/belt/catalog.js copy/systems/ghost/gestalten/belt/catalog.js
+--- base/systems/ghost/gestalten/belt/catalog.js	2026-12-01 20:20:36.515984467 +0100
++++ copy/systems/ghost/gestalten/belt/catalog.js	2026-12-01 20:22:11.030709223 +0100
+@@ -224,3 +224,71 @@
+     ...sourced,
+   };
+ };
++
++const leaning = (node) =>
++  Object.values(node.branches).find(
++    (child) => child.effect !== undefined && child.effect.candidates !== undefined,
++  );
++
++const WALKED = [
++  [
++    (node, steps) => steps.length > 1 && steps[0] in node.branches,
++    (node, steps, walked) =>
++      stickered(node.branches[steps[0]], steps.slice(1), [...walked, steps[0]]),
++  ],
++  [(node, steps, walked) => walked.length === 0 || leaning(node) === undefined, () => null],
++  [
++    () => true,
++    (node, steps, walked) => ({
++      key: walked.join("/"),
++      candidate: Object.values(leaning(node).effect.candidates)[0],
++      typed: steps.join("/"),
++    }),
++  ],
++];
++
++export const stickered = (node, steps, walked = []) =>
++  WALKED.find(([test]) => test(node, steps, walked))[1](node, steps, walked);
++
++export const sticking = (stickers, draft, cursor) => {
++  const sticker = belt.sticker.stuck(draft).find((held) => held.from <= cursor && cursor <= held.to);
++  if (sticker === undefined) return null;
++  const ask = stickered(stickers, draft.slice(sticker.from + 1, sticker.to).split("/"));
++  if (ask === null) return null;
++  return { ...ask, from: sticker.from, to: sticker.to };
++};
++
++export const term = (typed) => typed.slice(typed.lastIndexOf(",") + 1);
++
++export const offered = (ask, found) => ({
++  ...ask,
++  count: found.count,
++  candidates: belt.candidate.select(found.candidates, term(ask.typed)),
++});
++
++const WRITTEN = [
++  [(candidate) => candidate.candidate === "member", (candidate) => String(candidate.value)],
++  [(candidate) => "reference" in candidate, (candidate) => candidate.reference.slice(1)],
++  [(candidate) => "slug" in candidate, (candidate) => candidate.slug],
++  [() => true, (candidate) => candidate.id],
++];
++
++export const written = (candidate) => WRITTEN.find(([test]) => test(candidate))[1](candidate);
++
++const SAID = [
++  [(candidate) => "name" in candidate, (candidate) => candidate.name],
++  [(candidate) => "valence" in candidate, (candidate) => candidate.valence],
++  [() => true, () => ""],
++];
++
++export const said = (candidate) => SAID.find(([test]) => test(candidate))[1](candidate);
++
++export const picked = (draft, ask, candidate) => {
++  const kept = ask.typed.slice(0, ask.typed.length - term(ask.typed).length);
++  const head = `${draft.slice(0, ask.from)}@${ask.key}/${kept}${written(candidate)}`;
++  const tail = draft.slice(ask.to);
++  return tail.startsWith(" ") ? `${head}${tail}` : `${head} ${tail}`;
++};
++
++export const unstuck = (draft, sticker) =>
++  `${draft.slice(0, sticker.from)}${draft.slice(sticker.to).replace(/^ /, "")}`;
+diff --color -ruN -x node_modules -x '.#*' base/systems/ghost/gestalten/belt/harness.js copy/systems/ghost/gestalten/belt/harness.js
+--- base/systems/ghost/gestalten/belt/harness.js	2026-12-01 20:20:36.515801254 +0100
++++ copy/systems/ghost/gestalten/belt/harness.js	2026-12-01 20:20:53.202991267 +0100
+@@ -1,4 +1,4 @@
+-import { belt, soma } from "@vivalence/typology";
++import { belt, soma, Vector } from "@vivalence/typology";
+ 
+ export const stream = async (mode, terminal, parts) => {
+   let turn = null;
+@@ -72,6 +72,12 @@
+ 
+ const traitOf = (nature) => TRAITS.find(([test]) => test(nature))[1];
+ 
++export const loadable = (thread, modes, trait) =>
++  served(thread, modes)[trait].reduce(
++    (vector, entry) => vector.open({ nature: entry.name, valence: entry.valence }, () => entry),
++    new Vector(),
++  );
++
+ export const indexed = (thread, nature, modes) =>
+   served(thread, modes)[traitOf(nature)].map((entry) => entry.reference);
+ 
+diff --color -ruN -x node_modules -x '.#*' base/systems/ghost/subjects/app/keymap.js copy/systems/ghost/subjects/app/keymap.js
+--- base/systems/ghost/subjects/app/keymap.js	2026-12-01 20:20:36.506967271 +0100
++++ copy/systems/ghost/subjects/app/keymap.js	2026-12-01 20:22:11.030905727 +0100
+@@ -28,6 +28,29 @@
+   })
+   .open({ nature: "tab", valence: "/repl/complete" }, "/repl/complete");
+ 
++const bounded = (ctx, step) =>
++  Math.max(
++    0,
++    Math.min(
++      ctx.client.app.bridge.selected + step,
++      ctx.terminal.repl.offered.candidates.length - 1,
++    ),
++  );
++
++export const sticking = new Vector()
++  .open({ nature: "up", valence: "the offered candidates' selection moves up" }, (ctx) => {
++    ctx.client.app.bridge.$selected.set(bounded(ctx, -1));
++  })
++  .open({ nature: "down", valence: "the offered candidates' selection moves down" }, (ctx) => {
++    ctx.client.app.bridge.$selected.set(bounded(ctx, 1));
++  })
++  .open({ nature: "tab", valence: "the selected candidate is written into the sticker" }, (ctx) => {
++    ctx.terminal.repl.stick(ctx.terminal.repl.offered.candidates[bounded(ctx, 0)]);
++  })
++  .open({ nature: "esc", valence: "the offered candidates close, the draft stays" }, (ctx) => {
++    ctx.terminal.repl.$offered.set(null);
++  });
++
+ export const keymap = new Vector() //
+   .use(async (ctx, next) => {
+     // ctx.terminal.controller.stdout.log({
+diff --color -ruN -x node_modules -x '.#*' base/systems/ghost/subjects/terminal/legend.js copy/systems/ghost/subjects/terminal/legend.js
+--- base/systems/ghost/subjects/terminal/legend.js	2026-12-01 20:20:36.510959233 +0100
++++ copy/systems/ghost/subjects/terminal/legend.js	2026-12-01 20:21:28.688956700 +0100
+@@ -43,6 +43,9 @@
+       ...(is.object(this.terminal.mode) ? [this.terminal.mode.keymap] : []),
+       ...(this.terminal.client.app === null || this.terminal.client.app.bridge.dictation === null ? [] : [app.dictating]),
+       ...(this.terminal.repl.catalog === null ? [] : [app.closing, app.selecting]),
++      ...(this.terminal.repl.offered === null || this.terminal.repl.offered.candidates.length === 0
++        ? []
++        : [app.sticking]),
+     );
+   }
+ 
+diff --color -ruN -x node_modules -x '.#*' base/systems/ghost/subjects/terminal/repl.js copy/systems/ghost/subjects/terminal/repl.js
+--- base/systems/ghost/subjects/terminal/repl.js	2026-12-01 20:20:36.510803521 +0100
++++ copy/systems/ghost/subjects/terminal/repl.js	2026-12-01 20:21:18.338119276 +0100
+@@ -1,6 +1,6 @@
+ import paladin from "@vivalence/paladin";
+ import { atom } from "nanostores";
+-import { NotFound, ReplSignal, Vector, fromm, is, shape, shard, steer } from "@vivalence/typology";
++import { NotFound, ReplSignal, Signal, Vector, fromm, is, shape, shard, steer } from "@vivalence/typology";
+ import * as belt from "../../gestalten/belt/index.js";
+ import * as commands from "../../gestalten/commands/index.js";
+ 
+@@ -22,6 +22,7 @@
+ 
+ export class Repl {
+   $catalog = atom(null);
++  $offered = atom(null);
+ 
+   constructor(terminal) {
+     this.terminal = terminal;
+@@ -31,6 +32,10 @@
+     return this.$catalog.get();
+   }
+ 
++  get offered() {
++    return this.$offered.get();
++  }
++
+   get commands() {
+     return steer.trie.sieve(new Vector().graft(
+       commands.system.anima,
+@@ -96,6 +101,45 @@
+     this.terminal.client.app.bridge.$focus.set("repl.input");
+   }
+ 
++  async offer(draft, cursor) {
++    if (!belt.harness.mounted(this.terminal.thread)) return this.$offered.set(null);
++    const ask = belt.catalog.sticking(
++      this.terminal.thread.mode.metadata.harness.stickers,
++      draft,
++      cursor,
++    );
++    if (ask === null) return this.$offered.set(null);
++    const found = await steer.dispatch.execute(
++      shard.candidates,
++      {
++        entities: this.terminal.client.runtime.entities,
++        thread: this.terminal.thread,
++        primer: belt.harness.loadable(
++          this.terminal.thread,
++          this.terminal.client.runtime.entities.mode.$entities.get(),
++          "PRIMED",
++        ),
++        tools: belt.harness.loadable(
++          this.terminal.thread,
++          this.terminal.client.runtime.entities.mode.$entities.get(),
++          "TOOLED",
++        ),
++        input: { typed: belt.catalog.term(ask.typed) },
++      },
++      new Signal(ask.candidate),
++    );
++    if (this.terminal.client.app.bridge.draft !== draft) return;
++    this.$offered.set(belt.catalog.offered(ask, found));
++  }
++
++  stick(candidate) {
++    this.terminal.client.app.bridge.$draft.set(
++      belt.catalog.picked(this.terminal.client.app.bridge.draft, this.offered, candidate),
++    );
++    this.terminal.client.app.bridge.$selected.set(0);
++    this.$offered.set(null);
++  }
++
+   submit(typed) {
+     if (this.catalog !== null) belt.focus.back(this.terminal.client.app.bridge);
+     this.$catalog.set(null);
+diff --color -ruN -x node_modules -x '.#*' base/systems/ghost/tests/gestalten/belt/sticking.test.js copy/systems/ghost/tests/gestalten/belt/sticking.test.js
+--- base/systems/ghost/tests/gestalten/belt/sticking.test.js	1970-01-01 01:00:00.000000000 +0100
++++ copy/systems/ghost/tests/gestalten/belt/sticking.test.js	2026-12-01 20:22:57.083246711 +0100
+@@ -0,0 +1,60 @@
++import { belt, shape, specimen, Vector } from "@vivalence/typology";
++import * as ghost from "@vivalence/ghost";
++
++const stickers = new Vector()
++  .open({ nature: "buffer", valence: "current buffer" }, () => undefined)
++  .open({ nature: "buffer/:buffer", valence: "buffers", candidates: { ":buffer": "buffer" } }, () => undefined)
++  .open({ nature: "primer/(.*)", valence: "primers", candidates: { "*": "primer" } }, () => undefined);
++
++const stripped = JSON.parse(JSON.stringify(shape.strip(stickers)));
++
++const ASKED = [
++  ["look at @buffer/oct please", 14, { key: "buffer", candidate: "buffer", typed: "oct", from: 8, to: 19 }],
++  ["look at @buffer/oct please", 3, null],
++  ["@buffer/", 8, { key: "buffer", candidate: "buffer", typed: "", from: 0, to: 8 }],
++  ["@buffer/0,cu", 12, { key: "buffer", candidate: "buffer", typed: "0,cu", from: 0, to: 12 }],
++  ["use @primer/tactics/voi now", 20, { key: "primer", candidate: "primer", typed: "tactics/voi", from: 4, to: 23 }],
++  ["@buffer", 7, null],
++  ["@ghost/x", 8, null],
++];
++
++const entity = (id, slug, name) => ({ candidate: "entity", type: "buffer", id, slug, name, matched: [] });
++
++specimen.describe("belt.catalog.sticking — the sticker under the cursor names its candidate function and what is typed", () => {
++  for (const [draft, cursor, asked] of ASKED)
++    specimen.it(`${JSON.stringify(draft)} at ${cursor}`, () => {
++      specimen.expect(ghost.belt.catalog.sticking(stripped, draft, cursor)).toEqual(asked);
++    });
++
++  specimen.it("offered selects on the term after the last comma, the way the sticker selects", () => {
++    const ask = ghost.belt.catalog.sticking(stripped, "@buffer/0,cutt", 14);
++    const found = { count: 2, candidates: [entity("b0", "0", "Octopuses"), entity("b1", "1", "Cuttlefish")] };
++    const offered = ghost.belt.catalog.offered(ask, found);
++    specimen.expect(offered.candidates.map((candidate) => candidate.id)).toEqual(["b1"]);
++    specimen.expect(offered.count).toBe(2);
++  });
++
++  specimen.it("a pick writes the candidate in place of the term, keeps the rest of the line, one space after", () => {
++    const ask = ghost.belt.catalog.sticking(stripped, "look at @buffer/0,cu please", 20);
++    specimen.expect(ghost.belt.catalog.picked("look at @buffer/0,cu please", ask, entity("b1", "1", "Cuttlefish")))
++      .toBe("look at @buffer/0,1 please");
++    const end = ghost.belt.catalog.sticking(stripped, "@primer/voi", 11);
++    const voice = { candidate: "signature", type: "primer", reference: "/tactics/voice", matched: [] };
++    specimen.expect(ghost.belt.catalog.picked("@primer/voi", end, voice)).toBe("@primer/tactics/voice ");
++  });
++
++  specimen.it("written: a member its value, then reference, slug, id; said: name, then valence", () => {
++    specimen.expect(ghost.belt.catalog.written({ candidate: "member", value: 3 })).toBe("3");
++    specimen.expect(ghost.belt.catalog.written(entity("b1", "1", "Cuttlefish"))).toBe("1");
++    specimen.expect(ghost.belt.catalog.written({ candidate: "entity", id: "x" })).toBe("x");
++    specimen.expect(ghost.belt.catalog.said(entity("b1", "1", "Cuttlefish"))).toBe("Cuttlefish");
++    specimen.expect(ghost.belt.catalog.said({ candidate: "signature", valence: "the voice" })).toBe("the voice");
++  });
++
++  specimen.it("unstuck drops a sticker and the space after it", () => {
++    const draft = "look at @buffer/0 please";
++    const [sticker] = belt.sticker.stuck(draft);
++    specimen.expect(ghost.belt.catalog.unstuck(draft, sticker)).toBe("look at please");
++    specimen.expect(draft).toBe("look at @buffer/0 please");
++  });
++});
+diff --color -ruN -x node_modules -x '.#*' base/systems/ghost/tests/subjects/terminal/offered.test.js copy/systems/ghost/tests/subjects/terminal/offered.test.js
+--- base/systems/ghost/tests/subjects/terminal/offered.test.js	1970-01-01 01:00:00.000000000 +0100
++++ copy/systems/ghost/tests/subjects/terminal/offered.test.js	2026-12-01 20:23:24.161918195 +0100
+@@ -0,0 +1,92 @@
++import { atom } from "nanostores";
++import { shape, specimen, Vector } from "@vivalence/typology";
++import * as ghost from "@vivalence/ghost";
++
++const settled = () => new Promise((wake) => setTimeout(wake, 0));
++
++const stickers = new Vector()
++  .open({ nature: "buffer", valence: "current buffer" }, () => undefined)
++  .open({ nature: "buffer/:buffer", valence: "buffers", candidates: { ":buffer": "buffer" } }, () => undefined);
++
++const BUFFERS = [
++  { id: "b0", index: 0, traits: ["LABELED"], trait: { LABELED: { name: "Octopuses" } } },
++  { id: "b1", index: 1, traits: ["LABELED"], trait: { LABELED: { name: "Cuttlefish" } } },
++];
++
++const seat = () => {
++  const asked = [];
++  const mode = {
++    reference: { absolute: "/runtime/mode/teacher" },
++    metadata: { harness: { stickers: JSON.parse(JSON.stringify(shape.strip(stickers))), tools: { branches: {} }, primer: { branches: {} } } },
++    implements: (trait) => trait === "HARNESS",
++    repl: new Vector(),
++    keymap: new Vector(),
++  };
++  const thread = { id: "t1", mode, trait: { HARNESSED: { slugging: false }, TOOLED: {}, PRIMED: {} } };
++  const client = {
++    modes: {},
++    app: { bridge: new ghost.app.Bridge() },
++    runtime: {
++      entities: {
++        mode: { $entities: atom([]) },
++        buffer: {
++          find: (where, options) => {
++            asked.push([where, options]);
++            return Promise.resolve(BUFFERS);
++          },
++        },
++      },
++    },
++  };
++  const terminal = Object.assign(new ghost.terminal.Terminal(), { client, controller: { stdout: { log: () => undefined, fault: () => undefined } } });
++  terminal.thread = thread;
++  const commands = new Vector().graft(ghost.commands.system.repl);
++  Object.defineProperty(terminal.repl, "commands", { get: () => commands });
++  return { terminal, asked };
++};
++
++specimen.describe("Repl.offer — the sticker under the cursor asks shard.candidates on the client; a pick writes the draft", () => {
++  specimen.it("@buffer/cutt asks the thread's buffers by index and offers the one that matches", async () => {
++    const { terminal, asked } = seat();
++    terminal.client.app.bridge.$draft.set("look at @buffer/cutt");
++    await terminal.repl.offer("look at @buffer/cutt", 20);
++    specimen.expect(asked).toEqual([[{ thread: "t1" }, { orderBy: { index: "ASC" } }]]);
++    specimen.expect(terminal.repl.offered.candidates.map((candidate) => candidate.id)).toEqual(["b1"]);
++    specimen.expect([terminal.repl.offered.key, terminal.repl.offered.typed]).toEqual(["buffer", "cutt"]);
++  });
++
++  specimen.it("a cursor outside a sticker, or a draft changed before the answer, offers nothing", async () => {
++    const { terminal } = seat();
++    terminal.client.app.bridge.$draft.set("look at @buffer/cutt");
++    await terminal.repl.offer("look at @buffer/cutt", 2);
++    specimen.expect(terminal.repl.offered).toBe(null);
++    await terminal.repl.offer("look at @buffer/cu", 18);
++    specimen.expect(terminal.repl.offered).toBe(null);
++  });
++
++  specimen.it("stick writes the pick into the draft and closes the offer", async () => {
++    const { terminal } = seat();
++    terminal.client.app.bridge.$draft.set("@buffer/oct please");
++    await terminal.repl.offer("@buffer/oct please", 11);
++    terminal.repl.stick(terminal.repl.offered.candidates[0]);
++    specimen.expect([terminal.client.app.bridge.draft, terminal.repl.offered]).toEqual(["@buffer/0 please", null]);
++  });
++
++  specimen.it("down, tab: the legend grafts sticking while candidates are offered; esc closes them and keeps the draft", async () => {
++    const { terminal } = seat();
++    terminal.client.app.bridge.$draft.set("@buffer/");
++    await terminal.repl.offer("@buffer/", 8);
++    specimen.expect(terminal.repl.offered.candidates.length).toBe(2);
++    for (const key of ["down", "down"]) terminal.legend.dispatch(key);
++    await settled();
++    specimen.expect(terminal.client.app.bridge.selected).toBe(1);
++    terminal.legend.dispatch("tab");
++    await settled();
++    specimen.expect(terminal.client.app.bridge.draft).toBe("@buffer/1 ");
++    terminal.client.app.bridge.$draft.set("@buffer/");
++    await terminal.repl.offer("@buffer/", 8);
++    terminal.legend.dispatch("esc");
++    await settled();
++    specimen.expect([terminal.client.app.bridge.draft, terminal.repl.offered]).toEqual(["@buffer/", null]);
++  });
++});
+diff --color -ruN -x node_modules -x '.#*' base/systems/runtime/subjects/mode/traits/harness.js copy/systems/runtime/subjects/mode/traits/harness.js
+--- base/systems/runtime/subjects/mode/traits/harness.js	2026-12-01 20:20:36.371592422 +0100
++++ copy/systems/runtime/subjects/mode/traits/harness.js	2026-12-01 20:20:53.201992204 +0100
+@@ -170,13 +170,11 @@
+   await next();
+ };
+ 
+-const STICKER = /(?<=^|\s)@([\w.-]+(?:\/[\w.:-]+)*)/g;
+-
+ const sticking = async (ctx, next) => {
+   const typed = ctx.turn.parts
+     .filter((part) => part.type === "text")
+-    .flatMap((part) => [...part.text.matchAll(STICKER)])
+-    .map(([, nature]) => nature.replace(/[.:-]+$/, ""));
++    .flatMap((part) => belt.sticker.stuck(part.text))
++    .map((sticker) => sticker.nature);
+   for (const nature of typed)
+     try {
+       await steer.dispatch.invoke(ctx.mode.stickers, new Signal(nature), (carry, effect, steps) =>

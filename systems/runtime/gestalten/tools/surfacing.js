@@ -11,7 +11,7 @@ const SLUG = v
 const SURFACE_MIME = mime
   .type()
   .desc(
-    `What the code is: ${mime.dom.svelte} for a Svelte 5 component the browser mounts, ${mime.tty.solid} for a Solid component the terminal mounts. ` +
+    `What the code is: ${mime.dom.svelte} for a Svelte 5 component the browser mounts, ${mime.dom.html} for a page of html the browser mounts in a shadow root, ${mime.tty.solid} for a Solid component the terminal mounts. ` +
       `Example: "${mime.dom.svelte}"`,
   );
 
@@ -22,7 +22,15 @@ const SOURCE = v
       "the root fills and scrolls. No fences, no prose. " +
       'Example: "<script>\\n  let { buffer, terminal } = $props();\\n</script>\\n\\n' +
       '<article class=\\"page\\"><h1>{buffer.data.title}</h1></article>\\n\\n' +
-      '<style>\\n  .page { height: 100%; overflow-y: auto; }\\n</style>"',
+      '<style>\\n  .page { height: 100%; overflow-y: auto; }\\n</style>". ' +
+      'A page of html is markup, its <style>, and one <script type=\\"module\\"> whose default export is the mount: ' +
+      "it takes the shadow root and { terminal, buffer, skin } and returns { destroy }. " +
+      'Example: "<style>\\n  .page { height: 100%; overflow-y: auto; }\\n</style>\\n\\n' +
+      '<article class=\\"page\\"><h1></h1></article>\\n\\n' +
+      '<script type=\\"module\\">\\n  export default (target, { buffer }) => {\\n' +
+      '    const title = target.querySelector(\\"h1\\");\\n' +
+      "    const stop = buffer.$data.subscribe((data) => (title.textContent = data.title));\\n" +
+      '    return { destroy: stop };\\n  };\\n</script>"',
   );
 
 const DATA = v

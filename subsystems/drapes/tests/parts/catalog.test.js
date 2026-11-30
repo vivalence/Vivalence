@@ -45,6 +45,7 @@ specimen.describe("Catalog — dom.js:142: .pb of .prow (nat · args · val · c
     refused.close();
     const plain = screen(() => parts.Chooser({ filter: "", items, onPick: () => {} }));
     specimen.expect(plain.target.querySelectorAll(".chg").length).toBe(0);
+    specimen.expect(plain.target.querySelector(".cf")).toBe(null);
     plain.close();
   });
 

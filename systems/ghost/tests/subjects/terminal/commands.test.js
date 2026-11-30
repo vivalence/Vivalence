@@ -92,7 +92,7 @@ specimen.describe("commands — each dispatched on a stub client and terminal: i
     return answer(request);
   };
   const matched = (request) => ({ tools: [], missed: request.references.filter((reference) => reference.startsWith("/nowhere")) });
-  memo.metadata = { harness: { home: memo.reference.absolute, index: { TOOLED: [], PRIMED: [] } } };
+  memo.metadata = { harness: { home: memo.reference.absolute, index: { TOOLED: [], PRIMED: [] }, stickers: { branches: {} } } };
   memo.harness = {
     dialogue: {
       stream: async function* (request) {

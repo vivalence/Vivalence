@@ -11,8 +11,8 @@ export const GESTURES = {
   hold: "/sidebar/toggle",
 };
 
-export const harnessed = (thread) =>
-  belt.harness.mounted(thread) ? { tier: thread.trait.HARNESSED.tier, context: 0, ...belt.harness.tallied(thread) } : null;
+export const harnessed = (thread, modes) =>
+  belt.harness.mounted(thread) ? { tier: thread.trait.HARNESSED.tier, context: 0, ...belt.harness.tallied(thread, modes) } : null;
 
 export const PROCESSES = [
   [
@@ -94,6 +94,7 @@ export function Modeline(props) {
   const thread = from(terminal.$thread);
   const chord = from(terminal.legend.$chord);
   const terminals = from(terminal.client.runtime.entities.terminal.$entities);
+  const modes = from(terminal.client.runtime.entities.mode.$entities);
   const dock = () => {
     terminals();
     return terminal.dock;
@@ -105,7 +106,7 @@ export function Modeline(props) {
       <Bar
         palette={props.palette}
         entity={{ label: thread() === null ? "no thread" : thread().word, mode: thread() === null || thread().mode === null ? "—" : `${thread().mode.type}/${thread().mode.slug}` }}
-        harness={harnessed(thread())}
+        harness={harnessed(thread(), modes())}
         activity={{ signal: "off", text: "idle", tool: null }}
         display={{ view: dock().view, align: dock().align }}
         system={{ standing: "VERIFIED" }}

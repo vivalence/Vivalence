@@ -1,4 +1,4 @@
-import { Vector } from "@vivalence/typology";
+import { Vector, v } from "@vivalence/typology";
 import * as belt from "../../belt/index.js";
 import * as shard from "../../shard/index.js";
 
@@ -6,11 +6,19 @@ const hosted = (modes) => Object.entries(Object.groupBy(modes, (mode) => mode.re
 
 const listed = ([host, modes]) => [host, ...modes.map((mode) => `/${mode.type}/${mode.slug}`), ""].join("\n");
 
+const Referenced = v.object({
+  reference: v
+    .string()
+    .desc('The mode, by reference or by words that narrow to one. Example: "teacher/francesca"'),
+});
+
 const MODE = {
   nature: "/mode",
   valence:
     "the seated thread moves onto the mode; no thread seated, a new one is minted on it; " +
     "a reference, or words that narrow to one, moves; else the repl narrows the references. Example: /mode memo",
+  input: Referenced,
+  candidates: { reference: "mode" },
   chord: "leader/m",
 };
 

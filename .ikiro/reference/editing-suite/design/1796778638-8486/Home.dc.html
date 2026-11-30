@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>vega · assets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600&family=Victor+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+.v{--plane:#06101D;--plane-sunk:#030812;--plane-lift:#0A1628;--boundary:#243544;--boundary-strong:#4F6175;--divider:#1A2A38;--text-header:#F4F6F9;--text-strong:#E6EAEF;--text-ink:#B4BFCB;--text-light:#8FA0B1;--text-muted:#6B7E91;--control-field:#060D14;--control-contrast:#384A5E;--control-selected:rgba(30,188,181,.18);--signal-primary:#1EBCB5;--signal-primary-ink:#51D8D0;--signal-primary-on:#060D14;--signal-positive-ink:#B0D19A;--signal-caution-ink:#E7C271;--sans:Inter,system-ui,sans-serif;--code:"Victor Mono",ui-monospace,monospace;--head:Poppins,system-ui,sans-serif}
+.v [data-zone="2"]{--plane:#060D14;--plane-sunk:#030812;--plane-lift:#0E1A25;--boundary:#1A2A38;--boundary-strong:#384A5E;--divider:#0E1A25}
+.v button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.v a{color:inherit;text-decoration:none}
+.v button:focus-visible,.v a:focus-visible{outline:2px solid var(--signal-primary-ink);outline-offset:-2px}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.c{font-family:var(--code);font-variant-numeric:tabular-nums}
+.l{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-light)}
+.t{flex:none;width:58px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:11px}
+.v input::placeholder{color:var(--text-muted)}
+</style>
+</helmet>
+<div class="v" style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--plane); color: var(--text-ink); font-family: var(--sans); font-size: 13px; line-height: 1.2">
+
+<header style="height: 48px; flex: none; display: flex; align-items: center; padding: 0 10px 0 14px">
+<h1 style="margin: 0; font-family: var(--head); font-weight: 600; font-size: 15px; color: var(--text-header)">assets</h1>
+<span style="flex-grow: 1"></span>
+<button type="button" aria-label="import" style="width: 44px; height: 44px; display: grid; place-items: center; color: var(--text-light)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"></path></svg></button>
+</header>
+
+<input type="text" aria-label="find an asset" placeholder="say it, or find" style="height: 44px; flex: none; box-sizing: border-box; margin: 0 12px; padding: 0 12px; border: 0; outline: 0; background: var(--control-field); box-shadow: inset 0 0 0 1px var(--boundary-strong); color: var(--text-strong); font: inherit; font-size: 14px; caret-color: var(--signal-primary)">
+
+<nav aria-label="kind" style="height: 44px; flex: none; display: flex; margin-top: 4px; padding: 0 4px; overflow: hidden">
+<sc-for list="{{kinds}}" as="k" hint-placeholder-count="7"><button type="button" style="flex: none; height: 44px; padding: 0 10px; font-size: 12px; color: {{k.ink}}; box-shadow: {{k.line}}">{{k.name}}</button></sc-for>
+</nav>
+
+<div style="height: 56px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 12px">
+<span style="width: 40px; height: 40px; display: grid; place-items: center; color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--boundary-strong)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"></path></svg></span>
+<span style="flex: 1 1 0; padding-left: 4px; font-size: 14px; color: var(--text-strong)">new</span>
+<button type="button" class="c" style="width: 52px; height: 36px; font-size: 12px; background: var(--control-contrast); color: var(--text-header)">9:16</button>
+<button type="button" class="c" style="width: 52px; height: 36px; font-size: 12px; background: var(--control-contrast); color: var(--text-header)">1:1</button>
+<button type="button" class="c" style="width: 52px; height: 36px; font-size: 12px; background: var(--control-contrast); color: var(--text-header)">16:9</button>
+<button type="button" class="c" aria-label="a frame of any size" style="width: 60px; height: 36px; font-size: 12px; color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--boundary-strong)">w × h</button>
+</div>
+
+<main aria-label="roots, opened into their uses" style="flex: 1 1 0; min-height: 0; overflow: hidden">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="10"><a href="{{r.href}}" style="height: {{r.h}}px; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 {{r.pad}}px; background: {{r.bg}}; box-shadow: {{r.ring}}"><span class="c" aria-hidden="true" style="width: 10px; flex: none; font-size: 11px; color: var(--text-light)">{{r.fold}}</span><sc-if value="{{r.root}}" hint-placeholder-val="{{true}}"><span aria-hidden="true" style="width: 40px; height: 40px; flex: none; display: grid; place-items: center; background: var(--plane-sunk)"><i style="width: {{r.pw}}px; height: {{r.ph}}px; background: {{r.tint}}"></i></span></sc-if><span style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: {{r.size}}px; white-space: nowrap; color: {{r.ink}}">{{r.name}}</span><sc-if value="{{r.root}}" hint-placeholder-val="{{true}}"><span class="c" style="font-size: 11px; white-space: nowrap; color: var(--text-light)">{{r.meta}}</span></sc-if></span><span class="c" style="font-size: 11px; white-space: nowrap; color: var(--text-light)">{{r.side}}</span><span class="c" style="width: 14px; flex: none; text-align: right; font-size: 12px; color: {{r.markInk}}">{{r.mark}}</span></a></sc-for>
+</main>
+
+<footer data-zone="2" style="flex: none; padding-bottom: 10px; background: var(--plane)">
+<div class="c" style="height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 12px; overflow: hidden; white-space: nowrap; font-size: 11px"><span style="color: var(--signal-primary-ink)">harbour</span></div>
+<nav aria-label="tools" style="height: 60px; display: flex; overflow: hidden; padding: 0 4px">
+<a class="t" href="Film.dc.html" style="color: var(--text-header)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12v10H4zM10 8v4M8 10l2 2 2-2"></path></svg><span>open</span></a>
+<a class="t" href="Main.dc.html" style="color: var(--text-light)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h8v8H4zM8 8h8v8H8z"></path></svg><span>versions</span></a>
+<sc-for list="{{rail}}" as="r" hint-placeholder-count="4"><button type="button" class="t" style="color: var(--text-light)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="{{r.d}}"></path></svg><span>{{r.id}}</span></button></sc-for>
+</nav>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const inks = { '●': 'var(--signal-positive-ink)', '◐': 'var(--signal-caution-ink)', '○': 'var(--text-light)', '': 'var(--text-light)' };
+    const shape = { '16:9': [36, 20], '9:16': [20, 36], '1:1': [30, 30] };
+    const kinds = ['roots', 'all', 'film', 'reel', 'meme', 'shot', 'sound'].map((name, i) => ({ name, ink: i ? 'var(--text-light)' : 'var(--text-header)', line: i ? 'none' : 'inset 0 -2px 0 var(--signal-primary-ink)' }));
+    const root = (name, meta, mark, frame, tint, fold, href) => ({ root: true, name, meta, mark, fold, href, side: '', h: 56, pad: 12, size: 14, ink: 'var(--text-strong)', tint, pw: shape[frame][0], ph: shape[frame][1] });
+    const use = (depth, name, side, mark, fold, href) => ({ root: false, name, side, mark, fold, href, meta: '', h: depth > 1 ? 36 : 40, pad: 12 + depth * 22, size: 13, ink: fold === '…' ? 'var(--text-light)' : 'var(--text-strong)', tint: 'none', pw: 0, ph: 0 });
+    const rows = [
+      root('harbour', 'film · 02:14:08 · 7 versions', '◐', '16:9', '#2C3F63', '▾', 'Film.dc.html'),
+      use(1, 'the crossing', '18:40', '●', '▸', 'Film.dc.html'),
+      use(1, 'storm', '22:05', '◐', '▾', 'Film.dc.html'),
+      use(2, 'dawn.0', 'made', '●', '', 'Main.dc.html'),
+      use(2, 'dusk.0', 'graph', '◐', '▸', 'Graph.dc.html'),
+      use(2, 'pier.0', 'sourced', '●', '', 'Main.dc.html'),
+      use(1, 'mara', '10:10', '◐', '▸', 'Film.dc.html'),
+      use(1, '11 more', '', '', '…', 'Film.dc.html'),
+      root('shot once', 'meme · still', '●', '1:1', '#5A4326', '▸', 'Main.dc.html'),
+      root('low tide', 'reel · 00:42 · 2 versions', '●', '9:16', '#1F4A52', '▸', 'Main.dc.html'),
+      root('gull', 'sticker · 00:02 · graph', '●', '1:1', '#3B2F52', '▸', 'Graph.dc.html'),
+      root('night market', 'reel · 01:10', '○', '9:16', '#4A3A2A', '▸', 'Main.dc.html'),
+    ].map((r, i) => ({ ...r, markInk: inks[r.mark], bg: i ? 'none' : 'var(--control-selected)', ring: i ? 'none' : 'inset 2px 0 0 var(--signal-primary-ink)' }));
+    const I = { render: 'M6 4l10 6-10 6z', rename: 'M4 16l1-4 8-8 3 3-8 8zM12 5l3 3', copy: 'M7 7h9v9H7zM4 13V4h9', delete: 'M5 6h10M8 6V4h4v2M6 6l1 10h6l1-10' };
+    return { kinds, rows, rail: Object.keys(I).map((id) => ({ id, d: I[id] })) };
+  }
+}
+</script>
+</body>
+</html>

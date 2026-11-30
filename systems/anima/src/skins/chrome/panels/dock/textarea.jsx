@@ -11,6 +11,7 @@ import {
 } from "solid-js";
 import * as parts from "@vivalence/drapes/solid";
 import { belt } from "@vivalence/ghost";
+import { belt as typology } from "@vivalence/typology";
 import * as ambient from "../../ambient/index.js";
 import { PROMPT } from "../repl/repl.jsx";
 import { controlled, elapsed, percent, playback, speed } from "../sidebar/sections.js";
@@ -221,7 +222,7 @@ export const Textarea = () => {
   const typed = (text) => {
     app.bridge.$draft.set(text);
     app.bridge.$selected.set(0);
-    if (text === "/") {
+    if (belt.catalog.opening(text)) {
       terminal.legend.dispatch("leader");
       terminal.legend.dispatch("leader");
     }
@@ -234,6 +235,10 @@ export const Textarea = () => {
       fallback={
         <>
           <parts.Atts attachments={uploads()} onDrop={(attachment) => sent(`/upload/trash ${attachment.name}`)} />
+          <parts.Stickers
+            stickers={typology.sticker.stuck(draft())}
+            onDrop={(sticker) => app.bridge.$draft.set(belt.catalog.unstuck(draft(), sticker))}
+          />
           <Show when={dictation()}>
             {(held) => (
               <parts.Dictline
@@ -247,7 +252,7 @@ export const Textarea = () => {
             {(fault) => <parts.Dictfault message={fault().message} onTrash={() => sent("/dictate/trash")} />}
           </Show>
           <Show
-            when={catalog() === null && call() === null}
+            when={(catalog() === null || !draft().startsWith("/")) && call() === null}
             fallback={
               <Show
                 when={catalog() === null}

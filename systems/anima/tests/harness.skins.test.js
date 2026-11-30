@@ -39,7 +39,7 @@ const worlded = async (TOOLED, expand, turns = []) => {
     version: "0.0.1",
     traits: ["HARNESS"],
     daemon: null,
-    reference: { absolute: metadata.home },
+    reference: { absolute: "/daemon/test-daemon/mode/chaosmonkey/oracle" },
     implements: (trait) => trait === "HARNESS",
     metadata: { harness: metadata },
     repl: scenario.mode.aperture,
@@ -85,9 +85,9 @@ const worlded = async (TOOLED, expand, turns = []) => {
 specimen.describe("anima skins over the served map", () => {
   specimen.it("the sidebar: the strip tallies and holds the view; a tree row per owner → mode → leaf, indented, a pressed own key resets, its glyph by state, a set of acts inline, a fold; a key carries its leaves on a rail; the bar's tally", async () => {
     const world = await worlded({}, { tools: true });
-    const home = world.thread.mode.metadata.harness.home;
+    const home = world.thread.mode.reference.absolute;
     const lookup = `${home}/lookup`;
-    const valence = world.thread.mode.metadata.harness.index.TOOLED[0].valence;
+    const valence = belt.harness.index(world.modes).TOOLED[0].valence;
     const owner = home.split("/").slice(0, 3).join("/");
     const said = owner;
     const open = { tools: true, [`tools${owner}`]: true, [`tools${home}`]: true, [`tools${lookup}`]: true };
@@ -135,7 +135,7 @@ specimen.describe("anima skins over the served map", () => {
       ["sub", "tools", "", ["loaded*", "all"]],
       ["item", said, "", "", "none", "strong", 0, -1, "", ["● /tool/load " + owner, "○ /tool/preload " + owner], "▸", false],
     ]);
-    specimen.expect(belt.harness.tallied(world.thread)).toEqual({ eager: 1, lazy: 0 });
+    specimen.expect(belt.harness.tallied(world.thread, world.modes)).toEqual({ eager: 1, lazy: 0 });
   });
 
   specimen.it("the context row: the last reported turn's usage against the model's window, thirty cells, a toggle that opens used · last turn · cost", async () => {
@@ -164,9 +164,9 @@ specimen.describe("anima skins over the served map", () => {
 
   specimen.it("the inspector: the map grouped mode → leaf; a leaf's lines as the comp names them, a mode's members and acts", async () => {
     const world = await worlded({}, {});
-    const home = world.thread.mode.metadata.harness.home;
+    const home = world.thread.mode.reference.absolute;
     const lookup = `${home}/lookup`;
-    const map = served("map", world.thread);
+    const map = served("map", world.thread, world.modes);
     const index = indexed(map);
     const leaf = picked(index, `map/tools${lookup}`);
     const said = home.split("/").slice(0, 3).join("/");
@@ -178,7 +178,7 @@ specimen.describe("anima skins over the served map", () => {
     specimen.expect([leaf.kind, leaf.title, leaf.acts.map((act) => act.signal)]).toEqual(["tool", "/lookup", [`/tool/unload ${lookup}`]]);
     specimen.expect(leaf.sections.map((section) => [section.label, section.rows.map((row) => [row.k, row.v])])).toEqual([
       ["own", [["reference", lookup], ["state", "● loaded"], ["decided by", "mode default"], ["model sees", "lookup 6/64"]]],
-      ["valence", [["valence", world.thread.mode.metadata.harness.index.TOOLED[0].valence]]],
+      ["valence", [["valence", belt.harness.index(world.modes).TOOLED[0].valence]]],
     ]);
     specimen.expect([mode.kind, mode.title, mode.acts.map((act) => act.signal)]).toEqual(["branch", "chaosmonkey/oracle", [`/tool/load ${home}`, `/tool/preload ${home}`, `/tool/unload ${home}`]]);
     specimen.expect(mode.sections.slice(0, 2).map((section) => [section.label, section.rows.map((row) => [row.k, row.v])])).toEqual([
@@ -189,29 +189,29 @@ specimen.describe("anima skins over the served map", () => {
 
   specimen.it("the repl: a references command completes the next segment and previews its changes before enter; a deeper none outlives a wider load", async () => {
     const world = await worlded({}, {});
-    const home = world.thread.mode.metadata.harness.home;
+    const home = world.thread.mode.reference.absolute;
     const catalog = [{ nature: "/tool/unload", args: true, options: [], input: { type: "object", properties: { references: { type: "array" } } } }];
-    const offered = (nature) => belt.harness.indexed(world.thread, nature);
+    const offered = (nature) => belt.harness.indexed(world.thread, nature, world.modes);
     const pathed = belt.catalog.pathing(catalog, `/tool/unload ${home.slice(0, -3)}`, offered);
-    const loading = belt.harness.previewed(world.thread, "/tool/load", [`${home}/lookup`]);
+    const loading = belt.harness.previewed(world.thread, "/tool/load", [`${home}/lookup`], world.modes);
     const keyed = { ...world.thread, trait: { ...world.thread.trait, TOOLED: { [`${home}/lookup`]: "none" } } };
-    console.log(JSON.stringify({ pathed, loading, unloading: belt.harness.previewed(keyed, "/tool/unload", [`${home}/lookup`]) }, null, 2));
+    console.log(JSON.stringify({ pathed, loading, unloading: belt.harness.previewed(keyed, "/tool/unload", [`${home}/lookup`], world.modes) }, null, 2));
     specimen.expect(pathed.options).toEqual([home]);
     specimen.expect(loading).toEqual([]);
-    specimen.expect(belt.harness.previewed(keyed, "/tool/unload", [`${home}/lookup`])).toEqual([]);
-    specimen.expect(belt.harness.previewed(world.thread, "/tool/unload", [`${home}/lookup`])).toEqual([{ reference: `${home}/lookup`, before: "eager", after: "none" }]);
-    specimen.expect(belt.harness.previewed(keyed, "/tool/load", [home])).toEqual([]);
-    specimen.expect(belt.harness.previewed(null, "/tool/load", [home])).toEqual([]);
+    specimen.expect(belt.harness.previewed(keyed, "/tool/unload", [`${home}/lookup`], world.modes)).toEqual([]);
+    specimen.expect(belt.harness.previewed(world.thread, "/tool/unload", [`${home}/lookup`], world.modes)).toEqual([{ reference: `${home}/lookup`, before: "eager", after: "none" }]);
+    specimen.expect(belt.harness.previewed(keyed, "/tool/load", [home], world.modes)).toEqual([]);
+    specimen.expect(belt.harness.previewed(null, "/tool/load", [home], world.modes)).toEqual([]);
     const lookup = `${home}/lookup`;
-    const unloading = previewing(world.thread, "/tool/unload", [lookup], lookup, []);
+    const unloading = previewing(world.thread, "/tool/unload", [lookup], lookup, [], world.modes);
     console.log(JSON.stringify(unloading, null, 2));
     specimen.expect(unloading).toMatchObject({ said: "", fault: false, count: 1, head: "would change 1" });
     specimen.expect(unloading.rows.map((row) => [row.head, row.mark, row.label, row.sub])).toEqual([
       [true, "", "chaosmonkey/oracle", home.split("/")[2]],
       [false, "×", "lookup", "● → ×"],
     ]);
-    specimen.expect(previewing(world.thread, "/tool/load", [lookup], lookup, [lookup])).toMatchObject({ said: "already so", rows: [] });
-    specimen.expect(previewing(world.thread, "/tool/load", ["/nowhere"], "/nowhere", [])).toMatchObject({ said: "matches nothing: /nowhere", fault: true });
-    specimen.expect(previewing(world.thread, "/primer/unload", [lookup], lookup, [])).toMatchObject({ said: `matches nothing: ${lookup}`, fault: true, rows: [] });
+    specimen.expect(previewing(world.thread, "/tool/load", [lookup], lookup, [lookup], world.modes)).toMatchObject({ said: "already so", rows: [] });
+    specimen.expect(previewing(world.thread, "/tool/load", ["/nowhere"], "/nowhere", [], world.modes)).toMatchObject({ said: "matches nothing: /nowhere", fault: true });
+    specimen.expect(previewing(world.thread, "/primer/unload", [lookup], lookup, [], world.modes)).toMatchObject({ said: `matches nothing: ${lookup}`, fault: true, rows: [] });
   });
 });

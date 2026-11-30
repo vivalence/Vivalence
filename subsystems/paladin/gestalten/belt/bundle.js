@@ -1,5 +1,7 @@
-import { basename, dirname, join, resolve } from "@std/path";
+import { basename, dirname, fromFileUrl, join, resolve } from "@std/path";
 import * as esbuild from "esbuild";
+import { RequestedModuleType, ResolutionMode, Workspace } from "@deno/loader";
+import { parseHTML } from "linkedom";
 import { Bundle, bundle as compiler, crypto, mime } from "@vivalence/typology";
 
 const stem = (type) => type.replace(`${mime.VENDOR}.`, "").replace(/\+javascript$/, "");
@@ -23,9 +25,16 @@ const fresh = async (sources) => {
       held.mtime === sources[index].mtime,
   );
 };
+const URLS = /^(npm|jsr):/;
+const imported = (built) =>
+  Object.values(built.metafile.inputs)
+    .flatMap((input) => input.imports)
+    .filter((held) => held.external && URLS.test(held.path))
+    .map((held) => held.path);
 const read = (built) => ({
   text: built.outputFiles[0].text,
   read: Object.keys(built.metafile.inputs),
+  imported: imported(built),
 });
 
 const solid = (filter, options) => ({
@@ -72,17 +81,55 @@ export const MEMBERS = [
   "three",
   "@vivalence/dapper",
   "@vivalence/drapes/svelte",
+  "@vivalence/typology",
 ];
 const RUNTIME = /^(svelte|solid-js)(\/|$)/;
+const PACKAGE = /^(?:(?:npm|jsr):)?((?:@[^/]+\/)?[^/@]+)/;
+const shipped = (specifier) =>
+  URLS.test(specifier) &&
+  MEMBERS.some((held) => held.match(PACKAGE)[1] === specifier.match(PACKAGE)[1]);
 const member = {
   name: "member",
   setup(build) {
     build.onResolve({ filter: /^[^./]/ }, (args) => {
       if (MEMBERS.includes(args.path)) return { path: args.path, external: true };
-      if (!RUNTIME.test(args.path)) return null;
+      if (!RUNTIME.test(args.path) && !shipped(args.path)) return null;
       const text = `[bundler] "${args.path}" is no member — one of ${MEMBERS.join(" · ")}`;
       return { errors: [{ text }] };
     });
+  },
+};
+const urls = (configPath, cachedOnly) => ({
+  name: "urls",
+  setup(build) {
+    const workspace = new Workspace({
+      configPath,
+      cachedOnly,
+      platform: "browser",
+      nodeConditions: build.initialOptions.conditions,
+    });
+    let loader = null;
+    build.onDispose(() => loader?.then((held) => held[Symbol.dispose]()));
+    const resolve = async (args) => {
+      loader ??= workspace.createLoader();
+      const held = await loader;
+      const resolved = await held.resolve(args.path, args.importer, ResolutionMode.Import);
+      if (resolved.startsWith("file:")) return { path: fromFileUrl(resolved) };
+      return { path: resolved, namespace: "urls" };
+    };
+    build.onResolve({ filter: URLS }, resolve);
+    build.onResolve({ filter: /.*/, namespace: "urls" }, resolve);
+    build.onLoad({ filter: /.*/, namespace: "urls" }, async (args) => {
+      const held = await loader;
+      const loaded = await held.load(args.path, RequestedModuleType.Default);
+      return { contents: loaded.code, loader: "js" };
+    });
+  },
+});
+const external = {
+  name: "external",
+  setup(build) {
+    build.onResolve({ filter: URLS }, (args) => ({ path: args.path, external: true }));
   },
 };
 const ENTRY = /^member:/;
@@ -100,7 +147,60 @@ const entries = (directory) => ({
     }));
   },
 });
-const UNMOUNT = `return { destroy: () => { target.innerHTML = ""; } };`;
+const INLINE = /^inline:\d+$/;
+const inline = (directory, scripts) => ({
+  name: "inline",
+  setup(build) {
+    build.onResolve({ filter: INLINE }, (args) => ({ path: args.path, namespace: "inline" }));
+    build.onLoad({ filter: /.*/, namespace: "inline" }, (args) => ({
+      contents: scripts[args.path.split(":")[1]].textContent,
+      resolveDir: directory,
+      loader: "js",
+    }));
+  },
+});
+const LOCATED = /^(\.|\/|[a-z]+:)/;
+const beside = (reference) => (LOCATED.test(reference) ? reference : `./${reference}`);
+const SCRIPTS = [null, mime.javascript, "module"];
+const page = (text) => {
+  const { document } = parseHTML(`<!doctype html><html><body>${text}</body></html>`);
+  const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')];
+  const scripts = [...document.querySelectorAll("script")] //
+    .filter((script) => SCRIPTS.includes(script.getAttribute("type")));
+  const classic = scripts.filter((script) => script.getAttribute("type") !== "module");
+  if (classic.length > 0) {
+    const count = `${classic.length} of ${scripts.length}`;
+    throw new Error(`[bundler] a page's script is a module exporting its mount — ${count} are not`);
+  }
+  for (const node of [...sheets, ...scripts]) node.remove();
+  return {
+    scripts,
+    text: [
+      ...sheets
+        .map((sheet) => JSON.stringify(beside(sheet.getAttribute("href"))))
+        .map((href, index) => `import sheet${index} from ${href};`),
+      ...scripts
+        .map((script, index) =>
+          script.hasAttribute("src") ? beside(script.getAttribute("src")) : `inline:${index}`,
+        )
+        .map((source, index) => `import mount${index} from ${JSON.stringify(source)};`),
+      `const sheets = [${sheets.map((sheet, index) => `sheet${index}`).join(", ")}];`,
+      `const mounts = [${scripts.map((script, index) => `mount${index}`).join(", ")}];`,
+      `const html = ${JSON.stringify(document.body.innerHTML.trim())};`,
+      "export default (element, props) => {",
+      '  const shadow = element.attachShadow({ mode: "open" });',
+      '  shadow.innerHTML = `<style>${sheets.join("\\n")}</style>${html}`;',
+      "  const handles = mounts.map((mount) => mount(shadow, props));",
+      "  return {",
+      "    destroy: () => {",
+      "      for (const handle of handles) handle.destroy();",
+      '      shadow.innerHTML = "";',
+      "    },",
+      "  };",
+      "};",
+    ].join("\n"),
+  };
+};
 const flat = (specifier) => specifier.replace(/^@/, "").replaceAll("/", ".");
 
 export const bundle = (paladin) => {
@@ -109,6 +209,7 @@ export const bundle = (paladin) => {
     "@vivalence/typology": mounted("subsystems/typology/mod.client.js"),
     "@vivalence/drapes/": `${mounted("subsystems/drapes")}/`,
   });
+  const resolver = () => urls(mounted("deno.jsonc"), paladin.is.prod);
   const origins = () => ({
     ...imports(),
     "@vivalence/dapper": mounted("subsystems/dapper/mod.js"),
@@ -116,19 +217,20 @@ export const bundle = (paladin) => {
   });
 
   const compilers = {
-    [mime.dom.svelte]: async (entry) => {
+    [mime.dom.svelte]: async (entry, resolving) => {
       const built = await compiler.svelte(entry, {
         prod: paladin.is.prod,
         imports: imports(),
         nodePaths: [paladin.scope.repository.branch("node_modules").absolute],
-        plugins: [member],
+        plugins: [member, resolving],
       });
       return {
         text: built.outputFiles.find((output) => output.path === entry).text,
         read: Object.keys(built.metafile.inputs),
+        imported: imported(built),
       };
     },
-    [mime.tty.solid]: async (entry) =>
+    [mime.tty.solid]: async (entry, resolving) =>
       read(await esbuild.build({
         entryPoints: [entry],
         bundle: true,
@@ -137,10 +239,10 @@ export const bundle = (paladin) => {
         packages: "external",
         write: false,
         metafile: true,
-        plugins: [universal],
+        plugins: [universal, resolving],
         logLevel: "silent",
       })),
-    [mime.dom.solid]: async (entry) =>
+    [mime.dom.solid]: async (entry, resolving) =>
       read(await esbuild.build({
         entryPoints: [entry],
         bundle: true,
@@ -155,18 +257,24 @@ export const bundle = (paladin) => {
         loader: { ".css": "text" },
         write: false,
         metafile: true,
-        plugins: [member, dom],
+        plugins: [member, dom, resolving],
         logLevel: "silent",
       })),
-    [mime.dom.html]: async (entry) => {
-      const html = await paladin.read.text(entry);
-      return {
-        text: [
-          `const html = ${JSON.stringify(html)};`,
-          `export default (target) => { target.innerHTML = html; ${UNMOUNT} };`,
-        ].join("\n"),
-        read: [entry],
-      };
+    [mime.dom.html]: async (entry, resolving) => {
+      const held = page(await paladin.read.text(entry));
+      const built = read(await esbuild.build({
+        stdin: { contents: held.text, resolveDir: dirname(entry), loader: "js" },
+        bundle: true,
+        format: "esm",
+        platform: "browser",
+        nodePaths: [paladin.scope.repository.branch("node_modules").absolute],
+        loader: { ".css": "text" },
+        write: false,
+        metafile: true,
+        plugins: [member, inline(dirname(entry), held.scripts), resolving],
+        logLevel: "silent",
+      }));
+      return { ...built, read: [entry, ...built.read] };
     },
   };
   const stems = Object.keys(compilers).map(stem);
@@ -179,7 +287,7 @@ export const bundle = (paladin) => {
       const at = (name) => `${directory}/bundle/${name}`;
 
       const named = async (type, entry, name) => {
-        const built = await compilers[type](entry);
+        const built = await compilers[type](entry, resolver());
         const artifact = `${directory}/${name}`;
         await paladin.write.text(artifact, built.text);
         const integrity = await crypto.digest(built.text);
@@ -229,7 +337,7 @@ export const bundle = (paladin) => {
           }
         }
         if (text === null) {
-          text = (await compilers[type](entry)).text;
+          text = (await compilers[type](entry, resolver())).text;
           hash ??= await crypto.digest(text);
           await paladin.write.text(at(`${hash.slice(0, 16)}.${stemmed}.mjs`), text);
         }
@@ -290,6 +398,8 @@ export const bundle = (paladin) => {
 
       return { directory, bundle, fresh, serve, inspect, prune };
     },
+
+    imported: async (type, entry) => (await compilers[type](entry, external)).imported,
 
     members: async () => {
       const built = await compiler.members(

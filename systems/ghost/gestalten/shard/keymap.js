@@ -1,6 +1,6 @@
 import { Vector, is, steer } from "@vivalence/typology";
 
-const line = (steps) => "/" + steps.map((step) => step.nature).join("/");
+const line = (steps, sigil = "/") => sigil + steps.map((step) => step.nature).join("/");
 
 const chord = (steps) => (is.string(steps.at(-1).chord) ? steps.at(-1).chord : null);
 
@@ -26,7 +26,7 @@ const ARGS = [
 
 const args = (input) => ARGS.find(([test]) => test(input))[1](input);
 
-const row = (steps) => ({ nature: line(steps), valence: steps.at(-1).valence, chord: chord(steps) === null ? "" : chord(steps), options: options(steps.at(-1).input), args: args(steps.at(-1).input), input: steps.at(-1).input });
+const row = (steps, sigil) => ({ nature: line(steps, sigil), valence: steps.at(-1).valence, chord: chord(steps) === null ? "" : chord(steps), options: options(steps.at(-1).input), args: args(steps.at(-1).input), input: steps.at(-1).input, candidates: steps.at(-1).candidates });
 
 export const catalog = (repl) =>
   steer.trie.fold(repl, {
@@ -37,3 +37,9 @@ export const catalog = (repl) =>
       ...f.trajectories.flat(),
     ],
   });
+
+export const stickers = (strip, steps = []) =>
+  Object.entries(strip.branches).flatMap(([nature, node]) => [
+    ...(node.effect === undefined ? [] : [row([...steps, { nature, ...node.effect }], "@")]),
+    ...stickers(node, [...steps, { nature }]),
+  ]);

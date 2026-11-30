@@ -1,0 +1,80 @@
+{
+  "manifest": { "type": "instance", "slug": "vega", "version": "0.0.1" },
+  "clients": [
+    {
+      "manifest": { "type": "client", "slug": "anima", "traits": ["HOME"] },
+      "statics": { "serve": "${VIVA_CLIENT_ANIMA_SERVE}" },
+      "trait": { "HOME": { "reference": "/daemon/vega/mode/asset/editor" } }
+    },
+    { "manifest": { "type": "client", "slug": "ghost" }, "modes": ["@commons/home/console"] }
+  ],
+  "daemons": [
+    {
+      "manifest": {
+        "type": "daemon",
+        "slug": "vega",
+        "version": "0.0.1",
+        "name": "Vega",
+        "description": "The video desk: the vega domain, its five topologies, the composition and decision editors, the player, the importer and the render worker over ffmpeg."
+      },
+      "modes": [
+        "@vega/domain/vega",
+        "@vega/topology/asset",
+        "@vega/topology/use",
+        "@vega/topology/decision",
+        "@vega/topology/cut",
+        "@vega/topology/node",
+        "@vega/asset/editor",
+        "@vega/asset/import",
+        "@vega/asset/render",
+        "@vega/cut/editor",
+        "@vega/cut/player",
+        "@commons/dashboard/dataspace"
+      ],
+      "consume": {
+        "ffmpeg": {
+          "module": "@vega/service/ffmpeg",
+          "statics": {
+            "binary": "${VIVA_SERVICE_FFMPEG_BINARY}",
+            "probe": "${VIVA_SERVICE_FFMPEG_PROBE}",
+            "raster": "${VIVA_SERVICE_FFMPEG_RASTER}"
+          }
+        },
+        "comfyui": {
+          "module": "@vega/service/comfyui",
+          "statics": { "address": "${VIVA_SERVICE_COMFYUI_ADDRESS}" }
+        }
+      }
+    }
+  ],
+  "environment": {
+    "type": "object",
+    "required": ["VIVA_SERVICE_FFMPEG_BINARY", "VIVA_SERVICE_FFMPEG_PROBE", "VIVA_SERVICE_FFMPEG_RASTER", "VIVA_SERVICE_COMFYUI_ADDRESS"],
+    "properties": {
+      "VIVA_SERVICE_FFMPEG_BINARY": {
+        "type": "string",
+        "description": "The ffmpeg the daemon spawns to render, strip and draw peaks. brew install ffmpeg puts it on PATH. Example: ffmpeg",
+        "default": "ffmpeg",
+        "group": "ffmpeg"
+      },
+      "VIVA_SERVICE_FFMPEG_PROBE": {
+        "type": "string",
+        "description": "The ffprobe the daemon spawns to read a file's facts. Example: ffprobe",
+        "default": "ffprobe",
+        "group": "ffmpeg"
+      },
+      "VIVA_SERVICE_FFMPEG_RASTER": {
+        "type": "string",
+        "description": "The rsvg-convert the daemon spawns to draw a text's SVG. brew install librsvg puts it on PATH. Example: rsvg-convert",
+        "default": "rsvg-convert",
+        "group": "ffmpeg"
+      },
+      "VIVA_SERVICE_COMFYUI_ADDRESS": {
+        "type": "string",
+        "description": "Where a ComfyUI answers, for the node.comfy.* nodes of a graph; with none there, such a node says so and every other node still runs. Example: http://127.0.0.1:8188",
+        "default": "http://127.0.0.1:8188",
+        "group": "comfyui"
+      }
+    }
+  }
+}

@@ -6,8 +6,8 @@
     python3 .ikiro/methods/cap.py --guard    # PreToolUse[Write|Edit] body: reads the hook JSON on stdin,
                                              # warns on a write whose RESULT would exceed the file's limit
 
-Capped: codestyle.md · README.md · known-issues.org ·
-world/codemap/*.md (the dir TOTALS <= 17000) · skills/*/SKILL.md (each its own). Quests and reference/ are content, never capped.
+Capped: codestyle.md · ikiro.md · README.md · known-issues.org ·
+codemap/*.md (the dir TOTALS <= 17000) · skills/*/SKILL.md (each its own). Quests and reference/ are content, never capped.
 Over cap the write warns and lands (beef: warn, no interrupt); the file is consolidated in the same turn. Nothing is evicted elsewhere.
 """
 import glob, json, os, re, sys
@@ -21,7 +21,7 @@ def capped():
               if LIMIT.search(open(f, encoding="utf-8").read())]
     files = (glob.glob(f"{ROOT}/*.md") + glob.glob(f"{ROOT}/*.org")
              + glob.glob(f"{ROOT}/quests/*.org") + headed
-             + glob.glob(f"{ROOT}/world/codemap/*.md") + glob.glob(f"{ROOT}/skills/*/SKILL.md"))
+             + glob.glob(f"{ROOT}/codemap/*.md") + glob.glob(f"{ROOT}/skills/*/SKILL.md"))
     return sorted(f for f in set(files) if not os.path.islink(f))
 
 
@@ -38,7 +38,7 @@ CODEMAP_TOTAL = 17000
 
 def codemap_total():
     return sum(len(open(f, encoding="utf-8").read())
-               for f in glob.glob(f"{ROOT}/world/codemap/*.md") if not os.path.islink(f))
+               for f in glob.glob(f"{ROOT}/codemap/*.md") if not os.path.islink(f))
 
 
 def limit_of(text):
@@ -60,9 +60,9 @@ def measure(show_all):
             print(f"ok {rel} {n}/{lim}")
     total = codemap_total()
     if total > CODEMAP_TOTAL:
-        print(f"OVER world/codemap (total) {total}/{CODEMAP_TOTAL}"); bad = 1
+        print(f"OVER codemap (total) {total}/{CODEMAP_TOTAL}"); bad = 1
     elif show_all:
-        print(f"ok world/codemap (total) {total}/{CODEMAP_TOTAL}")
+        print(f"ok codemap (total) {total}/{CODEMAP_TOTAL}")
     return bad
 
 

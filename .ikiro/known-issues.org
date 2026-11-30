@@ -2,6 +2,17 @@
 #+STATUS: LIVE LEDGER
 # writer: agent · kind: ledger · limit: 236000 chars — OPEN entries only, a resolved entry is CUT (skill quest)
 
+* anima-face-blanks-on-a-second-mount — OPEN (found 12-04, the puzzles walk in an isolated anima)
+** Symptom
+The code face beside the dock went blank while the dock agent wrote files: the frame kept its header, its =.mount= held an empty shadow root. A reload brought it back.
+** Root cause
+Proven: the painter calls the face's =default(element, …)= again on the same =.mount= whenever its module resource re-resolves (=systems/anima/src/skins/chrome/widgets/buffer/painters.jsx:26-42=), and a second =attachShadow= on one host throws =NotSupportedError: … already hosts a shadow tree= (probed in Chrome), which every face does first (=Code.jsx:663= of the registry editor; the three puzzle faces alike). The first mount is destroyed by the effect's cleanup, the second never draws.
+Suspect: what re-resolves the resource mid-turn; its source reads every file record (=painters.jsx:22-23=) and the host status (=:13-17=).
+** Evidence
+12-04: =Uncaught (in promise)= from =Code_default= at the start of the agent's turn; =mount.shadowRoot.children.length= 0 after it; my own ⌘P pulls in another tab left that face standing.
+** Workaround
+Reload the page.
+
 * harness-snapshot-test-writes-on-every-run — OPEN (11-20)
 ** Symptom
 =subsystems/typology/tests/harness.snapshot.test.js= rewrites =harness-request= · =harness-signal= · =harness-call= =.snapshot.json= each run; on the live tree that is a save under =runtime/watch=.
@@ -34,7 +45,7 @@ The writer of the part states the true mime: the WhatsApp provider keeps Meta's 
 ** Symptom
 Three suites are red on the untouched tree, each run alone from the root with an empty =HOME=:
 - =commons/fixtures/testing/hal/stub/tests/=: =3 passed · 1 failed=, /"the dialogue faculty at its deepest tune"/ expects =usage: { input, output }=, gets the measure list.
-- =commons/editors/darkroom/tests/=: =0 passed · 1 failed (7 steps)=, =Cannot read properties of null (reading 'branch')= at =/mode/editor/darkroom/picture/hallucinate=.
+- =commons/editors/vivid/tests/=: =0 passed · 1 failed (7 steps)=, =Cannot read properties of null (reading 'branch')= at =/mode/editor/vivid/picture/hallucinate=.
 - =commons/instances/hello-world/tests/=: =17 passed · 2 failed (7 steps)=, =Cannot read properties of undefined (reading 'branch')=.
 ** Root cause
 Unread.
@@ -68,22 +79,6 @@ Unread; a string where the record's array of natures is expected.
 =subsystems/typology/prototypes/mode.js:10= mints the =Status=; a grep over =systems/runtime= · =commons= · =~/.viva/registry= finds no writer.
 ** Ruling
 None; =quests/done/instance-telemetry.org= Q3 gives the mode a controller, the field itself is typology's.
-
-* registry-views-throw-on-a-mode-less-file — LANDED 11-24 on his /"fix."/ (tree + =@education= · =@assembly=, unpushed; prod still throws until his push and a deploy) (found 11-20, landed latent 11-21, =done/file-drop.org= milestone 3)
-** Landed 11-24
-Q14 · Q17 as cast: =mode.$files= (=ghost/entities/mode/hydration.js=) · =daemon.$files= (=ghost/entities/daemon/hydration.js=, NOT the lifecycle the quest named: a console client's daemons never run it, =entities= null, measured) · =runtime.$files= (=ghost/subjects/client/factory.js=), a plain =files= getter each, client File =daemon=; the 11 rows read =buffer.mode.daemon.$files= (the store, a Svelte view stays live on it) · =dojo.jsx= =buffer.mode.daemon.files=. Met on prod and localhost 11-24: four dropped screenshots, mode-less, killed dojo. Checked: =ghost/tests/entities/file/file.test.js= step 2 · ghost suite equal by name (23 red before and after) · dojo · wakaru · model/editor · guide/editor walked on =:1794=, bundles rebuilt, zero =file.mode.daemon= left in the registry.
-** Symptom
-A view that lists files dies with =TypeError: Cannot read properties of null (reading 'daemon')= once ONE File with no mode is in the client's file store. Dormant on localhost 11-21: 331 Files, all with a mode. The first file dropped on the dock, or the first picture a model returns, is mode-less.
-** Root cause
-=File.mode= is nullable since file-drop milestone 2; 11 registry views filter the client's WHOLE file store by walking up: =file.mode.daemon === buffer.mode.daemon= (assembly ×4 · education ×7, e.g. =~/.viva/registry/assembly/modes/guide/editor/buffer/Guide.svelte:63= · =~/.viva/registry/education/modes/games/dojo/buffer/Dojo.svelte:19=). =/userspace/entities/file= is unscoped, so one mode-less File reaches every view.
-** Evidence
-=done/file-drop.org= =:115= (probe run on stand-ins with real =nanostores=, the throw) · =:177= (the 11 sites read).
-** Ruling
-His Q14 (=done/file-drop.org= rulings): owners list their files, a reader asks the owner, =buffer.mode.daemon.files=; an entity naming nobody is in nobody's list. Probed, UNCAST.
-** Why not fixed
-Milestone 3 was never cast; the quest went to =done/= on his word 11-21 with it open.
-** Workaround
-None once a mode-less File exists; until then nothing shows.
 
 * assembly-mode-suites-red-after-daemon-fix — OPEN (found 11-20, daemon cause fixed 11-26, registry =@assembly=)
 ** Symptom
@@ -1435,6 +1430,16 @@ A decoded prototype carrying its parent would need the codec to know the parent 
 ** Workaround
 Seat under the parent; compose at the reader; never hand a decoded seat to a =branch()= that expects a relative part.
 
+* assembly-joint-writes-names-not-paths — OPEN (read from code 12-08, not run, registry =@assembly=)
+** Symptom
+The model editor's joint mode saves a fastener's =JOINED.joins= as each picked placement's last path segment; =JOINED= and the fold read them as paths in the fold. A placement under a =parent= is joined by a name that names nothing.
+** Root cause
+=~/.viva/registry/assembly/modes/model/editor/buffer/Assembly.svelte:496= =joins: local.joins.map((one) => one.split("/").pop())=; =~/.viva/registry/assembly/domain/assembly/schematics.js:108= /"by their paths in the fold"/; =resolve.js:68= prefixes each join as a path.
+** Evidence
+droneaid writes no =parent= (0 of 139 placements), so every join there is a bare name and nothing shows. No test joins a parented placement; =modes/model/editor/tests/assembly.test.js= is the one that should go red.
+** Workaround
+Join placements at their layer's root.
+
 * assembly-fold-graft-precedence — OPEN (read from code at compact #200, not run)
 ** Symptom
 A root step's over at a path inside a grafted sub-part is lost; a part whose base layer is empty (its placements all in steps) is no interior.
@@ -2373,11 +2378,21 @@ chess =kit/open.js= ×5 · media =Media.svelte= · =upload.js= · vcompany =Cale
 ** Workaround
 none for chess · media · vcompany in anima.
 
+* editor-dom-suite-resolves-svelte-to-a-specifier — OPEN (found 12-03, editor-code milestone 2)
+** Symptom
+=~/.viva/registry/editor/tests/dom.test.js= fails before its first step: /"Invalid URL: '../../index-client.js' with base 'npm:svelte@5.57.3/internal/client'"/.
+** Root cause
+=dom.test.js:86= takes =import.meta.resolve("svelte/internal/client")= as a file URL; under deno 2.9.7 with =--config deno.jsonc= it answers the bare =npm:= specifier, and =new URL("../../index-client.js", client)= has no base to resolve against.
+** Evidence
+12-03: the untouched registry copy and a staged copy with =roots.js= moved up fail identically.
+** Workaround
+none run.
+
 * tty-chrome-opentui-node-ffi — OPEN (found 11-13, pty walk)
 ** Symptom
 =viva chrome= in a pty paints nothing and exits 0; =systems/ghost/tests/scenarios/chrome.js= answers =marks: []= · /"EOF before the island"/.
 ** Root cause
-=@opentui/core@0.5.17= =chunk-node-tfvyz31s.js:242= =requireModule("node:ffi")=; deno 2.9.7 has no =node:ffi= (also under =--unstable-ffi=). The fault lands on =ghost/app= in =ghost.spans.log= only: /"OpenTUI native FFI is not available for this runtime yet"/; the app's status reads =ABORTED=, the shell's =FAILED= check passes. 11-19: every tty suite is blind on it: =subsystems/sheets/tests= · =commons/fixtures/memo/tests/memo{,.snapshot}.test.js= · registry =tty.render.test.js= ×4.
+=@opentui/core@0.5.17= =chunk-node-tfvyz31s.js:242= =requireModule("node:ffi")=; deno 2.9.7 has no =node:ffi= (also under =--unstable-ffi=). The fault lands on =ghost/app= in =ghost.spans.log= only: /"OpenTUI native FFI is not available for this runtime yet"/; the app's status reads =ABORTED=, the shell's =FAILED= check passes. 11-19: every tty suite is blind on it: =subsystems/sheets/tests= · =commons/fixtures/memo/tests/memo{,.snapshot}.test.js= · registry =tty.render.test.js= ×4. 12-03: =~/.viva/registry/editor/tests/tty.test.js= ×4, the same fault.
 ** Ruling
 none. Unknown: the version pair that last painted. Deno 2.9.8 unprobed.
 
@@ -2578,7 +2593,7 @@ The map's first row prints =/runtime= without a slug when the harness runs on a 
 
 * runtime-own-mode-rows-carry-no-module-id — OPEN (11-09)
 ** Symptom
-A daemon's modes name their module in =Daemon.mask.modes= (=@chess/board/play=); the runtime's own Mode rows (=daemon = null=: =harness/runtime=, =editor/darkroom=) have no mask and no module column — the map's =module= cell is empty for them.
+A daemon's modes name their module in =Daemon.mask.modes= (=@chess/board/play=); the runtime's own Mode rows (=daemon = null=: =harness/runtime=, =editor/vivid=) have no mask and no module column — the map's =module= cell is empty for them.
 
 * m118-darkroom-tails — OPEN (11-09, m118 DONE)
 ** Symptom
@@ -3043,22 +3058,6 @@ none; typology core. Owed test: =call.conversation.test.js=, a mind that throws 
 * call-ear-dies-of-queue-overflow — OPEN (found 11-24, same call)
 =[elevenlabs] queue_overflow: Session terminated: audio data is being sent too frequently= at =commons/hallucinators/elevenlabs/provider/index.js:85=, 36.5 s into the call, 11.5 s after the reply sealed. Cause unread. It ends the call as FAILED.
 
-* a-scope-inherits-the-ambient-context — LANDED 11-24 on his /"run and test."/ (tree, undeployed)
-** Symptom
-Prod 11-24 after a deploy: =/attached/surface/<id>= 404 =SurfaceEntity not found= for every surface outside one daemon (13 of 18), until a restart.
-** Root cause
-=Datamap.shard.scope= = =RequestContext.create(orm.em, task)=; mikro's =fork()= starts from =this.getContext(false)= (=EntityManager.js:1887=) and copies its filter params (=:1910=): a scope opened while another is ambient inherits its =daemon= · =mode= · =user=. On a boot that reinstalls a dataset the install's scope (=mode/traits/dataset.js:60=) stayed ambient for later requests (the carrier is NOT pinned), and =Mode='s =daemon= filter rode the auto-joined ref into the =Surface= lookup.
-** Evidence
-A patched =EntityManager.js= mounted into a clone of prod: 40 =daemon= writes at boot, none on the root; the request's manager forked from the install's fork. Clone, first boot with 3 reinstalls: 5 of 18 surfaces before, 18 of 18 with the fix.
-** Fix
-=subsystems/typology/prototypes/datamap.js:16= passes ={ disableContextResolution: true }=: a scope forks the root. =systems/runtime/tests/datamap.scope.test.js= (red before, green after); census rig beside base: equal by name but that test.
-** Open
-Until deployed: restart the runtime once after any deploy that reinstalls a dataset.
-** Carrier — PINNED 11-25
-Deno 2.9.7: a dynamic =import()= of a module not yet loaded, awaited inside an =AsyncLocalStorage= scope, leaves that scope's context as what every later =Deno.serve= handler enters with, until the next such import (=.ikiro/reference/scope/import-leaks-context.probe.js=). Here: =paladin.read.data= (=read.js:39=) under =pull= (=mode/traits/dataset.js:51=). Moving =pull= before the install's scope leaks the outer traits scope instead: a mode boots under a scope.
-** Still reads the ambient context
-=shard/datamap.js:256= =forked= · =:251= =bind= · =prototypes/datamap.js:19= =carry= · =mode/traits/harness.js:286= · any =entities.<kind>= call outside a scope. Other reachable imports: =paladin/gestalten/belt/bundler.js:29= · =commons/services/ocr/provider/=. Upstream: not searched, not reported.
-
 * home-seats-a-thread-no-guide-open — OPEN (found 11-26, fresh ubuntu walk)
 ** Symptom
 Client =HOME= on =/daemon/droneaid/mode/guide/player=: a new visitor's terminal sits in the player with an empty stage; the mentor answers /"the builder has no guide open"/.
@@ -3216,3 +3215,140 @@ Not read. The package's working copy holds uncommitted edits to =topographies/mo
 =HOME=$(mktemp -d) deno test -A --no-check --config deno.jsonc ~/.viva/registry/droneaid/= → =AssertionError: Values are not strictly equal.= (=P-canonical=) and =AssertionError: interceptor.tail.0: Values are not equal.= (=P-placements=). The same two steps fail on a copy taken before the workshop home landed.
 ** Workaround
 none
+
+* mode-change-keeps-the-other-modes-buffer-seated — OPEN
+** Symptom
+In anima, a terminal whose thread a view moved onto another mode (=/mode <reference>=, then a buffer made on it) cannot return to the first mode's buffer: =/mode= back changes the modeline, the other mode's buffer stays seated, a reload keeps it, and the buffer chip lists the seated mode's buffers only. =/buffer/new= seats a fresh one.
+** Root cause
+Not read.
+** Evidence
+Chrome on =http://127.0.0.1:1794/=, instance =localhost=, terminal 15: =Guide= on the workshop home, then =/mode /daemon/droneaid/mode/home/workshop= → modeline =[workshop ‹home/workshop›]= over the =guide/player= buffer; the chip's options: =guide=.
+** Workaround
+=/buffer/new=
+
+* anima-harness-wire-stream-steps-red — OPEN (found 12-01, harness metadata pass)
+** Symptom
+=systems/anima/tests/harness-wire.test.js=: the two stream steps answer =500 — Cannot read properties of null (reading 'branch')=.
+** Root cause
+=systems/runtime/subjects/mode/traits/harness.js:41= reads =ctx.mode.stdout.branch("hallucination")=; the mode =mountMode= mounts has =stdout= null. Suspect only: not traced into the scenario.
+** Evidence
+Red on a scratch copy holding clusters 1 and 2, with and without the strip change, and red in the tree after the harness metadata landed. Not run on a tree before that landing.
+** Workaround
+None.
+* ghost-client-boots-order-red-in-the-whole-suite — OPEN (found 12-01)
+** Symptom
+=deno test -A --no-check systems/ghost/tests= fails =systems/ghost/tests/subjects/client/client.test.js:43= "boots: lighthouse · signed in · runtime, in order": the third record is =drop=, the test expects =runtime=.
+** Root cause
+Not read. A =drop= record reaches the client's stdout before =runtime= only when the file runs after the rest of the ghost suite.
+** Evidence
+The whole ghost suite in the tree: 40 passed, 10 failed, this one beside the nine known. The same file alone in the tree: 1 passed (5 steps), =boots= ok. A copy before cluster 2 did not show it in its whole run.
+** Workaround
+Run the file alone.
+
+* cortex-scenario-mode-reference-undefined — OPEN (found 12-02, the filing suite's thread · primer · tool step)
+** Symptom
+The scenario's =dewey.reference= reads =/mode/undefined/undefined=; every span it opens prints =[hal mode/undefined/undefined/hallucination]=.
+** Root cause
+=systems/runtime/tests/scenarios/cortex.js:25= builds the path from =dewey.type= and =dewey.slug=; the Mode holds them under =manifest=.
+** Evidence
+A reference built from =dewey.reference.absolute= found no tool: =[harness] no tool at /daemon/test-daemon/mode/undefined/undefined/drill=.
+** Workaround
+=systems/runtime/tests/harness.filing.test.js= builds the home from =dewey.manifest.type= and =.slug=.
+
+* candidate-select-number-as-text — OPEN (found 12-02, the thread sticker's suite step)
+** Symptom
+=@thread/1= added two threads; =@buffer/1= in a thread of ten buffers adds =1= and =10=.
+** Root cause
+=subsystems/typology/gestalten/belt/candidate.js:63= =TERMS=: a bare number is neither a range nor a negative position, so it falls to =matching=, which takes every slug it is a prefix, substring or subsequence of.
+** Evidence
+12-02, =systems/runtime/tests/harness.sticking.test.js=, the =@thread= step with =@thread/1=: three stored thread parts where two were typed. No test is red on it; the step now types a range.
+** Workaround
+A range is exact: =@buffer/1:2=.
+
+* sticker-pattern-ascii-only — OPEN (found 12-02, read, unrun)
+** Symptom
+=@file/words/sí.adverb.mp3= would end at =s=: a path with a letter outside =\w= is cut.
+** Root cause
+=subsystems/typology/gestalten/belt/sticker.js:1= =STICKER= spells its steps as =[\w.:,-]=, no =u= flag.
+** Evidence
+The pattern, and =words/sí.adverb.mp3= · =words/martes.noun.mp3= among the 367 files of the instance. Not run.
+** Workaround
+None.
+
+* ghost-mode-installed-under-an-open-client-stays-unwired — OPEN (found 12-08, the drills install)
+** Symptom
+A mode added to a running daemon opens in an anima already open with =fault open · … buffer.mode.call is null=. A reload wires it.
+** Root cause
+=systems/ghost/gestalten/shard/host.js:46= staggers mode traits once, over =die[type].modes= at the client's boot; a Mode entity that arrives later over the subscription never runs =EXPOSED= (=systems/ghost/entities/mode/traits/exposed.js:5=), so =call= keeps its =null= (=systems/ghost/entities/mode/prototype.js:19=).
+** Evidence
+12-08: =@chess/drill/notation= landed while his anima was open; the screenshot shows the fault line.
+** Workaround
+Reload anima after a mode lands.
+
+* drapes-parts-css-styles-bare-names-inside-surfaces — OPEN (found 12-08, the drills design)
+** Symptom
+A registry view whose class names drapes also uses takes drapes' rules: =.cover= is =position: fixed; inset: 0=, bare =button= is =text-align: left= with a radius.
+** Root cause
+=subsystems/drapes/parts.css:7= · =:38= · =:91= · =:116= · =:232= · =:340= style =button .tabs .board .dock .cover .dot= unscoped; anima mounts surfaces in its own DOM (=systems/anima/src/skins/chrome/mount.jsx:4=).
+** Evidence
+12-08: the chess kit's dock sheet floated centred over the board under 760 px. The kit renamed its seven names and resets =button= under =.chess=; =~/.viva/registry/chess/modes/library/games/buffer/Library.svelte:109= still carries =class="dot"=.
+** Workaround
+Grep a view's classes in =parts.css= first.
+
+* chess-suite-red-before-the-drills — OPEN (found 12-08)
+** Symptom
+=deno test --config deno.jsonc -A --no-check --no-lock ~/.viva/registry/chess/= — 36 steps red.
+** Root cause
+Read, unfixed: OpenTUI native FFI absent for this Deno (tty suites); =LiteralEntity.daemon= required where the domain rig creates rows without it; the boot recipe fails the instance schema (=additional properties=); kit a11y warning on =Board.svelte= and hex board themes in =Theme.svelte=. =tests/render.js= pinned svelte 5.39.6 against the repo's 5.57.3 — moved to 5.57.3 on 12-08.
+** Workaround
+Diff failures against a recorded baseline.
+
+* education-readme-describes-gone-entities — OPEN (read from code 12-09, not run, registry =@education=)
+** Symptom
+=~/.viva/registry/education/README.md:261= and =:438= show =RetentionEntity= and =TraceEntity= tables under =domain/entities/userspace/=; =:489= shows =literal.review(signal, ctx)=; =:1431= gives a game =APPLICATION=.
+** Root cause
+The code moved and the README stayed: retention and trace are =note= rows with =RETAINED= · =TRACED= (=domain/traits/note/retained.js=, =traced.js=); review is the repository's =review(row, signal)= (=domain/traits/literal/retained.js:102=); =dojo.viva.js:17= claims =SURFACED=. =domain/entities/= holds only =bak/= and =kernel/=.
+** Evidence
+=grep -rln RetentionEntity= over the package, =bak/= excluded: no file.
+** Workaround
+Read =domain/traits/= for the shapes, never the README's entity sections.
+
+* typology-sort-deep-drops-a-value-referenced-twice — OPEN (found 12-09, the vega sketch's stamp)
+** Symptom
+=hash.object({ a: shared, b: shared }) === hash.object({ a: shared })=: the second reference to one object hashes as absent.
+** Root cause
+=subsystems/typology/gestalten/belt/sort.js:1= keeps one =seen= set for the whole walk and never leaves a value: a cycle guard that also fires on a diamond.
+** Evidence
+12-09: =sort.deep({ a: shared, b: shared })= prints ={"a":{"text":"one"}}=. 11 lines outside tests read =sort.deep= · =hash.object= · =hash.array=.
+** Workaround
+Hash a value that names each object once.
+
+* education-recipes-carry-a-root-hallucinators-key — OPEN (found 12-09, the vega build; the schematic run, the mount read)
+** Symptom
+=InstanceRecipe.faults= answers =[{"at":"/","reason":"must not have additional properties"}]= for =~/.viva/registry/education/instances/brazilian/instance.viva.json=. The italian and spanish recipes carry the same root key.
+** Root cause
+The three shipped recipes declare =hallucinators= at their root; =InstanceRecipe= is closed (=subsystems/typology/schematics/primitives/instance.ts:326=) and names no such key. His live =localhost= recipe has none: its hallucinators come from the ledger.
+** Evidence
+12-09: =/usr/bin/grep -c '^  "hallucinators"'= answers 1 for each of the three files; the schematic's =faults= on the brazilian file, run in a temp =HOME=, prints the line above. The mount reads the same call and throws on any fault (=subsystems/paladin/instance/lifecycle/1-population.js:50-51=): read, not run on these recipes.
+** Workaround
+Drop the root key from a recipe before it is mounted, as the vega recipe did; the ledger carries the hallucinators.
+
+* darkroom-picture-lost-its-file-entity — OPEN (12-09)
+** Symptom
+The rename to =editor/vivid= pruned Mode =editor/darkroom= at the 21:15 boot; buffer =01a1c11e= (/darkroom #1/) has no mode, its picture =01a1c214= no File entity.
+** Root cause
+=systems/runtime/gestalten/belt/modes.js:38= prunes a Mode whose =type:slug= left the recipe; its Files cascade.
+** Evidence
+The PNG is still at =~/.viva/instances/localhost/mountpoint/mode_editor_darkroom/pictures/3f12646f…png= (2571625 bytes); =vivid-carry.probe.js= shows the loss and the carry.
+** Workaround
+None run. A File entity re-made for that path and linked to the buffer, on his =go=.
+
+* editor-code-tree-path-not-absolute — OPEN (12-09)
+** Symptom
+=/mode/editor/code/tree= faults =path "." is not absolute=, three times a minute while anima shows it.
+** Root cause
+Not read. =~/.viva/registry/editor/modes/editor/roots.js:76= is handed ="."=.
+** Evidence
+His runtime log 21:28:49 and 21:34:04.
+** Workaround
+None.

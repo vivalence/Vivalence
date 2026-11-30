@@ -1,6 +1,6 @@
 # Parts, transmutation, stickers: the design as of this session
 
-Nothing is in the tree. Three items wait for a `go`; the sticker and candidate design is shown and probed, not yet diffed.
+Superseded by the quest, which holds the state: `.ikiro/quests/parts-transmutation-stickers.org`. The part sets, the embedding, the `cached` measure and `query` in the strip are in the tree. What follows is the design as it was briefed.
 
 ## 1. The road
 

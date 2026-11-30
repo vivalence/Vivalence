@@ -1,0 +1,62 @@
+--- a/subsystems/paladin/gestalten/belt/bundle.js
++++ b/subsystems/paladin/gestalten/belt/bundle.js
+@@ -175,7 +175,7 @@
+         imported: imported(built),
+       };
+     },
+-    [mime.tty.solid]: async (entry) =>
++    [mime.tty.solid]: async (entry, resolving) =>
+       read(await esbuild.build({
+         entryPoints: [entry],
+         bundle: true,
+@@ -184,7 +184,7 @@
+         packages: "external",
+         write: false,
+         metafile: true,
+-        plugins: [universal],
++        plugins: [universal, resolving],
+         logLevel: "silent",
+       })),
+     [mime.dom.solid]: async (entry, resolving) =>
+--- a/subsystems/paladin/tests/bundler.test.js
++++ b/subsystems/paladin/tests/bundler.test.js
+@@ -1,5 +1,6 @@
+ import { describe, it, beforeAll, afterAll } from "@std/testing/bdd";
+ import { expect } from "@std/expect";
++import { join } from "@std/path";
+ import { v, crypto, mime } from "@vivalence/typology";
+ import esbuild from "esbuild";
+ import paladin from "../mod.js";
+@@ -78,6 +79,13 @@
+   '<p>{join(root, "bundle")}</p>',
+ ].join("\n");
+ 
++const FACE = [
++  `import { join } from "${IMPORTS["@std/path"]}";`,
++  'import { createSignal } from "solid-js";',
++  "",
++  'export default () => [typeof createSignal, join("tty", "face")];',
++].join("\n");
++
+ const named = (artifact) =>
+   [...new Set([...artifact.matchAll(/^import (?:.* from )?"((?!\.|\/)[^"]+)";$/gm)].map((match) => match[1]))].sort();
+ 
+@@ -223,6 +231,18 @@
+     expect(await paladin.bundle.imported(mime.dom.svelte, `${directory}/Named.svelte`)).toEqual([IMPORTS["@std/path"]]);
+   });
+ 
++  it("a tty entry carries what it imports by URL and leaves its packages bare", async () => {
++    const entry = `${directory}/Face.jsx`;
++    await Deno.writeTextFile(entry, FACE);
++    const bundle = await bundler.bundle({ mime: mime.tty.solid, entry });
++    const artifact = (await bundler.serve(bundle.entries[0].mount)).text;
++
++    expect(named(artifact)).toEqual(["solid-js"]);
++    const url = URL.createObjectURL(new Blob([artifact], { type: "text/javascript" }));
++    expect((await import(url)).default()).toEqual([typeof named, join("tty", "face")]);
++    URL.revokeObjectURL(url);
++  });
++
+   it("the members build once: every member a file, every chunk a member names a file", async () => {
+     const held = await paladin.bundle.members();
+ 

@@ -23,7 +23,7 @@ python3 .ikiro/methods/walk.py <id>.jsonl
 
 1. Find the rule that should have stopped it.
 2. It exists: rewrite that sentence. Never a second rule, never the case.
-3. None exists: write one, in the skill loaded when the act happens, else in codestyle.
+3. None exists: write one, in the skill loaded when the act happens, else in ikiro.
 4. A second time: propose a guard.
 5. Redo the failed act under the new sentence.
 

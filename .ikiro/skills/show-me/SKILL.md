@@ -10,8 +10,8 @@ when_to_use: >-
 
 ## prepare
 
-- Read the subject whole: the quest, `jj diff -r <change>`, or the drill's locks.
-- One concern per stop, 5 to 12 stops, in flow order: entity, contract, datamap, remote, UI.
+- Read the subject whole: the quest, `jj diff -r <change>`, or the drill's locks. My hunks pass connoisseur first.
+- One concern per stop, titled in his words as a thing to do, 5 to 12 stops, in flow order: entity, contract, datamap, remote, UI.
 - Mechanical hunks, tests and names he knows go into one closing table.
 - An open fork is asked before its stop.
 
@@ -27,7 +27,7 @@ One paragraph.
 -  clientDie.repl.graft(commands.help, commands.quit);
 ```
 
-the code after · the caller, whole · one real entity, whole
+the code after · the caller, whole · one real entity's `toPOJO()`, printed now
 
 S3/8: amen, or what changes?
 ````

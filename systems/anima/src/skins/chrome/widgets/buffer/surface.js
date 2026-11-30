@@ -2,7 +2,7 @@ import { mime } from "@vivalence/typology";
 import { computed } from "nanostores";
 import { belt } from "@vivalence/ghost";
 
-export const RUNS = [mime.dom.svelte, mime.dom.solid];
+export const RUNS = [mime.dom.svelte, mime.dom.solid, mime.dom.html];
 
 export const runs = (surface) => RUNS.includes(surface.mime);
 

@@ -4,12 +4,13 @@
 ikiro (生きろ, "live!") is the Claude Code agent that works on vivalence. Every session leaves it better than it found it.
 
 ```
-codestyle.md        how we work, his words, how I answer, how code looks. Every session.
-world/codemap/      map.md (every session), one shard per container, loaded by path.
+codestyle.md        how code looks. Every session.
+ikiro.md            how we work, his words, how I answer. Every session.
+codemap/      map.md (every session), one shard per container, loaded by path.
 skills/<name>/      bird · connoisseur · drill-me · show-me · quest · fold · molt.
 ```
 
-Wired through `.claude/rules → world/codemap` and `.claude/skills → skills`.
+Wired through `.claude/rules → codemap` and `.claude/skills → skills`.
 
 Everything else is data: `quests/` · `cut/` · `reference/` · `known-issues.org` · `hooks/` · `methods/`.
 

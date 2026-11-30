@@ -2473,7 +2473,7 @@ export const watch = (paladin) => {
 8 files edited, 0 rewritten whole, 0 new, 0 removed.
 
 #+begin_src diff
-// commons/editors/darkroom/aperture/index.js:16
+// commons/editors/vivid/aperture/index.js:16
  const filed = async (ctx, buffer, seat, type, bytes) => {
 -  const landed = await paladin.state.land(
 +  const landed = await paladin.write.stream(

@@ -219,7 +219,7 @@ const mapped = (id, thread, map, trait, kind, verb) => {
       .unique(under(entries, at).map((entry) => holder(entry.reference)))
       .map((mode) => {
         const natures = typology.reference.natures(mode);
-        const quiet = [mode === map.home ? "home" : "", tallied(under(entries, mode))]
+        const quiet = [mode === thread.mode.reference.absolute ? "home" : "", tallied(under(entries, mode))]
           .filter((word) => word !== "")
           .join(" · ");
         const kids = walked(id, held, steer.trie.at(grown, natures), mode);
@@ -230,11 +230,12 @@ const mapped = (id, thread, map, trait, kind, verb) => {
     .map((at) => forked(id, held, at, at, tallied(under(entries, at)), moding(at)));
 };
 
-export const served = (id, thread) => {
-  const map = belt.harness.served(thread);
-  return node(id, "map", "group", { quiet: `${map.TOOLED.length + map.PRIMED.length}`, title: `the thread's map · home ${map.home}` }, [
-    grouped(`${id}/tools`, "tools", map.home === null ? [] : mapped(`${id}/tools`, thread, map, "TOOLED", "tool", "tool")),
-    grouped(`${id}/primer`, "primer", map.home === null ? [] : mapped(`${id}/primer`, thread, map, "PRIMED", "primer", "primer")),
+export const served = (id, thread, modes) => {
+  const map = belt.harness.served(thread, modes);
+  const home = belt.harness.mounted(thread) ? thread.mode.reference.absolute : null;
+  return node(id, "map", "group", { quiet: `${map.TOOLED.length + map.PRIMED.length}`, title: `the thread's map · home ${home}` }, [
+    grouped(`${id}/tools`, "tools", home === null ? [] : mapped(`${id}/tools`, thread, map, "TOOLED", "tool", "tool")),
+    grouped(`${id}/primer`, "primer", home === null ? [] : mapped(`${id}/primer`, thread, map, "PRIMED", "primer", "primer")),
   ]);
 };
 
@@ -242,7 +243,7 @@ const harnessed = (id, mode, world) => {
   const ref = `${mode.reference.absolute}/metadata/harness`;
   const tools = stripped(`${id}/tools`, `${ref}/tools`, mode.metadata.harness.tools, "tool");
   const primers = stripped(`${id}/primer`, `${ref}/primer`, mode.metadata.harness.primer, "primer");
-  const references = stripped(`${id}/references`, `${ref}/references`, mode.metadata.harness.references, "reference");
+  const faculties = stripped(`${id}/faculties`, `${ref}/faculties`, mode.metadata.harness.faculties, "reference");
   return node(
     id,
     "harness",
@@ -251,13 +252,13 @@ const harnessed = (id, mode, world) => {
       title: `${mode.type}/${mode.slug}`,
       ref,
       quiet: `${count(tools)} tools`,
-      secs: [["own", [row("landed with", "HARNESS", { q: "metadata.harness" }), row("counts", { tools: count(tools), primer: count(primers), references: count(references) })]]],
+      secs: [["own", [row("landed with", "HARNESS", { q: "metadata.harness" }), row("counts", { tools: count(tools), primer: count(primers), faculties: count(faculties) })]]],
     },
     [
-      ...(world.thread !== null && world.thread.mode === mode ? [served(`${id}/map`, world.thread)] : []),
+      ...(world.thread !== null && world.thread.mode === mode ? [served(`${id}/map`, world.thread, world.modes)] : []),
       grouped(`${id}/tools`, "tools", tools),
       grouped(`${id}/primer`, "primer", primers),
-      grouped(`${id}/references`, "references", references),
+      grouped(`${id}/faculties`, "faculties", faculties),
     ],
   );
 };
@@ -509,7 +510,7 @@ const minding = (world) => {
       ["harnessed", harnessedTrait(world)],
       ["model", model === null ? [row("model", null, { q: "no cortex answers" })] : Object.entries(model).filter(([, value]) => scalar(value) || Array.isArray(value)).map(([key, value]) => row(key, value))],
       ["models", (held.models === undefined ? [] : held.models).map((each) => row(each.id, each.tier, { q: each.provider }))],
-      ...(id === null ? [] : [["mode harness", [link("tools", count(stripped("", "", mode.metadata.harness.tools, "tool")), `${id}/tools`), link("primer", count(stripped("", "", mode.metadata.harness.primer, "primer")), `${id}/primer`), link("references", count(stripped("", "", mode.metadata.harness.references, "reference")), `${id}/references`)]]]),
+      ...(id === null ? [] : [["mode harness", [link("tools", count(stripped("", "", mode.metadata.harness.tools, "tool")), `${id}/tools`), link("primer", count(stripped("", "", mode.metadata.harness.primer, "primer")), `${id}/primer`), link("faculties", count(stripped("", "", mode.metadata.harness.faculties, "reference")), `${id}/faculties`)]]]),
     ],
   });
 };

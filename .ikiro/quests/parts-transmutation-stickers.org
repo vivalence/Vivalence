@@ -1,5 +1,5 @@
 #+title: parts, transmutation and stickers — a turn is stored, a message is sent, one road between them
-#+status: the part sets and the embedding in the harness are designed and replayed on a copy of the tree; nothing is in the tree
+#+status: in the tree and live: the two part sets, the embedding in =filing=, the =cached= measure, =query= in the strip, the =Candidate= · =Query= · =Sticker= schematics, their tests. Cluster 1, stickers, amen'd whole by him, under =** to tangle= section 1, green on a copy, not in the tree: =Turn.literals= · =Turn.symbols=, the stickers =buffer= and =primer=, the middleware =sticking=, the roll-up per mode, the =stickers= key in =/metadata/harness=. Cluster 2, query and completion, starts once stickers have landed: sections 2 and 3 hold what is tangled of it, the rest is quest =repl-panel=. X1 trails: what each embedder reads as, the rest of the sticker set, the query syntax behind =@key/=. No code: the dock, the client's read of the stickers
 
 * as code
 
@@ -37,7 +37,7 @@ export const stickers = new Vector()
   );
 #+end_src
 
-The two part sets, replayed on a copy of the tree (=subsystems/typology/tests= and =commons/hallucinators=: 195 passed before and after):
+The two part sets, in the tree (=subsystems/typology/tests=: 183 passed, 844 steps, 0 failed). =subsystems/typology/tests/schematics/parts.test.js= holds one entry per part kind: what a turn holds, what a message takes:
 
 #+begin_src diff
 // subsystems/typology/schematics/primitives/hallucination.js:122
@@ -91,7 +91,7 @@ The two part sets, replayed on a copy of the tree (=subsystems/typology/tests= a
 +  parts: v.array(v.union([hallucination.Part.Message, hallucination.Part.File])).desc('The user turn\'s parts. Example: [{ "type": "text", "text": "ciao" }]'),
 #+end_src
 
-The embedding, in the harness. Replayed on a copy of the tree: =systems/runtime/tests/harness.filing.test.js= 4 steps green before, 5 after; the runtime tests naming harness or hallucination 37 passed and 1 failed before and after (the one red is =harness.metadata.snapshot.test.js=, red without the change).
+The embedding, in the harness, in the tree. =systems/runtime/tests/harness.filing.test.js=: 8 steps green. The runtime tests naming harness or hallucination: 7 passed, 1 failed; the red one is =harness.metadata.snapshot.test.js=, red before the landing, a stale snapshot of schematics.
 
 #+begin_src diff
 // systems/runtime/subjects/mode/traits/harness.js:4
@@ -170,54 +170,137 @@ The embedding, in the harness. Replayed on a copy of the tree: =systems/runtime/
  };
 #+end_src
 
-Its test, a fifth step in the standing suite:
+His placement above puts the vector and the parser inside =filing=. Whole, as it stands in the tree:
 
-#+begin_src diff
-// systems/runtime/tests/harness.filing.test.js:147
-+  specimen.it("/dialogue: a buffer of an earlier turn is embedded; the stored turn is not mutated", async () => {
-+    const thread = await scenario.createThread();
-+    const turn = await scenario.entities.turn.chain({
-+      role: "user",
-+      parts: [{ type: "text", text: "look at this" }],
-+      parent: null,
-+      thread: thread.id,
-+      mode: scenario.dewey.id,
-+    });
-+    const buffer = await scenario.entities.buffer.create({
-+      mode: scenario.dewey.id,
-+      mime: "text/javascript",
-+      data: { text: "const a = 1;" },
-+      thread: thread.id,
-+      turns: [turn.id],
-+    });
-+    await scenario.em.flush();
-+    scenario.em.clear();
-+    await scenario.dewey.harness.dialogue.render({
-+      thread: thread.id,
-+      id: "witness",
-+      parts: [{ type: "text", text: "why does it fail?" }],
-+    });
-+    specimen.expect(seen[0].turns[0].parts).toEqual([
-+      { type: "text", text: "look at this" },
-+      { type: "text", text: `[buffer ${buffer.id} · text/javascript]\n{"text":"const a = 1;"}` },
-+    ]);
-+    specimen.expect(seen[0].turns[1].parts).toEqual([{ type: "text", text: "why does it fail?" }]);
-+    scenario.em.clear();
-+    const stored = await scenario.entities.turn.history({ thread: thread.id });
-+    specimen.expect(stored[0].parts).toEqual([{ type: "text", text: "look at this" }]);
-+  });
-+
-   specimen.it("a file of another thread is not handed", async () => {
+#+begin_src js
+// systems/runtime/subjects/mode/traits/harness.js:269
+const filing = async (ctx, next) => {
+  const embedded = new Vector()
+    .open("file", async (ctx) => {
+      const file = await ctx.entities.file.findOneOrFail({
+        id: ctx.part.file,
+        threads: ctx.thread.id,
+      });
+      const found = HANDED.find(([carries]) => carries(file.mime));
+      if (!found) throw new Error(`[harness] no part carries '${file.mime}': ${file.path}`);
+      return found[1](file, await paladin.read.bytes(file.mount));
+    })
+    .open("buffer", (ctx) => ({
+      type: "text",
+      text:
+        `[buffer ${ctx.part.buffer.id} · ${ctx.part.buffer.mime}]\n` +
+        JSON.stringify(ctx.part.buffer.data),
+    }))
+    .open("*", (ctx) => ctx.part);
+
+  const parsed = (turn) => [
+    ...turn.parts.flatMap((part) =>
+      part.type === "tool_result" && "file" in part.product
+        ? [part, ...part.product.file.map((file) => ({ type: "file", file: file.id }))]
+        : [part],
+    ),
+    ...("buffers" in turn ? turn.buffers.map((buffer) => ({ type: "buffer", buffer })) : []),
+  ];
+
+  const transmute = (turn) =>
+    Promise.all(
+      parsed(turn).map((part) =>
+        steer.dispatch.execute(embedded, { ...ctx, part }, new Signal(part.type)),
+      ),
+    );
+  ctx.hallucination.turns = await Promise.all(
+    ctx.hallucination.turns.map(async (turn) => ({
+      role: turn.role,
+      parts: (await transmute(turn)).flat(),
+      meta: turn.meta,
+    })),
+  );
+  await next();
+  if (ctx.output[Symbol.asyncIterator]) ctx.output = landing(ctx, ctx.output);
+  else if (ctx.output.turns) ctx.output.turns = await swapped(ctx.output.turns, filed(ctx));
+};
 #+end_src
 
-The cache, measured. Not replayed:
+Open on the embedding:
+- The embedding has a reader and one writer: =subsystems/typology/entities/Turn.ts:121= =buffers= is written only by =systems/runtime/gestalten/tools/surfacing.js:119=. On his instance 2 turns hold a buffer, both assistant turns ending in =tool_use=; embedded, a text part follows the =tool_use=. No provider was called with that shape.
+- What a buffer reads as is a stand-in. "we need to settle this for the entire set of embedders. same workflow for stickers!" The set is below.
+- Notes: "not yet! also notes are another turn relation!" =subsystems/typology/entities/Turn.ts:59= holds =notes=; no case in =embedded=, no writer on this road.
+- A buffer of another mode on the same turn is unproven.
+
+The set, to be settled whole. One entry per member: what it reads, what a message gets. Embedders, the read side:
+
+#+begin_src
+signal        reads                                 a message gets                              state
+file          a File entity and its bytes           image · audio · video · document by mime,   stands (harness.js:207 HANDED)
+                                                    text for text/* and json
+tool_result   product.file                          the part, then one file per entry           stands (harness.js:288 parsed)
+buffer        turn.buffers (Turn.ts:57)             a stand-in: id, mime, JSON of its data      open: his to rule
+note          turn.notes (Turn.ts:59)               —                                           not yet
+ *            a part a message already takes        the part                                    stands
+#+end_src
+
+Stickers, the write side, the same workflow. The left column is =Sticker= (=subsystems/typology/schematics/primitives/signatures.js:30=); what each writes is his words where he said it:
+
+#+begin_src
+sticker            writes on the turn                                   read by             state
+buffer             turn.buffers.push(ctx.terminal.buffer)               embedder buffer     his vector; dispatched in a probe only
+buffer/:query      a buffer of this thread by index, last, range        embedder buffer     no code
+literal/:slug      open                                                 open                no code
+symbol/…           open                                                 open                no code
+mode               tools and primer into the thread's context map,      open                no code
+                   mode information (manifest, maybe more) into parts
+primer             an update to the context map                         no embedder         no code
+path/to/sticker    whatever its handler does                            open                no code
+#+end_src
+
+Open in the set: what =literal= and =symbol= write (a relation, as =buffers= is, or a part); what each of the open embedders reads as; whether a note sticker exists.
+
+Its tests, steps of the standing suite =systems/runtime/tests/harness.filing.test.js=. After every step each part the witness saw is checked against =Part.Message= (=:106=):
+
+#+begin_src
+:154  a buffer of an earlier turn is embedded; the stored turn is not mutated
+:190  a buffer edited between two requests is read fresh by the second
+:228  a buffer on an assistant turn that ends in tool_use rides after the tool_use
+:274  a file a tool result names is handed right after the result
+#+end_src
+
+Trimmed after the landing: the =tool_result= arm and the pass-through of =handed=, both dead once =parsed= took the expansion. =handed= stays for its one caller:
+
+#+begin_src diff
+// systems/runtime/subjects/mode/traits/harness.js:215
+ const handed = (ctx) => async (part) => {
+-  if (part.type === "tool_result" && "file" in part.product)
+-    return [
+-      part,
+-      ...(await Promise.all(
+-        part.product.file.map((file) => handed(ctx)({ type: "file", file: file.id })),
+-      )),
+-    ];
+-  if (part.type !== "file") return part;
+   const file = await ctx.entities.file.findOneOrFail({ id: part.file, threads: ctx.thread.id });
+#+end_src
+
+Closed: the =file= case of =embedded= calls =handed=, so a file is read by one piece of code and his placement stands:
+
+#+begin_src js
+// systems/runtime/subjects/mode/traits/harness.js:271
+    .open("file", (ctx) => handed(ctx)(ctx.part))
+#+end_src
+
+Measured: dispatching 196 parts of 98 turns through a vector built per request costs 0.2 to 0.3 ms a request, against 0.03 to 0.06 ms before. =populate: ["buffers"]= adds one select a request, not timed alone. On his instance two buffers ride, 465 and 1271 bytes of data, on every request of one thread.
+
+On his instance both buffer turns are =[thinking, tool_use]=, followed by a user turn whose =tool_result= product already holds =message= and =buffer=. Embedded, the assistant turn reads =[thinking, tool_use, text]=. For openrouter the order does not exist: text goes to =content=, calls to =tool_calls= (=commons/hallucinators/openrouter/provider/translate.js:43=). For anthropic the content keeps the order; its pages name no rule against it; no call was made.
+
+The cache, measured, in the tree (=commons/hallucinators=: 16 passed, 137 steps; the one failing module is =commons/hallucinators/bak/hal/tests/hallucinator.test.js=, which imports an =Agent= typology does not export). Built the way =cost= is, an entry only when the provider sent the number. All 91 stored provider usages on his instance carry it:
 
 #+begin_src diff
 // commons/hallucinators/anthropic/provider/translate.js:156
  const counted = (usage) => [
    { name: "input", unit: "tokens", amount: usage.input_tokens },
    { name: "output", unit: "tokens", amount: usage.output_tokens },
-+  { name: "cached", unit: "tokens", amount: usage.cache_read_input_tokens },
++  ...(usage.cache_read_input_tokens === undefined
++    ? []
++    : [{ name: "cached", unit: "tokens", amount: usage.cache_read_input_tokens }]),
  ];
 #+end_src
 
@@ -226,12 +309,16 @@ The cache, measured. Not replayed:
  const counted = (usage) => [
    { name: "input", unit: "tokens", amount: usage.prompt_tokens },
    { name: "output", unit: "tokens", amount: usage.completion_tokens },
-+  { name: "cached", unit: "tokens", amount: usage.prompt_tokens_details.cached_tokens },
++  ...(usage.prompt_tokens_details === undefined
++    ? []
++    : [{ name: "cached", unit: "tokens", amount: usage.prompt_tokens_details.cached_tokens }]),
    ...(usage.cost === undefined ? [] : [{ name: "cost", unit: "usd", amount: usage.cost }]),
  ];
 #+end_src
 
-Stickers run on the runtime, after =chaining=. What is typed and what it does, his examples:
+Nobody reads =cached= yet: =systems/anima/src/skins/chrome/panels/sidebar/sections.js:141= finds a measure by name and unit, and asks for none of this name.
+
+Stickers run on the runtime, after =chaining=: =ctx.terminal= is loaded in =claiming= (=systems/runtime/subjects/mode/traits/harness.js:28=) and =subsystems/typology/entities/Terminal.ts:22= holds =buffer=. What is typed and what it does, his examples:
 
 #+begin_src
 fix the loop              chat       a turn
@@ -249,6 +336,15 @@ fix the loop              chat       a turn
 @lesson/:slug             @sticker   a mode's own
 @daemon/reference/literal            a far daemon's literal
 #+end_src
+
+The stickers are cluster 1, under =** to tangle=, section 1: the code, the test and what each step saw.
+
+Open on the stickers, his:
+- =/call= and =/verbatim= do not pass =chaining=; no sticker runs there.
+- The hook's side (cut ruling 6). Read at =systems/ghost/gestalten/belt/harness.js:5=: every send carries =terminal=, and the runtime loads that terminal and its buffer.
+- The dock keys. Two readings: a key writes =@buffer= into the draft; or a key pins a sticker that rides every send. No code for either.
+- What =:query= means on the runtime: the runtime finds (label, index, =-1=, =a:b=, many buffers, the text stays as typed), or the pick is final (an id, one buffer). Both run in =fork.probe.js=. Scope of X1.
+- Whether a request on the runtime gets its own entity manager is unread. A sticker that throws after it wrote would leave its write for the flush in =sticking=.
 
 Candidates. A completer is an effect, asking for candidates is a signal. The signature key =query= maps a parameter, as typed, to its completer:
 
@@ -269,9 +365,59 @@ const candidates = new Vector()
 }
 #+end_src
 
+What a completer returns: =label= is shown, =value= is inserted; =complete: true= lets the panel filter locally with =systems/ghost/gestalten/belt/catalog.js:11=, =false= asks again as he types. A literal step (=/dock/= → =lens=) needs no completer, the tree answers. Unprobed: a mode's candidates vector stripped and wired on the client the way =mode.harness= is.
+
+The vector's home, the asking signal, the client's read, probed (=asked.probe.js=).
+
+Home: a completer lives where its set lives. The sets the client already holds in a store (modes, the thread's buffers, the harness index, the models) are completers on the client. A set only the runtime holds (literals, symbols) is a completer on the runtime, stripped and wired into the same client vector the way a far mode's repl is (=systems/ghost/entities/mode/traits/repling.js:6=). The panel asks one vector and does not know which side answers:
+
+#+begin_src js
+const candidates = new Vector().graft(local, wired);
+
+const wired = shape.repl.wire(wire, (path) => [
+  { nature: path.at(-1) },
+  (ctx) => send(path, ctx.typed),
+]);
+#+end_src
+
+Asking: the draft and the stripped signatures name a parameter and its set. One walk for a command and a sticker, over =query= first and an enum in =input= second. Its code is =asked=, under =** to tangle=, section 3.
+
+What it answered. The command and sticker cases are entries of =DRAFTS= in the test under =** to tangle=; the two =primer= answers come from the far side of the probe:
+
+#+begin_src
+draft                          parameter     filter           set      candidates
+/tier fa                       tier          fa               enum     frugal · fast
+/mode chess                    reference     chess            mode     …/teacher/chess
+/mode chess teacher            reference     chess teacher    mode     …/teacher/chess
+/mode chess --slug=dew         --slug        dew              mode     …/teacher/dewey
+/dock left                     view          (empty)          enum     full · docked · closed
+/dock left do                  view          do               enum     docked
+/primer/load dewey             references    dewey            primer   two, from the far side
+/primer/load /runtime/fs voi   references    voi              primer   one; /runtime/fs is ticked
+@buffer/oct                    :query        oct              buffer   b0 · b2
+@buffer/                       :query        (empty)          buffer   b0 · b1 · b2
+/tier · @buffer · /nothing x   none
+#+end_src
+
+The rules the walk holds:
+- A key spelled =--key= in =query= is a flag and takes no position. Its value is typed =--key=value=: =--slug dew= reads as a flag set true and a positional word (=subsystems/typology/prototypes/argv.js:33=).
+- The last positional key takes the rest of the line, so words narrow one set (=/mode chess teacher=).
+- An array key takes one word each; the earlier words are ticked (=/primer/load= today, =systems/ghost/gestalten/belt/catalog.js:93=).
+- An enum at any position completes. This closes the enum gap below.
+
+Open on candidates:
+- In his sketch the buffer completer reads =buffer.name=. The label of a buffer is =buffer.trait.LABELED.name= (=systems/ghost/gestalten/commands/content/buffer.js:6=).
+- =subsystems/typology/gestalten/shape/repl.js:15= rebuilds a far command's signature from five keys and =query= is not among them: a far mode's command loses its completers on the client. One key there, his to rule. =chord= is read there and never sent: =subsystems/typology/gestalten/shape/strip.js:4= does not pluck it.
+- The far side ran in one process, through the strip and JSON. No aperture, no socket.
+- What a far completer is handed besides the typed text (thread, terminal) and which aperture it sits on.
+
+Three candidate mechanisms on the client become completers: =systems/ghost/gestalten/shard/chooser.js:3= =narrowing(command, offered)= · the =references= and =models= functions (=systems/ghost/gestalten/commands/content/mode.js:17=, =harness.js:100=) · =systems/ghost/gestalten/belt/catalog.js:93= =pathing=, fed by =systems/anima/src/skins/chrome/panels/repl/repl.jsx:26=.
+
 A finite set needs no entry in =query=: an enum in =input= is its own complete set. Standing today, =/tier fa= narrows the nine tiers to =fast= (=systems/ghost/gestalten/shard/keymap.js:12=, =systems/ghost/gestalten/belt/catalog.js:62=).
 
-The schematics and the strip, replayed on a copy of the tree (=subsystems/typology/tests=: 179 passed, 814 steps, 0 failed):
+Gap, closed by the walk above in a probe, open in the tree: the enum path reads only the first input property (=systems/ghost/gestalten/shard/keymap.js:12=). A second enum parameter does not complete. Of 38 client commands with an input, 17 open with an enum and none holds an enum past the first (=enum-gap.probe.js=).
+
+The schematics and the strip, in the tree. Their tests: =subsystems/typology/tests/schematics/signatures.test.js= (the spellings of a =query= key, one entry each) and a fourth describe in =subsystems/typology/tests/gestalten/shape/strip.test.js= (=query= rides the effect and survives JSON):
 
 #+begin_src diff
 // subsystems/typology/schematics/primitives/signatures.js:6
@@ -323,25 +469,635 @@ Probes, each run with =deno run -A --no-check --no-lock --config deno.jsonc <fil
 .ikiro/reference/parts-transmutation-stickers/
   nest.probe.js         his sticker vector dispatched; a nested nature runs; an unknown one throws NotFound
   two-turns.probe.js    two stored turns of his instance, as entity and as message
-  two-unions.probe.js   a stored file turn is a valid turn and not a valid message
   part-sets.probe.js    all 276 stored parts fit Part.Turn; Part.Message refuses the 5 file parts
-  embed.probe.js        the parser, then one table of applies and apply
-  embed-vector.probe.js the same cases as a vector, =*= for a part a message already takes
-  candidates.probe.js   one candidates vector serves a sticker and a command through the strip
+  embed-vector.probe.js the parser and the cases as a vector, =*= for a part a message already takes
   candidates-path.probe.js  a path step =:query= completes; a picked value dispatches into the sticker
   pattern-query.probe.js    =query= on the signature survives the pattern and a plucked strip, bare natures
   query-schema.probe.js     the three key spellings pass; a bad key and a bad value fault
   tier.probe.js         =/tier fa= narrows to =fast= today, from the enum in its input
+  enum-gap.probe.js     38 client commands with an input, 17 open with an enum, none holds an enum past the first
+  asked.probe.js        a draft names its parameter and its set; near and far completers answer as one vector
+  fork.probe.js         =buffer/:query= two ways: the runtime finds, the pick is final; two token classes on one sentence
 #+end_src
 
 What stands today:
-- =systems/runtime/subjects/mode/traits/harness.js:271= =filing=: in, =handed= swaps a file part for bytes; out, =filed= writes bytes to disk and leaves a file part.
-- =subsystems/typology/gestalten/belt/soma.js:45= =files(parts)=, written into the relation at =harness.js:160= · =:323= · =:340= · =:382=.
-- Nine mode harness files fetch their own buffer inside a primer section: assembly guide editor · guide player · model editor, education comando · cocina · dojo · wakaru, vcompany calendar · email.
-- =subsystems/typology/entities/Turn.ts:121= =buffers=, written only by =systems/runtime/gestalten/tools/surfacing.js:119=, read by nobody on the request path.
+- =systems/runtime/subjects/mode/traits/harness.js:269= =filing=: in, a turn is parsed and embedded into message parts; out, =filed= writes bytes to disk and leaves a file part.
+- =subsystems/typology/gestalten/belt/soma.js:45= =files(parts)=, written into the relation at =harness.js:163= · =:360= · =:377= · =:419=.
+- Ten mode harness files in =~/.viva/registry= fetch their own buffer: assembly guide editor · guide player · model editor, education comando · cocina · dojo · wakaru, vcompany calendar · email · vdex.
+- =systems/runtime/subjects/mode/traits/harness.js:109= calls =handed= on a tool's live output.
+- =subsystems/typology/entities/Turn.ts:121= =buffers=, written only by =systems/runtime/gestalten/tools/surfacing.js:119=, read by =filing=.
 - A cache mark sits on primer sections and on tools (=commons/hallucinators/anthropic/provider/translate.js:99=), never on a message.
 - On his instance 3 of 5 turns holding a file part have no =turn_files= entry.
 
+
+** to tangle
+
+Not in the tree. Every diff below lands on a copy with:
+
+#+begin_src sh
+python3 .ikiro/methods/apply-diffs.py .ikiro/quests/parts-transmutation-stickers.org "** to tangle" --root <copy> --write
+#+end_src
+
+The two new files are shown whole and are written by hand; the script lands diffs only. Section 1 on a copy: =harness.sticking.test.js= with the five other green =harness.*= suites, 6 passed, 44 steps, 0 failed. =subsystems/typology/tests=: 183 passed, 844 steps, 0 failed. =systems/runtime/tests= whole: 114 passed, 739 steps, 1 failed, against 113 and 729 in the tree with the same one failing, =harness.metadata.snapshot.test.js=; its snapshot is stale in the tree and gains the =stickers= key with this landing. Sections 2 and 3 on an earlier copy: =subsystems/typology/tests= 183 passed, 845 steps. =systems/ghost/tests=: 41 passed, 168 steps, against 39 and 147 in the tree; the same 9 fail in both (voice, dictation, the call line). =systems/anima/tests= aborts in both on =Unknown export './font.css' for '@vivalence/dapper'=.
+
+*** 1 · stickers: buffer and primer, typed in a turn, on the runtime
+
+LANDED on his "land cluster 1 and patch". The diffs of this section are in the tree; the tangle script lands sections 2 and 3 only, and those are superseded by =.ikiro/reference/parts-transmutation-stickers/cluster-2.patch=.
+
+The outcome, his: "buffer and primer can be added as stickers in the dock, and they have their respective effect of update of the thread trait PRIMED or buffer relation on turn is added and buffer ends up embedded in the message parts."
+
+=sticking= runs once, on the turn =chaining= just stored. The typed text stays as typed. A fault of a sticker is logged on the controller's stdout and the request goes on: "we want that information but it should disrupt execution. controller stdout." A word after =@= that names no sticker is logged =Not found=. The vector is rolled up per mode, the standard set then =mode.module.stickers=, and stripped into =/metadata/harness= beside =primer= and =tools=.
+
+The relations for the stickers that come later, his "add the relations now": His: "s1 amen".
+
+#+begin_src diff
+// subsystems/typology/entities/Turn.ts:7
+-import { BufferEntity, FileEntity, NoteEntity } from "./index.ts";
++import { BufferEntity, FileEntity, LiteralEntity, NoteEntity, SymbolEntity } from "./index.ts";
+…
+// subsystems/typology/entities/Turn.ts:58
+   files = new Collection<FileEntity>(this);
++  literals = new Collection<LiteralEntity>(this);
++  symbols = new Collection<SymbolEntity>(this);
+   notes = new Collection<NoteEntity>(this);
+…
+// subsystems/typology/entities/Turn.ts:129
+       inverseJoinColumns: ["file_id"],
+     },
++    literals: {
++      kind: "m:n",
++      entity: () => LiteralEntity,
++      owner: true,
++      pivotTable: "turn_literals",
++      joinColumns: ["turn_id"],
++      inverseJoinColumns: ["literal_id"],
++    },
++    symbols: {
++      kind: "m:n",
++      entity: () => SymbolEntity,
++      owner: true,
++      pivotTable: "turn_symbols",
++      joinColumns: ["turn_id"],
++      inverseJoinColumns: ["symbol_id"],
++    },
+     notes: { kind: "1:m", entity: () => NoteEntity, mappedBy: (note) => note.turn },
+#+end_src
+
+Two pivot tables are a schema delta. Run on a fresh database in the suites only; not on his instance.
+
+#+begin_src js
+// systems/runtime/gestalten/stickers.js, new
+import { fromm, Signal, steer, Vector } from "@vivalence/typology";
+import { primer } from "./tools/primer.js";
+
+export const stickers = new Vector()
+  .open(
+    {
+      nature: "buffer",
+      valence: "current buffer",
+    },
+    (ctx) => {
+      if (!ctx.terminal.buffer) throw new Error("the terminal frames no buffer");
+      ctx.turn.buffers.add(ctx.terminal.buffer);
+    },
+  )
+  .open(
+    {
+      nature: "primer/(.*)",
+      valence: "a primer by its reference, loaded into this thread",
+    },
+    async (ctx) => {
+      const references = [fromm.params(ctx.params).path.absolute];
+      const loaded = await steer.dispatch.execute(primer, { ...ctx, input: { references } }, new Signal("/primer/load"));
+      if (loaded.output.missed.length > 0) throw new Error(`no primer at ${references}`);
+    },
+  );
+#+end_src
+
+The primer sticker runs the tool =primer_load= (=systems/runtime/gestalten/tools/primer.js:6=), the one writer of =PRIMED= for a load. His: "@primer as sticker set primer. @primer/somereference where some/re/ferenc/e is the input into the completion/candidates." The set, his: "@buffer @note @primer @tool @xxx." Open: =Query= (=subsystems/typology/schematics/primitives/signatures.js=) spells =:param=, a key and =--flag=; the rest of a path, =(.*)=, has no spelling, so this sticker carries no =query= yet.
+
+Beside his vector: =push= is no method of a mikro collection, =add= is. A terminal framing nothing is refused before the write: =add(null)= stays in the entity manager and the next flush throws =Cannot read properties of null (reading '__gettersDefined')=.
+
+#+begin_src diff
+// systems/runtime/gestalten/index.js:5
+ export * as reference from "./reference/index.js";
++export { stickers } from "./stickers.js";
+#+end_src
+
+#+begin_src diff
+// systems/runtime/subjects/mode/traits/harness.js:173
++const STICKER = /(?<=^|\s)@([\w.-]+(?:\/[\w.:-]+)*)/g;
++
++const sticking = async (ctx, next) => {
++  const typed = ctx.turn.parts
++    .filter((part) => part.type === "text")
++    .flatMap((part) => [...part.text.matchAll(STICKER)])
++    .map(([, nature]) => nature.replace(/[.:-]+$/, ""));
++  for (const nature of typed)
++    try {
++      await steer.dispatch.invoke(ctx.mode.stickers, new Signal(nature), (carry, effect, steps) =>
++        carry({ ...ctx, params: fromm.match(steps).parameters }, steer.strategy.resolve(effect)),
++      );
++    } catch (fault) {
++      ctx.controller.stdout.log({ sticker: { nature, turn: ctx.turn.id, fault: fault.message } });
++    }
++  await ctx.entities.em.flush();
++  await next();
++};
++
+ const attending = async (ctx, next) => {
+…
+// systems/runtime/subjects/mode/traits/harness.js:513
+-  harness.branch("/dialogue").use(arriving).use(chaining).use(persisting).use(filing);
++  harness.branch("/dialogue").use(arriving).use(chaining).use(sticking).use(persisting).use(filing);
+…
+// systems/runtime/subjects/mode/traits/harness.js:521
+   if (mode.module.harness) harness.graft(mode.module.harness);
++
++  mode.stickers = new Vector().graft(gestalten.stickers);
++  if (mode.module.stickers) mode.stickers.graft(mode.module.stickers);
+…
+// systems/runtime/subjects/mode/traits/harness.js:562
+         tools: shape.strip(armory(ctx, gestalten.reference.home(ctx))),
++        stickers: shape.strip(mode.stickers),
+#+end_src
+
+Its test. A new case is one entry of =STUCK=:
+
+#+begin_src js
+// systems/runtime/tests/harness.sticking.test.js, new
+import { Mode, Path, shape, shard, specimen, v, Vector } from "@vivalence/typology";
+import { Runtime, ThreadEntity, traits } from "@vivalence/runtime";
+import { create } from "./scenarios/cortex.js";
+import { textTurn } from "./scenarios/fixtures.js";
+const { PRIMER } = traits.mode;
+
+const seen = [];
+const logged = [];
+const tapped = new Set();
+
+const witness = {
+  type: "dialogue",
+  id: "witness",
+  tune: [0.5, 0.5, 0.5],
+  context: 1000,
+  channels: {
+    render: {
+      in: [{ type: "text" }],
+      out: [{ type: "text" }],
+      via: async (request) => {
+        seen.push(request);
+        return textTurn("heard");
+      },
+    },
+  },
+};
+
+const HARVEST = "/daemon/test-daemon/mode/tactics/harvest";
+
+const STUCK = [
+  { text: "look at @buffer please", seat: "framed", buffers: 1, primed: {}, faults: 0 },
+  { text: "@buffer, and again @buffer.", seat: "framed", buffers: 1, primed: {}, faults: 0 },
+  { text: "mail me at finn@buffer", seat: "framed", buffers: 0, primed: {}, faults: 0 },
+  { text: "read @primer/tactics/harvest/archivist first", seat: "framed", buffers: 0, primed: { [`${HARVEST}/archivist`]: "eager" }, faults: 0 },
+  { text: "@buffer with @primer/tactics/harvest/archivist.", seat: "framed", buffers: 1, primed: { [`${HARVEST}/archivist`]: "eager" }, faults: 0 },
+  { text: "ask @finn about it", seat: "framed", buffers: 0, primed: {}, faults: 1 },
+  { text: "@finn then @buffer", seat: "framed", buffers: 1, primed: {}, faults: 1 },
+  { text: "@buffer", seat: "unframed", buffers: 0, primed: {}, faults: 1 },
+  { text: "@buffer", seat: "absent", buffers: 0, primed: {}, faults: 1 },
+];
+
+let scenario;
+
+const SEATED = {
+  framed: (thread, buffer) => ({ user: scenario.fixtures.user.id, thread: thread.id, buffer: buffer.id }),
+  unframed: (thread) => ({ user: scenario.fixtures.user.id, thread: thread.id }),
+};
+
+const seated = async (seat) => {
+  const thread = await scenario.createThread();
+  thread.trait.PRIMED = {};
+  const buffer = await scenario.entities.buffer.create({
+    mode: scenario.dewey.id,
+    mime: "text/javascript",
+    data: { text: "const a = 1;" },
+    thread: thread.id,
+  });
+  await scenario.em.flush();
+  const terminal =
+    seat === "absent" ? null : await scenario.entities.terminal.create(SEATED[seat](thread, buffer));
+  await scenario.em.flush();
+  scenario.em.clear();
+  return { thread, buffer, terminal };
+};
+
+const said = (thread, terminal, text) =>
+  scenario.dewey.harness.dialogue.render({
+    thread: thread.id,
+    ...(terminal !== null && { terminal: terminal.id }),
+    id: "witness",
+    parts: [{ type: "text", text }],
+  });
+
+specimen.describe("harness sticking — a typed @sticker writes on the turn or the thread it was typed into", () => {
+  specimen.beforeAll(async () => {
+    const harness = new Vector().use(async (ctx, next) => {
+      if (!tapped.has(ctx.controller.stdout.pipe)) ctx.controller.stdout.pipe.tap((record) => logged.push(record));
+      tapped.add(ctx.controller.stdout.pipe);
+      await next();
+    });
+    scenario = await create({ faculties: [witness], harness });
+    const { daemon, dewey } = scenario;
+    dewey.module.primer = new Vector().open("dewey", "You are Dewey.");
+    PRIMER(dewey);
+    const harvest = new Mode({ module: { manifest: { type: "tactics", slug: "harvest", traits: ["PRIMER"] } } });
+    harvest.module.primer = new Vector().open({ nature: "archivist", valence: "the harvest persona" }, "ARCHIVIST");
+    PRIMER(harvest);
+    daemon.modes.tactics = { harvest };
+    const runtime = new Runtime({ mask: { manifest: { slug: "runtime" }, reference: new Path("/runtime/runtime") }, daemons: { [daemon.slug]: daemon } });
+    dewey.aperture.branch("/harness").use(shard.context.bind("runtime", runtime));
+  });
+
+  specimen.afterAll(async () => {
+    await scenario.orm.close();
+  });
+
+  specimen.beforeEach(() => {
+    seen.length = 0;
+    logged.length = 0;
+    scenario.em.clear();
+  });
+
+  specimen.afterEach(() => {
+    for (const part of seen.flatMap((request) => request.turns).flatMap((turn) => turn.parts))
+      specimen.expect([...v.faults(v.primitives.hallucination.Part.Message, part)]).toEqual([]);
+  });
+
+  for (const { text, seat, buffers, primed, faults } of STUCK)
+    specimen.it(`"${text}", ${seat}: ${buffers} buffer, ${Object.keys(primed).length} primer, ${faults} logged; the request leaves`, async () => {
+      const { thread, buffer, terminal } = await seated(seat);
+      await said(thread, terminal, text);
+      specimen.expect(seen).toHaveLength(1);
+      const [typed, ...embedded] = seen[0].turns.at(-1).parts;
+      specimen.expect(typed).toEqual({ type: "text", text });
+      specimen.expect(embedded).toHaveLength(buffers);
+      for (const part of embedded) specimen.expect(part.text).toContain(buffer.id);
+      specimen.expect("tactics/harvest/archivist" in seen[0].system).toBe(Object.keys(primed).length === 1);
+      specimen.expect(logged.filter((record) => record.track === "log" && "sticker" in record.data)).toHaveLength(faults);
+      scenario.em.clear();
+      const [stored] = await scenario.entities.turn.history({ thread: thread.id }, { populate: ["buffers"] });
+      specimen.expect(stored.parts).toEqual([{ type: "text", text }]);
+      specimen.expect(stored.buffers.map((held) => held.id)).toEqual(Array.from({ length: buffers }, () => buffer.id));
+      const kept = await scenario.em.fork().findOneOrFail(ThreadEntity, { id: thread.id }, { filters: false });
+      specimen.expect(kept.trait.PRIMED).toEqual(primed);
+    });
+
+  specimen.it("a mode's own stickers roll up over the standard set and strip into the metadata", async () => {
+    const { dewey } = scenario;
+    const stripped = JSON.parse(JSON.stringify(shape.strip(dewey.stickers)));
+    specimen.expect(Object.keys(stripped.branches).sort()).toEqual(["buffer", "primer"]);
+    specimen.expect(stripped.branches.buffer.effect.valence).toBe("current buffer");
+  });
+});
+#+end_src
+
+Amen'd by him, every stop: the relations, the two stickers, the middleware, the roll-up and the metadata key, the embedding as it stands, the tests.
+
+Measured: the flush in =sticking= runs on every dialogue request. With nothing to write and 100 turns held it takes 1.4 ms.
+
+X1, a trailing cluster, his: "embedding, stickers - set completion." It holds:
+- what a buffer reads as in a message, and the embedders for literal, symbol, mode and primer;
+- the stickers =note= · =tool= · =literal= · =symbol= · =mode= · a mode's own. His set: "@buffer @note @primer @tool @xxx.";
+- the query syntax on the stickers. His: "use the query syntax for the stickers once thats resolved. this is scope for x1. generally ill want anything trailing a @key/_____ where _ is whatever our query syntax supports." Until then =primer/(.*)= carries no =query=.
+
+Unrun: a mode's own sticker winning over a standard one of the same nature; a domain's stickers; the client reading =mode.metadata.harness.stickers=; the dock; the two pivot tables on a database that already holds turns.
+
+X1, the envelope, in the tree. His: "a tag envelope everywhere, with JSON inside it only where the thing is data." =subsystems/typology/gestalten/belt/envelope.js:8= =enclosed(tag, identity, body)=; the cases =file= · =buffer= · =literal= · =symbol= · =note= · =mode= in =embedded= (=systems/runtime/subjects/mode/traits/harness.js:295=); =parsed= feeds =buffers= · =literals= · =symbols= · =notes=. Attributes are own scalars; bytes stay their own part.
+
+X1, the mode embedding, amen'd. The details are in the tree (=systems/runtime/gestalten/present.js=: =PRESENT= · =present(ctx, mode)=), every trait runs under =systems/runtime/tests/mode.present.snapshot.test.js= (5 steps) on a mode wearing all 18. The envelope carries =id · type · slug · name · version · description=; the body is JSON keyed by each trait the mode wears. His resolutions:
+
+#+begin_src
+trait          his word                                          states
+HARNESS        "harness can be low res"                          faculty names
+TOOLING        "tooling and primer needs more. path + valence"   every tool: path, valence
+PRIMER         the same                                          every section: path, valence
+REPLING        "repling same as tooling and primer"              every command: path, valence
+EXPOSED        "exposed can be slim too"                         top route names
+EMITTER        "emitter too. very slim"                          what it mints, by name
+FILESET        "how many files, where, and a counter per file type"   { directory, files, types }
+DATASET        "dataset same as fileset"                         { literals, symbols, ontologies }
+DATASINK       "datasink and filesink we do location"            { directory, types }
+FILESINK       the same                                          { directory }
+TWITCHY        "there is a twitch for xyz"                       route paths
+CONVERSATION   "conversation slim"                               true
+INTENTED       "intetnted slim aka just fact"                    true
+BOOTED · LOOPING · SURFACING   "fact"                            true
+SURFACED · ATTACHED            mine, amen'd as shown             surface slugs · true
+#+end_src
+
+Measured on two registry modes: the root harness reads 7391 chars (TOOLING 5105, PRIMER 2013), the oracle 563.
+
+Landed: the =mode= case of =embedded= (=harness.js:333=) finds the live mode through =gestalten.reference.modes(ctx)= and writes the envelope around =present=; a step of =harness.filing.test.js= dispatches a mode part through =/object=.
+
+Owed before a mode reaches a message:
+- the feeder: nothing dispatches =mode=, a turn holds no mode relation. His to rule;
+- DATASET loads every literal to count ontologies; a grouped count on the repository, unwritten, unmeasured;
+- EXPOSED shows =harness= · =metadata= · =emit= · =repl= · =files=, branches other traits added; TOOLING shows the five tools SURFACING grafts.
+
+X1, thread · primer · tool, amen'd and in the tree (=harness.js:352= · =:365= · =:380=). His: "its configuration", on whether a thread reads as its configuration or its conversation.
+
+X1, the sticker set, amen'd and in the tree (=systems/runtime/gestalten/stickers.js:58= to =:157=). =literal/:literal= · =symbol/:symbol= write the relation, as =buffer/:buffer= does. =tool/(.*)= runs =tool_load=. =mode= his: "@mode for both thread and buffer mode (if theyre different), @mode/thread for thread mode @mode/buffer for buffer mode, and @mode/:mode for candidate"; the candidate nature is =mode/(.*)=, a mode's slug being =type/slug=. Where it writes, his: "remove the modes turns relationshiip again. we do it via the parts." A stored =Part.Mode= ={ type: "mode", mode: <id> }= joins =Part.Turn= (=subsystems/typology/schematics/primitives/hallucination.js:86=); the embedder reads the id. The context map, his: "@mode absolutely loads the tools and primer. lazy - unless already set. so up to lazy.": =tool_preload= and =primer_preload=. Note, his: "ignore note for now." Green: =harness.sticking.test.js= 32 steps, =harness.filing.test.js= 12, =parts.test.js= 14. Unrun: the client drawing a turn that holds a =mode= part; the probes are =sticker-set.probe.js= · =sticker-mode.probe.js=.
+
+X1, file and thread, in the tree on his "go land". His: "want stickers for file and thread. means that file and thread need candidates." Candidates =file= (by path, =$like=, the limit) and =thread= (this user's, the latest first, slug its position, name when =LABELED= holds one) in =subsystems/typology/gestalten/shard/candidates.js:138= · =:165=. Stickers =thread= (this thread) · =thread/:thread= · =file/(.*)= in =systems/runtime/gestalten/stickers.js:175= · =:184= · =:201=. =Part.Thread= ={ type: "thread", thread: <id> }= joins =Part.Turn=; the thread embedder loads by id. =@file= adds the file to =thread.files= and =turn.files= and stores a =file= part; =handed= reads only a file of the thread. Not his words, mine: bare =@thread= as this thread; the file set as every file the request can read, not only the thread's. The rig: =scenarios/cortex.js= creates a thread with =LABELED: {}=, as the instance holds it. Green: =harness.sticking.test.js= 34 steps. Open: =select= matches a number as text, =@thread/1= took two threads in the suite and =@buffer/1= takes =10= too; a path with a letter outside =\w= does not parse as a sticker (=belt/sticker.js:1=).
+
+#+begin_src
+tag      attributes                       body
+thread   id · name · phase · buffers      trait, JSON
+primer   path · valence                   the section's text
+tool     path · valence                   its input schema, JSON
+#+end_src
+
+A step of =harness.filing.test.js= hands all three as a caller's parts through =/object=. =load= left the primer's attributes: the lookup seats the section as eager whatever it declared, so the value would be false.
+
+Owed: a feeder for each, as for =mode=; primer and tool are leaves named by a reference, no turn relation can hold them. A thread whose trait holds no =LABELED= throws in the =thread= case.
+
+*** 2 · =query= crosses the repl leaf, in typology
+
+A far mode's command is rebuilt on the client from the keys this leaf names. Core, his to rule.
+
+#+begin_src diff
+// subsystems/typology/gestalten/shape/repl.js:21
+     input: declared.input,
++    query: declared.query,
+   },
+#+end_src
+
+#+begin_src diff
+// subsystems/typology/tests/repl.test.js:41
+     specimen.expect(tools.branch("mode/console").effect).toBe(null);
+   });
++
++  specimen.it("the repl leaf carries a command's query across the strip and JSON", () => {
++    const moving = new Vector().open(
++      { nature: "/mode", valence: "move the thread", query: { reference: "mode", "--slug": "mode" } },
++      () => "moved",
++    );
++    const wire = JSON.parse(JSON.stringify(shape.strip(moving)));
++    const [moved] = steer.trie.leaves(shape.repl.wire(wire, shape.repl.repl(() => "sent")));
++    specimen.expect(moved.pattern.query).toEqual({ reference: "mode", "--slug": "mode" });
++    specimen.expect(shape.strip(moving).branches.mode.effect.query).toEqual(moved.pattern.query);
++  });
+ });
+#+end_src
+
+*** 3 · the walk from a draft to its set, on the client
+
+A catalog entry carries its =query=:
+
+#+begin_src diff
+// systems/ghost/gestalten/shard/keymap.js:29
+-const row = (steps) => ({ nature: line(steps), valence: steps.at(-1).valence, chord: chord(steps) === null ? "" : chord(steps), options: options(steps.at(-1).input), args: args(steps.at(-1).input), input: steps.at(-1).input });
++const row = (steps) => ({ nature: line(steps), valence: steps.at(-1).valence, chord: chord(steps) === null ? "" : chord(steps), options: options(steps.at(-1).input), args: args(steps.at(-1).input), input: steps.at(-1).input, query: steps.at(-1).query });
+#+end_src
+
+=asked= names the parameter under the cursor, its filter and its set: a completer from =query=, else the members of an enum in =input=. A flag's value is typed =--slug=dew=, the way =subsystems/typology/prototypes/argv.js:33= reads it.
+
+#+begin_src diff
+// systems/ghost/gestalten/belt/catalog.js:112
+   return completions(catalog, draft).map((completion) => filled(completion.row));
+ };
++
++const stepped = (nature) => nature.split("/").filter((step) => step !== "");
++
++const parameters = (signature) => stepped(signature.nature).filter((step) => step.startsWith(":")).length;
++
++const reached = (signature, typed) =>
++  stepped(signature.nature).length === typed.length &&
++  stepped(signature.nature).every((step, index) => step.startsWith(":") || step === typed[index]);
++
++const flagged = (signature) =>
++  signature.query === undefined ? [] : Object.keys(signature.query).filter((key) => key.startsWith("--"));
++
++const positional = (signature) =>
++  signature.input === undefined
++    ? []
++    : Object.keys(signature.input.properties).filter((key) => !flagged(signature).includes(`--${key}`));
++
++const PLACED = [
++  [(held) => held.words.length === 0 && !held.steps.at(-1).startsWith(":"), () => null],
++  [
++    (held) => held.words.length === 0,
++    (held) => ({ key: held.steps.at(-1), property: held.steps.at(-1), filter: held.typed.at(-1), ticked: [] }),
++  ],
++  [(held) => held.words.at(-1).startsWith("--") && !held.words.at(-1).includes("="), () => null],
++  [
++    (held) => held.words.at(-1).startsWith("--"),
++    (held) => ({
++      key: held.words.at(-1).split("=")[0],
++      property: held.words.at(-1).split("=")[0].slice(2),
++      filter: held.words.at(-1).split("=").slice(1).join("="),
++      ticked: [],
++    }),
++  ],
++  [(held) => held.keys.length === 0, () => null],
++  [
++    (held) =>
++      held.said.length >= held.keys.length &&
++      held.signature.input.properties[held.keys.at(-1)].type === "array",
++    (held) => ({
++      key: held.keys.at(-1),
++      property: held.keys.at(-1),
++      filter: held.said.at(-1),
++      ticked: held.said.slice(held.keys.length - 1, -1),
++    }),
++  ],
++  [
++    (held) => held.said.length >= held.keys.length,
++    (held) => ({
++      key: held.keys.at(-1),
++      property: held.keys.at(-1),
++      filter: held.said.slice(held.keys.length - 1).join(" "),
++      ticked: [],
++    }),
++  ],
++  [
++    () => true,
++    (held) => ({
++      key: held.keys[held.said.length - 1],
++      property: held.keys[held.said.length - 1],
++      filter: held.said.at(-1),
++      ticked: [],
++    }),
++  ],
++];
++
++const SOURCED = [
++  [
++    (signature, place) => signature.query !== undefined && place.key in signature.query,
++    (signature, place) => ({ source: "query", completer: signature.query[place.key] }),
++  ],
++  [
++    (signature, place) =>
++      signature.input !== undefined &&
++      place.property in signature.input.properties &&
++      "anyOf" in signature.input.properties[place.property],
++    (signature, place) => ({
++      source: "input",
++      members: signature.input.properties[place.property].anyOf
++        .filter((member) => Object.hasOwn(member, "const"))
++        .map((member) => member.const),
++    }),
++  ],
++  [() => true, () => null],
++];
++
++export const asked = (catalog, draft) => {
++  const [head, ...rest] = draft.slice(1).split(" ");
++  const typed = stepped(head).concat(head.endsWith("/") ? [""] : []);
++  const [signature] = catalog
++    .filter((candidate) => reached(candidate, typed))
++    .sort((a, b) => parameters(a) - parameters(b));
++  if (signature === undefined) return null;
++  const words = [...rest.slice(0, -1).filter((word) => word !== ""), ...rest.slice(-1)];
++  const held = {
++    signature,
++    typed,
++    words,
++    steps: stepped(signature.nature),
++    keys: positional(signature),
++    said: words.filter((word) => !word.startsWith("--")),
++  };
++  const placed = PLACED.find(([test]) => test(held))[1](held);
++  if (placed === null) return null;
++  const sourced = SOURCED.find(([test]) => test(signature, placed))[1](signature, placed);
++  if (sourced === null) return null;
++  return {
++    nature: signature.nature,
++    parameter: placed.key,
++    filter: placed.filter,
++    ticked: placed.ticked,
++    ...sourced,
++  };
++};
+#+end_src
+
+Their tests. =DRAFTS= is the fixture: a new case is one entry.
+
+#+begin_src diff
+// systems/ghost/tests/gestalten/shard/keymap.test.js:28
+   specimen.expect(ghost.shard.keymap.catalog(repl).map((entry) => [entry.nature, entry.options])).toEqual([["/dock", ["left", "closed"]], ["/split", []]]);
+ });
++
++specimen.it("catalog carries a command's query, absent where none is declared", () => {
++  const repl = new Vector()
++    .open({ nature: "/mode", valence: "move", query: { reference: "mode" } }, () => "moved")
++    .open({ nature: "/quit", valence: "leave" }, () => "left");
++  specimen.expect(ghost.shard.keymap.catalog(repl).map((entry) => entry.query)).toEqual([{ reference: "mode" }, undefined]);
++});
+#+end_src
+
+#+begin_src diff
+// systems/ghost/tests/gestalten/belt/catalog.test.js:1
+-import { specimen } from "@vivalence/typology";
++import { Vector, specimen, v } from "@vivalence/typology";
+ import * as ghost from "@vivalence/ghost";
+…
+// systems/ghost/tests/gestalten/belt/catalog.test.js:59
+     specimen.expect(ghost.belt.catalog.pathing(LOADING, "/mode chat", () => REFERENCES)).toBe(null);
+   });
+ });
++
++const SIDES = ["left", "right"];
++const VIEWS = ["full", "docked", "closed"];
++
++const SIGNED = ghost.shard.keymap.catalog(
++  new Vector()
++    .open({ nature: "/tier", valence: "one finite set", input: v.object({ tier: v.enum(["frugal", "fast"]) }) }, () => {})
++    .open(
++      {
++        nature: "/mode",
++        valence: "move the thread",
++        input: v.object({ reference: v.string(), slug: v.string().optional() }),
++        query: { reference: "mode", "--slug": "mode" },
++      },
++      () => {},
++    )
++    .open(
++      { nature: "/dock", valence: "two finite sets", input: v.object({ side: v.enum(SIDES), view: v.enum(VIEWS) }) },
++      () => {},
++    )
++    .open(
++      {
++        nature: "/primer/load",
++        valence: "many of one set",
++        input: v.object({ references: v.array(v.string()) }),
++        query: { references: "primer" },
++      },
++      () => {},
++    )
++    .open({ nature: "/quit", valence: "no input" }, () => {})
++    .open({ nature: "buffer", valence: "current buffer" }, () => {})
++    .open({ nature: "buffer/new", valence: "a literal step beside a parameter" }, () => {})
++    .open(
++      { nature: "buffer/:query", valence: "a buffer of this thread", query: { ":query": "buffer" } },
++      () => {},
++    ),
++);
++
++const completer = (nature, parameter, filter, name, ticked = []) => ({
++  nature,
++  parameter,
++  filter,
++  ticked,
++  source: "query",
++  completer: name,
++});
++
++const enumerated = (nature, parameter, filter, members) => ({
++  nature,
++  parameter,
++  filter,
++  ticked: [],
++  source: "input",
++  members,
++});
++
++const DRAFTS = [
++  ["/tier fa", enumerated("/tier", "tier", "fa", ["frugal", "fast"])],
++  ["/tier ", enumerated("/tier", "tier", "", ["frugal", "fast"])],
++  ["/mode chess", completer("/mode", "reference", "chess", "mode")],
++  ["/mode chess teacher", completer("/mode", "reference", "chess teacher", "mode")],
++  ["/mode chess --slug=dew", completer("/mode", "--slug", "dew", "mode")],
++  ["/mode --slug=dew chess", completer("/mode", "reference", "chess", "mode")],
++  ["/dock left ", enumerated("/dock", "view", "", VIEWS)],
++  ["/dock left do", enumerated("/dock", "view", "do", VIEWS)],
++  ["/dock  left  do", enumerated("/dock", "view", "do", VIEWS)],
++  ["/primer/load dewey", completer("/primer/load", "references", "dewey", "primer")],
++  ["/primer/load /runtime/fs voi", completer("/primer/load", "references", "voi", "primer", ["/runtime/fs"])],
++  ["@buffer/oct", completer("/buffer/:query", ":query", "oct", "buffer")],
++  ["@buffer/", completer("/buffer/:query", ":query", "", "buffer")],
++  ["@buffer/new", null],
++  ["@buffer", null],
++  ["/tier", null],
++  ["/mode chess --sl", null],
++  ["/mode chess --tone=warm", null],
++  ["/quit now", null],
++  ["/nothing x", null],
++];
++
++specimen.describe("belt.catalog.asked — a draft names the parameter under the cursor, its filter and its set", () => {
++  for (const [draft, expected] of DRAFTS)
++    specimen.it(`"${draft}"`, () => {
++      specimen.expect(ghost.belt.catalog.asked(SIGNED, draft)).toEqual(expected);
++    });
++
++  specimen.it("the catalog is not mutated", () => {
++    const before = JSON.stringify(SIGNED);
++    for (const [draft] of DRAFTS) ghost.belt.catalog.asked(SIGNED, draft);
++    specimen.expect(JSON.stringify(SIGNED)).toBe(before);
++  });
++});
+#+end_src
 
 * intent
 
@@ -363,3 +1119,30 @@ What stands today:
 
 "We accept that this means an update to a buffer attached to a turn earlier invalidates the cache. All I expect is that the caching is properly handled and integrated into the system, as in we know that it happened. And it doesn't cause any issues, any carry-on issues, as well as this information would be available to the interface in some serialized JSON part format, maybe, or mechanism. Maybe this mechanism can rely on the turn parts itself, like we can deduce it from the data. Just the information needs to travel in a formalized way, at a formalized place."
 
+"should we run stickers on the client or the runtime?"
+
+"How do we encode the subject matter of the autocomplete in the signature of the vector? How do we do this not only for the stickers, but also for commands, maybe apertures, tools? I want one coherent expression of a mechanism that we can wire up all over the system."
+
+"Problem in this encoding is it's very narrow. I might not want to define the space by buffer or threads, by entity, but also over an arbitrary and flexible set of spaces."
+
+"i also want autocomplete on /buffer/:query !"
+
+"lets make query a key on the signature. pattern and signal coherently integrated. we define a pattern.query which is a map from :nature or :input.key or :param or :flag to a candidate resolver."
+
+"in the candidates and query we can keep the nature without / slahes."
+
+"i wnat the query syntax to be defined. with the mapping to candidates to be explicit! an open enum of all the candidate resolutions. same level of explicitness i want on the sticker schemtics too!"
+
+"this also means that tier command has input defined of /tier and then some finite set and our autocomplete candidate system knows how to autocomplete /build the set and filter down of all the tiers down to single tier."
+
+"we need to settle this for the entire set of embedders. same workflow for stickers!"
+
+"not yet! also notes are another turn relation!"
+
+"buffer and primer can be added as stickers in the dock, and they have their respective effect of update of the thread trait PRIMED or buffer relation on turn is added and buffer ends up embedded in the message parts. outcome cluster 1!"
+
+"these mode stickers should be rolled up and paired with teh standard sticker set, stripwired into the metadata, consumed by the client daemon, and used in repl and dock."
+
+"we have an embedding vector to build. start with buffer and later we add literal/symbol,mode,primer,maybe tools."
+
+"ok. we do the autocomplete stuff once stickers have landed."

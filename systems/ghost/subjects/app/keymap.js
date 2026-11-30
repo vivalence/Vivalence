@@ -16,7 +16,12 @@ export const closing = new Vector()
   .open({ nature: "leader", valence: "/repl/close" }, "/repl/close")
   .open({ nature: "esc", valence: "/repl/close" }, "/repl/close");
 
-const listed = (ctx) => belt.catalog.listed(ctx.terminal.repl.catalog, ctx.client.app.bridge.draft);
+const listed = (ctx) =>
+  belt.catalog.listed(
+    ctx.terminal.repl.catalog,
+    ctx.client.app.bridge.draft,
+    ctx.terminal.repl.candidates,
+  );
 
 export const selecting = new Vector()
   .open({ nature: "up", valence: "the repl's selection moves up an entry, the first holds" }, (ctx) => {

@@ -15,6 +15,7 @@ when_to_use: >-
 - Write two approaches as code. If he called a thing weird, one option deletes it.
 - Run both on his real entity. Screen each against `red-flags.md`.
 - The first question is the root of his symptom.
+- What each consumer receives, as a whole object, is asked before where or how it is made.
 
 ## a question
 
@@ -38,7 +39,7 @@ A or B?
 
 - He can answer it cold, in his nouns.
 - Each option shows what he would write and then see.
-- Code is whole and real. No `…`.
+- Code is whole and real: no `…`, no dropped line.
 - A question whose effect he never sees is mine: I decide and say so in one line.
 - If he picks neither, his reframe wins.
 - A lock is his act: `a`, `b`, `amen`, `lock`. Praise is not a lock.

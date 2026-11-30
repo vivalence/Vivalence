@@ -49,7 +49,7 @@ export async function create({ harness, faculties: extra = [] } = {}) {
     const thread = em.create(tiers.thread.entity, {
       user: fixtures.user,
       mode: deweyEntity,
-      trait: {},
+      trait: { LABELED: {} },
       counter: 0,
     });
     await em.flush();

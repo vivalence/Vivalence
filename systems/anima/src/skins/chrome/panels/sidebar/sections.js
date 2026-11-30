@@ -403,8 +403,8 @@ const SAID = [
   [() => true, () => ({ said: "already so", fault: false })],
 ];
 
-export const previewing = (thread, nature, references, filter, options) => {
-  const changes = belt.harness.previewed(thread, nature, references);
+export const previewing = (thread, nature, references, filter, options, modes) => {
+  const changes = belt.harness.previewed(thread, nature, references, modes);
   const held = { nature, references, changes, options, filter };
   return {
     ...SAID.find(([test]) => test(held))[1](held),
@@ -454,7 +454,7 @@ const treed = (world, map, trait, root, nature, leaf) => {
     leaf,
     view: viewed(world, root),
     entries: map[trait],
-    home: map.home,
+    home: world.thread.mode.reference.absolute,
     delta: world.thread.trait[trait],
     grown: grown(map[trait]),
     members: membered(map[trait]),
@@ -707,7 +707,7 @@ const pointed = (held) => {
 const harnessed = (world) => {
   const held = harness(world.runtime, world.thread);
   const point = pointed(held);
-  const map = belt.harness.served(world.thread);
+  const map = belt.harness.served(world.thread, world.modes);
   const reckoned = contexted(world.turns, held.model);
   const ceiling = reckoned.limit === null ? UNCLAIMED : scaled(reckoned.limit);
   return [

@@ -1,5 +1,8 @@
 export * as object from "./object.js";
 export * as query from "./query.js";
+export * as candidate from "./candidate.js";
+export * as sticker from "./sticker.js";
+export * as envelope from "./envelope.js";
 export * as string from "./string.js";
 export * as array from "./array.js";
 export * as fn from "./fn.js";

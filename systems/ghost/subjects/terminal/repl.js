@@ -1,6 +1,16 @@
 import paladin from "@vivalence/paladin";
 import { atom } from "nanostores";
-import { NotFound, ReplSignal, Vector, fromm, is, shape, shard, steer } from "@vivalence/typology";
+import {
+  NotFound,
+  ReplSignal,
+  Signal,
+  Vector,
+  fromm,
+  is,
+  shape,
+  shard,
+  steer,
+} from "@vivalence/typology";
 import * as belt from "../../gestalten/belt/index.js";
 import * as commands from "../../gestalten/commands/index.js";
 
@@ -22,6 +32,7 @@ export const execution = new Vector()
 
 export class Repl {
   $catalog = atom(null);
+  $candidates = atom(null);
 
   constructor(terminal) {
     this.terminal = terminal;
@@ -29,6 +40,10 @@ export class Repl {
 
   get catalog() {
     return this.$catalog.get();
+  }
+
+  get candidates() {
+    return this.$candidates.get();
   }
 
   get commands() {
@@ -96,9 +111,37 @@ export class Repl {
     this.terminal.client.app.bridge.$focus.set("repl.input");
   }
 
+  async ask(draft) {
+    const held = belt.catalog.asked(this.catalog, draft);
+    this.$candidates.set(null);
+    if (held === null || held.source !== "candidates") return;
+    const found = await steer.dispatch.execute(
+      shard.candidates,
+      {
+        entities: this.terminal.client.runtime.entities,
+        thread: this.terminal.thread,
+        primer: belt.harness.loadable(
+          this.terminal.thread,
+          this.terminal.client.runtime.entities.mode.$entities.get(),
+          "PRIMED",
+        ),
+        tools: belt.harness.loadable(
+          this.terminal.thread,
+          this.terminal.client.runtime.entities.mode.$entities.get(),
+          "TOOLED",
+        ),
+        input: { typed: belt.catalog.term(held.filter) },
+      },
+      new Signal(held.completer),
+    );
+    if (this.terminal.client.app.bridge.draft !== draft) return;
+    this.$candidates.set(belt.catalog.answered(draft, held, found));
+  }
+
   submit(typed) {
     if (this.catalog !== null) belt.focus.back(this.terminal.client.app.bridge);
     this.$catalog.set(null);
+    this.$candidates.set(null);
     this.terminal.client.app.bridge.$draft.set("");
     this.terminal.client.app.bridge.$selected.set(0);
     return this.dispatch(typed);

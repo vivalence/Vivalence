@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>vega · add</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=Poppins:wght@600&family=Victor+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+.v{--plane:#06101D;--plane-sunk:#030812;--plane-lift:#0A1628;--boundary:#243544;--boundary-strong:#4F6175;--divider:#1A2A38;--text-header:#F4F6F9;--text-strong:#E6EAEF;--text-ink:#B4BFCB;--text-light:#8FA0B1;--text-muted:#6B7E91;--control-contrast:#384A5E;--control-contrast-pressed:#243544;--control-on-pressed:#51D8D0;--control-field:#060D14;--signal-primary:#1EBCB5;--signal-primary-ink:#51D8D0;--signal-primary-on:#060D14;--signal-positive-ink:#B0D19A;--signal-caution-ink:#E7C271;--scrim:rgba(3,8,18,.6);--sans:Inter,system-ui,sans-serif;--code:"Victor Mono",ui-monospace,monospace;--head:Poppins,system-ui,sans-serif}
+.v [data-zone="2"]{--plane:#060D14;--plane-sunk:#030812;--plane-lift:#0E1A25;--boundary:#1A2A38;--boundary-strong:#384A5E;--divider:#0E1A25}
+.v button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.c{font-family:var(--code);font-variant-numeric:tabular-nums}
+.l{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-light)}
+</style>
+</helmet>
+<div class="v" style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: var(--plane); color: var(--text-ink); font-family: var(--sans); font-size: 13px; line-height: 1.2">
+
+<header style="height: 48px; display: flex; align-items: center; padding: 0 10px 0 2px">
+<span style="width: 40px; height: 44px; display: grid; place-items: center; color: var(--text-light)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5l-5 5 5 5"></path></svg></span>
+<b style="font-family: var(--head); font-weight: 600; font-size: 15px; color: var(--text-header)">harbour</b>
+</header>
+<div style="display: flex; justify-content: center">
+<svg viewBox="0 0 270 480" role="img" aria-label="the take at the playhead" style="width: 260px; height: 462px; background: var(--plane-sunk)">
+<circle cx="135" cy="262" r="38" style="fill: none; stroke: var(--signal-primary-ink); stroke-width: 1.5"></circle>
+<rect y="300" width="270" height="180" style="fill: var(--plane-sunk)"></rect>
+<path d="M0 300v-6h22v-10h6v10h30v-18l12-7v25h50v-8h10v8h40v-14h8v14h92" style="fill: none; stroke: var(--text-muted); stroke-width: 1"></path>
+<path d="M0 300h270" style="stroke: var(--text-light); stroke-width: 1"></path>
+</svg>
+</div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: var(--scrim)"></div>
+
+<section data-zone="2" aria-label="add" style="position: absolute; left: 0; right: 0; bottom: 0; height: 612px; box-sizing: border-box; display: flex; flex-direction: column; padding: 0 12px 14px; background: var(--plane-lift); box-shadow: 0 -12px 30px rgba(0,0,0,.45), 0 -1px 0 var(--boundary-strong)">
+<div aria-hidden="true" style="height: 20px; flex: none; display: grid; place-items: center"><i style="width: 36px; height: 2px; background: var(--boundary-strong)"></i></div>
+
+<label class="l" for="say" style="margin: 4px 0 8px">make</label>
+<div style="display: flex; align-items: stretch; background: var(--control-field); box-shadow: inset 0 0 0 1px var(--boundary-strong)">
+<textarea id="say" rows="2" style="flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 10px 12px; resize: none; background: none; border: 0; outline: 0; color: var(--text-strong); font: inherit; font-size: 14px; line-height: 1.35; caret-color: var(--signal-primary)">a gull lands on the pier, last light</textarea>
+<button type="button" style="flex: none; width: 76px; background: var(--signal-primary); color: var(--signal-primary-on); font-size: 12px; font-weight: 600">make ▸</button>
+</div>
+<div class="c" style="display: flex; gap: 14px; margin-top: 8px; font-size: 11px; color: var(--text-light)"><span>veo-3.1</span><span>9:16</span><span>8s</span><span>seed 7</span><span style="margin-left: auto; color: var(--signal-primary-ink)">ref mara</span></div>
+
+<nav aria-label="kind" style="display: flex; margin: 18px -12px 0; padding: 0 8px; overflow: hidden">
+<sc-for list="{{kinds}}" as="k" hint-placeholder-count="7"><button type="button" style="flex: none; height: 44px; padding: 0 10px; font-size: 12px; color: {{k.ink}}; box-shadow: {{k.line}}">{{k.name}}</button></sc-for>
+</nav>
+
+<div style="flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 128px; gap: 6px; margin-top: 10px; overflow: hidden">
+<button type="button" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--boundary-strong)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"></path></svg><span style="font-size: 12px">import</span></button>
+<button type="button" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--boundary-strong)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h10v8H3zM13 9l4-2v6l-4-2"></path></svg><span style="font-size: 12px">record</span></button>
+<sc-for list="{{assets}}" as="a" hint-placeholder-count="7"><button type="button" style="display: flex; flex-direction: column; text-align: left; overflow: hidden; background: var(--plane); box-shadow: {{a.ring}}"><span style="flex: 1 1 0; display: grid; place-items: center; background: {{a.tint}}; color: var(--text-strong)"><span style="font-family: {{a.face}}; font-size: {{a.size}}px">{{a.sign}}</span></span><span style="height: 40px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 8px"><span style="flex: 1 1 0; min-width: 0; font-size: 12px; color: var(--text-strong)">{{a.name}}</span><span class="c" style="font-size: 11px; color: {{a.ink}}">{{a.mark}}</span></span></button></sc-for>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ink = { '●': 'var(--signal-positive-ink)', '◐': 'var(--signal-caution-ink)', '○': 'var(--text-light)', '': 'var(--text-light)' };
+    const kinds = ['all', 'shot', 'still', 'sound', 'text', 'sticker', 'meme'].map((name, i) => ({ name, ink: i ? 'var(--text-light)' : 'var(--text-header)', line: i ? 'none' : 'inset 0 -2px 0 var(--signal-primary-ink)' }));
+    const assets = [['dawn', '●', '#1F4A52', '', 0], ['dusk', '◐', '#5A4326', '', 0], ['pier', '●', '#2C3F63', '', 0], ['mara', '○', '#3B2F52', '', 0], ['score', '', 'var(--plane-sunk)', '▂▅▃▇▄▂▆▃', 0], ['top · bottom', '', 'var(--plane-sunk)', 'MEME', 1], ['caption', '', 'var(--plane-sunk)', 'Aa', 2]].map(([name, mark, tint, sign, f], i) => ({ name, mark, tint, sign, ink: ink[mark], face: ['var(--code)', 'Anton, Impact, sans-serif', 'var(--head)'][f], size: [14, 26, 24][f], ring: i === 3 ? 'inset 0 0 0 2px var(--signal-primary-ink)' : 'none' }));
+    return { kinds, assets };
+  }
+}
+</script>
+</body>
+</html>

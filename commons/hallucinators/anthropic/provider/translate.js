@@ -156,6 +156,9 @@ export const fault = (error) =>
 const counted = (usage) => [
   { name: "input", unit: "tokens", amount: usage.input_tokens },
   { name: "output", unit: "tokens", amount: usage.output_tokens },
+  ...(usage.cache_read_input_tokens === undefined
+    ? []
+    : [{ name: "cached", unit: "tokens", amount: usage.cache_read_input_tokens }]),
 ];
 
 export function translateResponse(response) {

@@ -33,7 +33,7 @@ export const HARNESS = async (mode, die) => {
   });
 
   mode.metadata.harness = await mode.connection.call("/metadata/harness");
-  mode.harness = shape.connection.wire(harness, mode.metadata.harness.references);
+  mode.harness = shape.connection.wire(harness, mode.metadata.harness.faculties);
   if (mode.harness.verbatim) mode.repl.graft(dictate, polish);
   // if (mode.harness.call) mode.repl.graft(call);
   if (mode.harness.verbatim || mode.harness.call) mode.repl.graft(mic);

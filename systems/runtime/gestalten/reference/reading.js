@@ -72,15 +72,6 @@ export const keyed = (ctx, reference, tree = (mode) => mode.tools) => {
 export const listed = (vector, root) =>
   shape.primer.nodes(vector).map((node) => ({ reference: `${root}/${node.nature}`, valence: node.valence, load: node.load }));
 
-export const index = (ctx) => ({
-  TOOLED: modes(ctx)
-    .filter((entry) => entry.mode.tools)
-    .flatMap((entry) => listed(entry.mode.tools, entry.reference)),
-  PRIMED: modes(ctx)
-    .filter((entry) => entry.mode.primer)
-    .flatMap((entry) => listed(entry.mode.primer, entry.reference)),
-});
-
 export const outline = (entry) =>
   entry.pattern
     ? [{ reference: entry.reference, valence: entry.pattern.valence }]

@@ -1,0 +1,831 @@
+--- /dev/null	2026-12-01 19:06:49.761785000 +0100
++++ b/subsystems/typology/gestalten/belt/candidate.js	2026-12-01 17:20:36.567065163 +0100
+@@ -0,0 +1,83 @@
++const KEYS = ["slug", "name", "reference", "valence", "value"];
++
++const RANGE = /^(-?\d*):(-?\d*)$/;
++const POSITION = /^-\d+$/;
++
++const subsequence = (typed, text) => {
++  const found = [];
++  for (const character of typed) {
++    const position = text.indexOf(character, found.length === 0 ? 0 : found.at(-1) + 1);
++    if (position === -1) return null;
++    found.push(position);
++  }
++  return found;
++};
++
++const MATCHERS = [
++  ["exact", (typed, text) => (text === typed ? { score: 1, hits: [[0, text.length]] } : null)],
++  ["prefix", (typed, text) => (text.startsWith(typed) ? { score: 0.9, hits: [[0, typed.length]] } : null)],
++  [
++    "substring",
++    (typed, text) =>
++      text.includes(typed)
++        ? {
++            score: 0.7 - (0.2 * text.indexOf(typed)) / text.length,
++            hits: [[text.indexOf(typed), text.indexOf(typed) + typed.length]],
++          }
++        : null,
++  ],
++  [
++    "fuzzy",
++    (typed, text) => {
++      const found = subsequence(typed, text);
++      if (found === null) return null;
++      return {
++        score: (0.4 * typed.length) / (found.at(-1) - found[0] + 1),
++        hits: found.map((position) => [position, position + 1]),
++      };
++    },
++  ],
++];
++
++const read = (candidate, key, typed) => {
++  const text = String(candidate[key]).toLowerCase();
++  const first = MATCHERS.map(([by, matcher]) => [by, matcher(typed, text)]).find(([, found]) => found !== null);
++  return first === undefined ? [] : [{ by: first[0], key, ...first[1] }];
++};
++
++export const matched = (candidate, typed) =>
++  KEYS.filter((key) => key in candidate).flatMap((key) => read(candidate, key, typed.toLowerCase()));
++
++const best = (candidate) => Math.max(...candidate.matched.map((match) => match.score));
++
++export const matching = (candidates, typed) => {
++  if (typed === "") return candidates;
++  return candidates
++    .map((candidate) => ({ ...candidate, matched: matched(candidate, typed) }))
++    .filter((candidate) => candidate.matched.length > 0)
++    .sort((a, b) => best(b) - best(a));
++};
++
++const positioned = (candidates, by) =>
++  candidates.map((candidate) => ({ ...candidate, matched: [{ by, key: "position", score: 1 }] }));
++
++const TERMS = [
++  [
++    (term) => RANGE.test(term),
++    (candidates, term) => {
++      const [, from, to] = term.match(RANGE);
++      return positioned(
++        candidates.slice(from === "" ? 0 : Number(from), to === "" ? candidates.length : Number(to)),
++        "range",
++      );
++    },
++  ],
++  [
++    (term) => POSITION.test(term),
++    (candidates, term) => positioned(candidates.slice(Number(term)).slice(0, 1), "position"),
++  ],
++  [() => true, matching],
++];
++
++export const select = (candidates, typed) =>
++  typed.split(",").flatMap((term) => TERMS.find(([test]) => test(term))[1](candidates, term));
+--- a/subsystems/typology/gestalten/belt/index.js	2026-11-28 11:03:32.989845292 +0100
++++ b/subsystems/typology/gestalten/belt/index.js	2026-12-01 17:20:36.568248074 +0100
+@@ -1,5 +1,6 @@
+ export * as object from "./object.js";
+ export * as query from "./query.js";
++export * as candidate from "./candidate.js";
+ export * as string from "./string.js";
+ export * as array from "./array.js";
+ export * as fn from "./fn.js";
+--- a/subsystems/typology/gestalten/shape/repl.js	2026-11-12 17:16:18.060058608 +0100
++++ b/subsystems/typology/gestalten/shape/repl.js	2026-12-01 17:19:36.727893895 +0100
+@@ -19,6 +19,7 @@
+     chord: declared.chord,
+     rank: declared.rank,
+     input: declared.input,
++    candidates: declared.candidates,
+   },
+   (ctx) => send(ctx.signal),
+ ];
+--- a/subsystems/typology/gestalten/shape/strip.js	2026-12-01 18:58:42.396387987 +0100
++++ b/subsystems/typology/gestalten/shape/strip.js	2026-12-01 18:36:32.737157530 +0100
+@@ -10,7 +10,7 @@
+   if (pattern?.valence !== undefined) meta.valence = pattern.valence;
+   if (pattern?.rank !== undefined) meta.rank = pattern.rank;
+   if (pattern?.load !== undefined) meta.load = pattern.load;
+-  if (pattern?.query !== undefined) meta.query = pattern.query;
++  if (pattern?.candidates !== undefined) meta.candidates = pattern.candidates;
+   if (effect?.methods) meta.methods = Object.keys(effect.methods);
+   return meta;
+ };
+--- /dev/null	2026-12-01 19:06:49.761785000 +0100
++++ b/subsystems/typology/gestalten/shard/candidates.js	2026-12-01 17:53:18.450711638 +0100
+@@ -0,0 +1,111 @@
++import { Vector } from "../../prototypes/vector.js";
++import { v } from "../../schematics/v.js";
++import { Found } from "../../schematics/primitives/signatures.js";
++import * as steer from "../steer/index.js";
++
++const LIMIT = 50;
++
++const Asked = v.object({ typed: v.string().desc('What is typed so far. Example: "oct"') });
++
++const leaves = (vector, type) =>
++  steer.trie.leaves(vector).map((leaf) => ({
++    candidate: "signature",
++    type,
++    reference: `/${leaf.steps.map((step) => step.nature).join("/")}`,
++    ...(leaf.steps.at(-1).valence !== undefined && { valence: leaf.steps.at(-1).valence }),
++    matched: [],
++  }));
++
++export const candidates = new Vector()
++  .open(
++    {
++      nature: "buffer",
++      valence: "the buffers of this thread, by index",
++      input: Asked,
++      output: Found,
++    },
++    async (ctx) => {
++      const held = await ctx.entities.buffer.find({ thread: ctx.thread.id }, { orderBy: { index: "ASC" } });
++      return {
++        count: held.length,
++        candidates: held.map((buffer) => ({
++          candidate: "entity",
++          type: "buffer",
++          id: buffer.id,
++          slug: String(buffer.index),
++          name: buffer.trait.LABELED.name,
++          traits: buffer.traits,
++          trait: buffer.trait,
++          matched: [],
++        })),
++      };
++    },
++  )
++  .open(
++    {
++      nature: "literal",
++      valence: "the literals of this daemon, by slug",
++      input: Asked,
++      output: Found,
++    },
++    async (ctx) => {
++      const [held, count] = await ctx.entities.literal.findAndCount(
++        { slug: { $like: `%${ctx.input.typed}%` } },
++        { limit: LIMIT, orderBy: { slug: "ASC" } },
++      );
++      return {
++        count,
++        candidates: held.map((literal) => ({
++          candidate: "entity",
++          type: "literal",
++          id: literal.id,
++          slug: literal.slug,
++          traits: literal.traits,
++          trait: literal.trait,
++          matched: [],
++        })),
++      };
++    },
++  )
++  .open(
++    {
++      nature: "note",
++      valence: "the notes of this daemon, by slug",
++      input: Asked,
++      output: Found,
++    },
++    async (ctx) => {
++      const [held, count] = await ctx.entities.note.findAndCount(
++        { slug: { $like: `%${ctx.input.typed}%` } },
++        { limit: LIMIT, orderBy: { slug: "ASC" } },
++      );
++      return {
++        count,
++        candidates: held.map((note) => ({ candidate: "entity", type: "note", id: note.id, slug: note.slug, matched: [] })),
++      };
++    },
++  )
++  .open(
++    {
++      nature: "primer",
++      valence: "the primers this mode can load",
++      input: Asked,
++      output: Found,
++    },
++    (ctx) => {
++      const held = leaves(ctx.primer, "primer");
++      return { count: held.length, candidates: held };
++    },
++  )
++  .open(
++    {
++      nature: "tool",
++      valence: "the tools this mode arms",
++      input: Asked,
++      output: Found,
++    },
++    (ctx) => {
++      const held = leaves(ctx.tools, "tool");
++      return { count: held.length, candidates: held };
++    },
++  );
+--- a/subsystems/typology/gestalten/shard/index.client.js	2026-10-12 20:02:26.455884323 +0200
++++ b/subsystems/typology/gestalten/shard/index.client.js	2026-12-01 17:53:18.452457966 +0100
+@@ -4,6 +4,7 @@
+ export * as connection from "./connection.js";
+ export * as cors from "./cors.js";
+ export * as caching from "./caching.js";
++export { candidates } from "./candidates.js";
+ export * as serve from "./serve.js";
+ export * as batch from "./batch.js";
+ export * as track from "./track.js";
+--- a/subsystems/typology/gestalten/shard/index.js	2026-10-12 17:26:05.767380376 +0200
++++ b/subsystems/typology/gestalten/shard/index.js	2026-12-01 17:53:18.452136092 +0100
+@@ -4,6 +4,7 @@
+ export * as connection from "./connection.js";
+ export * as cors from "./cors.js";
+ export * as caching from "./caching.js";
++export { candidates } from "./candidates.js";
+ export * as serve from "./serve.js";
+ export * as datamap from "./datamap.js";
+ export * as ambient from "./ambient.js";
+--- a/subsystems/typology/schematics/primitives/signatures.js	2026-11-30 14:26:23.689338645 +0100
++++ b/subsystems/typology/schematics/primitives/signatures.js	2026-12-01 17:20:36.566771790 +0100
+@@ -5,7 +5,7 @@
+ 
+ export const Rank = v.enum(["active", "hidden", "void"]);
+ 
+-export const Candidate = v.union([
++export const CandidateEnum = v.union([
+   v.const("buffer"),
+   v.const("literal"),
+   v.const("symbol"),
+@@ -15,18 +15,63 @@
+   v.string(),
+ ]);
+ 
+-export const Query = v.object(
++export const Candidates = v.object(
+   {},
+   {
+     additionalProperties: false,
+     patternProperties: {
+-      "^:[a-z]+$": Candidate,
+-      "^[a-z]+$": Candidate,
+-      "^--[a-z]+$": Candidate,
++      "^:[a-z]+$": CandidateEnum,
++      "^[a-z]+$": CandidateEnum,
++      "^--[a-z]+$": CandidateEnum,
++      "^\\*$": CandidateEnum,
+     },
+   },
+ );
+ 
++export const Match = v.object({
++  by: v.string().desc("the algorithm that matched").example("prefix"),
++  key: v.string().desc("the field it read").example("slug"),
++  score: v.number().desc("how strongly, 0 to 1, comparable across algorithms").example(0.9),
++  hits: v
++    .array(v.array(v.number()))
++    .optional()
++    .desc("start and end offsets into the value at key; absent when the algorithm points at no characters")
++    .example([[0, 3]]),
++});
++
++export const Candidate = v.union([
++  v.object({
++    candidate: v.const("entity"),
++    type: v.string().desc("the entity kind").example("buffer"),
++    id: v.string().desc("its id").example("01a09010-13aa-778b-bce7-19c38f835337"),
++    slug: v.string().optional().desc("what is typed to name it").example("4"),
++    reference: v.string().optional().desc("its address").example("/daemon/dewey/mode/teacher/chess"),
++    name: v.string().optional().desc("its name, read in the list").example("Octopus garden"),
++    description: v.string().optional().desc("what it is").example("Notes on the garden"),
++    traits: v.array(v.string()).optional().desc("its trait claims").example(["LABELED"]),
++    trait: v.object({}, { additionalProperties: true }).optional().desc("its traits").example({ LABELED: { name: "Octopus garden" } }),
++    matched: v.array(Match).desc("why it is in the list; empty before a match ran"),
++  }),
++  v.object({
++    candidate: v.const("signature"),
++    type: v.string().desc("the vector it is a leaf of").example("primer"),
++    reference: v.string().desc("its path in that vector").example("/tactics/voice"),
++    valence: v.string().optional().desc("the leaf's valence").example("the voice the archivist writes in"),
++    matched: v.array(Match).desc("why it is in the list; empty before a match ran"),
++  }),
++  v.object({
++    candidate: v.const("member"),
++    type: v.string().desc("the parameter whose set it belongs to").example("side"),
++    value: v.union([v.string(), v.number(), v.boolean()]).desc("the member").example("left"),
++    matched: v.array(Match).desc("why it is in the list; empty before a match ran"),
++  }),
++]);
++
++export const Found = v.object({
++  count: v.number().desc("how many there are in all; the list is cut when it is shorter").example(2),
++  candidates: v.array(Candidate),
++});
++
+ export const Sticker = v.union([
+   v.const("buffer"),
+   v.const("literal"),
+--- /dev/null	2026-12-01 19:06:49.761785000 +0100
++++ b/subsystems/typology/tests/gestalten/belt/candidate.test.js	2026-12-01 17:21:28.486327230 +0100
+@@ -0,0 +1,55 @@
++import { belt, specimen, v } from "@vivalence/typology";
++
++const entity = (id, slug, name) => ({ candidate: "entity", type: "buffer", id, slug, name, matched: [] });
++
++const HELD = [
++  entity("b0", "0", "Octopuses"),
++  entity("b1", "1", "Cuttlefish"),
++  entity("b2", "4", "Octopus garden"),
++  { candidate: "signature", type: "primer", reference: "/tactics/voice", valence: "the voice", matched: [] },
++  { candidate: "member", type: "side", value: "left", matched: [] },
++];
++
++const SELECTED = [
++  ["4", ["b2"], [{ by: "exact", key: "slug", score: 1, hits: [[0, 1]] }]],
++  ["oct", ["b0", "b2"], [{ by: "prefix", key: "name", score: 0.9, hits: [[0, 3]] }]],
++  ["0,4", ["b0", "b2"], [{ by: "exact", key: "slug", score: 1, hits: [[0, 1]] }]],
++  ["0:2", ["b0", "b1"], [{ by: "range", key: "position", score: 1 }]],
++  ["-1", [undefined], [{ by: "position", key: "position", score: 1 }]],
++  ["cuttle,0", ["b1", "b0"], [{ by: "prefix", key: "name", score: 0.9, hits: [[0, 6]] }]],
++  ["zzz", [], undefined],
++];
++
++specimen.describe("belt.candidate — one match for the list and for the sticker", () => {
++  for (const [typed, ids, first] of SELECTED)
++    specimen.it(`"${typed}" selects ${JSON.stringify(ids)}`, () => {
++      const selected = belt.candidate.select(HELD, typed);
++      specimen.expect(selected.map((candidate) => candidate.id)).toEqual(ids);
++      if (first !== undefined) specimen.expect(selected[0].matched).toEqual(first);
++      specimen.expect([...v.faults(v.primitives.signatures.Found, { count: selected.length, candidates: selected })]).toEqual([]);
++    });
++
++  specimen.it("an empty text keeps every candidate, unmatched", () => {
++    specimen.expect(belt.candidate.matching(HELD, "")).toEqual(HELD);
++  });
++
++  specimen.it("a signature is matched on its reference and its valence, a member on its value", () => {
++    const [voice] = belt.candidate.matching(HELD, "voi");
++    specimen.expect(voice.matched.map((match) => [match.by, match.key])).toEqual([["substring", "reference"], ["substring", "valence"]]);
++    const [left] = belt.candidate.matching(HELD, "left");
++    specimen.expect(left.matched).toEqual([{ by: "exact", key: "value", score: 1, hits: [[0, 4]] }]);
++  });
++
++  specimen.it("the best score sorts first", () => {
++    specimen.expect(belt.candidate.matching(HELD, "o").map((candidate) => candidate.matched[0].by)[0]).toBe("prefix");
++  });
++
++  specimen.it("source is not mutated", () => {
++    specimen.expect(HELD.every((candidate) => candidate.matched.length === 0)).toBe(true);
++  });
++
++  specimen.it("an entity without an id faults", () => {
++    const faults = [...v.faults(v.primitives.signatures.Candidate, { candidate: "entity", type: "mode", matched: [] })];
++    specimen.expect(faults.length > 0).toBe(true);
++  });
++});
+--- a/subsystems/typology/tests/gestalten/shape/strip.test.js	2026-11-30 15:02:24.493281536 +0100
++++ b/subsystems/typology/tests/gestalten/shape/strip.test.js	2026-12-01 17:19:36.731583459 +0100
+@@ -66,10 +66,10 @@
+   });
+ });
+ 
+-specimen.describe("shape.strip — query rides the effect", () => {
++specimen.describe("shape.strip — candidates rides the effect", () => {
+   const signatures = [
+-    { nature: "/buffer/:query", valence: "a buffer of this thread", query: { ":query": "buffer" } },
+-    { nature: "/mode", valence: "move the thread", query: { reference: "mode", "--slug": "mode" } },
++    { nature: "/buffer/:buffer", valence: "a buffer of this thread", candidates: { ":buffer": "buffer" } },
++    { nature: "/mode", valence: "move the thread", candidates: { reference: "mode", "--slug": "mode" } },
+     { nature: "/quit", valence: "leave" },
+   ];
+   const stripped = shape.strip(
+@@ -77,15 +77,15 @@
+   ).branches;
+ 
+   specimen.it("a path step, an input key and a flag survive the strip", () => {
+-    specimen.expect(stripped.buffer.branches[":query"].effect.query).toEqual(signatures[0].query);
+-    specimen.expect(stripped.mode.effect.query).toEqual(signatures[1].query);
++    specimen.expect(stripped.buffer.branches[":buffer"].effect.candidates).toEqual(signatures[0].candidates);
++    specimen.expect(stripped.mode.effect.candidates).toEqual(signatures[1].candidates);
+   });
+ 
+-  specimen.it("a signature without query strips without the key", () => {
++  specimen.it("a signature without candidates strips without the key", () => {
+     specimen.expect(stripped.quit.effect).toEqual({ valence: signatures[2].valence });
+   });
+ 
+   specimen.it("the stripped contract survives JSON, as it crosses the wire", () => {
+-    specimen.expect(JSON.parse(JSON.stringify(stripped)).mode.effect.query).toEqual(signatures[1].query);
++    specimen.expect(JSON.parse(JSON.stringify(stripped)).mode.effect.candidates).toEqual(signatures[1].candidates);
+   });
+ });
+--- a/subsystems/typology/tests/repl.test.js	2026-11-12 20:23:40.639325012 +0100
++++ b/subsystems/typology/tests/repl.test.js	2026-12-01 17:19:36.729183263 +0100
+@@ -40,4 +40,15 @@
+     specimen.expect(tools.branch("mode").effect).toBe(null);
+     specimen.expect(tools.branch("mode/console").effect).toBe(null);
+   });
++
++  specimen.it("the repl leaf carries a command's candidates across the strip and JSON", () => {
++    const moving = new Vector().open(
++      { nature: "/mode", valence: "move the thread", candidates: { reference: "mode", "--slug": "mode" } },
++      () => "moved",
++    );
++    const wire = JSON.parse(JSON.stringify(shape.strip(moving)));
++    const [moved] = steer.trie.leaves(shape.repl.wire(wire, shape.repl.repl(() => "sent")));
++    specimen.expect(moved.pattern.candidates).toEqual({ reference: "mode", "--slug": "mode" });
++    specimen.expect(shape.strip(moving).branches.mode.effect.candidates).toEqual(moved.pattern.candidates);
++  });
+ });
+--- a/subsystems/typology/tests/schematics/signatures.test.js	2026-11-30 15:02:24.489214890 +0100
++++ b/subsystems/typology/tests/schematics/signatures.test.js	2026-12-01 17:19:36.732471121 +0100
+@@ -1,42 +1,42 @@
+ import { specimen, v } from "@vivalence/typology";
+ 
+-const { Candidate, Query, Sticker } = v.primitives.signatures;
++const { CandidateEnum, Candidates, Sticker } = v.primitives.signatures;
+ 
+ const faults = (schema, value) => [...v.faults(schema, value)];
+ 
+ const SPELLED = [
+-  [{ ":query": "buffer" }, true],
++  [{ ":buffer": "buffer" }, true],
+   [{ reference: "mode" }, true],
+   [{ "--slug": "mode" }, true],
+-  [{ reference: "mode", "--slug": "mode", ":query": "buffer" }, true],
++  [{ reference: "mode", "--slug": "mode", ":buffer": "buffer" }, true],
+   [{ reference: "lesson/of/a/mode" }, true],
+   [{}, true],
+-  [{ "/query": "buffer" }, false],
++  [{ "/candidates": "buffer" }, false],
+   [{ Reference: "mode" }, false],
+   [{ "-slug": "mode" }, false],
+-  [{ "::query": "buffer" }, false],
++  [{ "::buffer": "buffer" }, false],
+   [{ reference: 3 }, false],
+   [{ reference: ["mode"] }, false],
+ ];
+ 
+-specimen.describe("Query — a parameter as typed, mapped to a completer", () => {
+-  for (const [query, passes] of SPELLED)
+-    specimen.it(`${JSON.stringify(query)} ${passes ? "passes" : "faults"}`, () => {
+-      specimen.expect(faults(Query, query).length === 0).toBe(passes);
++specimen.describe("Candidates — a parameter as typed, mapped to a completer", () => {
++  for (const [candidates, passes] of SPELLED)
++    specimen.it(`${JSON.stringify(candidates)} ${passes ? "passes" : "faults"}`, () => {
++      specimen.expect(faults(Candidates, candidates).length === 0).toBe(passes);
+     });
+ });
+ 
+-specimen.describe("Candidate · Sticker — open sets of natures", () => {
++specimen.describe("CandidateEnum · Sticker — open sets of natures", () => {
+   specimen.it("a nature of a mode's own passes beside the named ones", () => {
+     for (const nature of ["buffer", "literal", "symbol", "mode", "primer", "lesson"]) {
+-      specimen.expect(faults(Candidate, nature)).toEqual([]);
++      specimen.expect(faults(CandidateEnum, nature)).toEqual([]);
+       specimen.expect(faults(Sticker, nature)).toEqual([]);
+     }
+   });
+ 
+   specimen.it("what is not a nature faults", () => {
+     for (const value of [3, null, ["buffer"], { nature: "buffer" }]) {
+-      specimen.expect(faults(Candidate, value).length > 0).toBe(true);
++      specimen.expect(faults(CandidateEnum, value).length > 0).toBe(true);
+       specimen.expect(faults(Sticker, value).length > 0).toBe(true);
+     }
+   });
+--- a/systems/ghost/gestalten/belt/catalog.js	2026-11-17 21:22:51.265990700 +0100
++++ b/systems/ghost/gestalten/belt/catalog.js	2026-12-01 17:19:36.729823093 +0100
+@@ -111,3 +111,116 @@
+   if (chooser !== null) return chooser.options.map((option) => `${chooser.nature} ${option}`);
+   return completions(catalog, draft).map((completion) => filled(completion.row));
+ };
++
++const stepped = (nature) => nature.split("/").filter((step) => step !== "");
++
++const parameters = (signature) => stepped(signature.nature).filter((step) => step.startsWith(":")).length;
++
++const reached = (signature, typed) =>
++  stepped(signature.nature).length === typed.length &&
++  stepped(signature.nature).every((step, index) => step.startsWith(":") || step === typed[index]);
++
++const flagged = (signature) =>
++  signature.candidates === undefined ? [] : Object.keys(signature.candidates).filter((key) => key.startsWith("--"));
++
++const positional = (signature) =>
++  signature.input === undefined
++    ? []
++    : Object.keys(signature.input.properties).filter((key) => !flagged(signature).includes(`--${key}`));
++
++const PLACED = [
++  [(held) => held.words.length === 0 && !held.steps.at(-1).startsWith(":"), () => null],
++  [
++    (held) => held.words.length === 0,
++    (held) => ({ key: held.steps.at(-1), property: held.steps.at(-1), filter: held.typed.at(-1), ticked: [] }),
++  ],
++  [(held) => held.words.at(-1).startsWith("--") && !held.words.at(-1).includes("="), () => null],
++  [
++    (held) => held.words.at(-1).startsWith("--"),
++    (held) => ({
++      key: held.words.at(-1).split("=")[0],
++      property: held.words.at(-1).split("=")[0].slice(2),
++      filter: held.words.at(-1).split("=").slice(1).join("="),
++      ticked: [],
++    }),
++  ],
++  [(held) => held.keys.length === 0, () => null],
++  [
++    (held) =>
++      held.said.length >= held.keys.length &&
++      held.signature.input.properties[held.keys.at(-1)].type === "array",
++    (held) => ({
++      key: held.keys.at(-1),
++      property: held.keys.at(-1),
++      filter: held.said.at(-1),
++      ticked: held.said.slice(held.keys.length - 1, -1),
++    }),
++  ],
++  [
++    (held) => held.said.length >= held.keys.length,
++    (held) => ({
++      key: held.keys.at(-1),
++      property: held.keys.at(-1),
++      filter: held.said.slice(held.keys.length - 1).join(" "),
++      ticked: [],
++    }),
++  ],
++  [
++    () => true,
++    (held) => ({
++      key: held.keys[held.said.length - 1],
++      property: held.keys[held.said.length - 1],
++      filter: held.said.at(-1),
++      ticked: [],
++    }),
++  ],
++];
++
++const SOURCED = [
++  [
++    (signature, placed) => signature.candidates !== undefined && placed.key in signature.candidates,
++    (signature, placed) => ({ source: "candidates", completer: signature.candidates[placed.key] }),
++  ],
++  [
++    (signature, placed) =>
++      signature.input !== undefined &&
++      placed.property in signature.input.properties &&
++      "anyOf" in signature.input.properties[placed.property],
++    (signature, placed) => ({
++      source: "input",
++      members: signature.input.properties[placed.property].anyOf
++        .filter((member) => Object.hasOwn(member, "const"))
++        .map((member) => member.const),
++    }),
++  ],
++  [() => true, () => null],
++];
++
++export const asked = (catalog, draft) => {
++  const [head, ...rest] = draft.slice(1).split(" ");
++  const typed = stepped(head).concat(head.endsWith("/") ? [""] : []);
++  const [signature] = catalog
++    .filter((candidate) => reached(candidate, typed))
++    .sort((a, b) => parameters(a) - parameters(b));
++  if (signature === undefined) return null;
++  const words = [...rest.slice(0, -1).filter((word) => word !== ""), ...rest.slice(-1)];
++  const held = {
++    signature,
++    typed,
++    words,
++    steps: stepped(signature.nature),
++    keys: positional(signature),
++    said: words.filter((word) => !word.startsWith("--")),
++  };
++  const placed = PLACED.find(([test]) => test(held))[1](held);
++  if (placed === null) return null;
++  const sourced = SOURCED.find(([test]) => test(signature, placed))[1](signature, placed);
++  if (sourced === null) return null;
++  return {
++    nature: signature.nature,
++    parameter: placed.key,
++    filter: placed.filter,
++    ticked: placed.ticked,
++    ...sourced,
++  };
++};
+--- a/systems/ghost/gestalten/shard/keymap.js	2026-11-12 17:16:18.057857923 +0100
++++ b/systems/ghost/gestalten/shard/keymap.js	2026-12-01 17:19:36.730049633 +0100
+@@ -26,7 +26,7 @@
+ 
+ const args = (input) => ARGS.find(([test]) => test(input))[1](input);
+ 
+-const row = (steps) => ({ nature: line(steps), valence: steps.at(-1).valence, chord: chord(steps) === null ? "" : chord(steps), options: options(steps.at(-1).input), args: args(steps.at(-1).input), input: steps.at(-1).input });
++const row = (steps) => ({ nature: line(steps), valence: steps.at(-1).valence, chord: chord(steps) === null ? "" : chord(steps), options: options(steps.at(-1).input), args: args(steps.at(-1).input), input: steps.at(-1).input, candidates: steps.at(-1).candidates });
+ 
+ export const catalog = (repl) =>
+   steer.trie.fold(repl, {
+--- a/systems/ghost/tests/gestalten/belt/catalog.test.js	2026-11-17 19:59:03.082445632 +0100
++++ b/systems/ghost/tests/gestalten/belt/catalog.test.js	2026-12-01 17:19:36.730542964 +0100
+@@ -1,4 +1,4 @@
+-import { specimen } from "@vivalence/typology";
++import { Vector, specimen, v } from "@vivalence/typology";
+ import * as ghost from "@vivalence/ghost";
+ 
+ const NATURES = ["/modes", "/mode", "/mode/close", "/theme", "/frame/mode", "/model", "/dock/more"];
+@@ -59,3 +59,94 @@
+     specimen.expect(ghost.belt.catalog.pathing(LOADING, "/mode chat", () => REFERENCES)).toBe(null);
+   });
+ });
++
++const SIDES = ["left", "right"];
++const VIEWS = ["full", "docked", "closed"];
++
++const SIGNED = ghost.shard.keymap.catalog(
++  new Vector()
++    .open({ nature: "/tier", valence: "one finite set", input: v.object({ tier: v.enum(["frugal", "fast"]) }) }, () => {})
++    .open(
++      {
++        nature: "/mode",
++        valence: "move the thread",
++        input: v.object({ reference: v.string(), slug: v.string().optional() }),
++        candidates: { reference: "mode", "--slug": "mode" },
++      },
++      () => {},
++    )
++    .open(
++      { nature: "/dock", valence: "two finite sets", input: v.object({ side: v.enum(SIDES), view: v.enum(VIEWS) }) },
++      () => {},
++    )
++    .open(
++      {
++        nature: "/primer/load",
++        valence: "many of one set",
++        input: v.object({ references: v.array(v.string()) }),
++        candidates: { references: "primer" },
++      },
++      () => {},
++    )
++    .open({ nature: "/quit", valence: "no input" }, () => {})
++    .open({ nature: "buffer", valence: "current buffer" }, () => {})
++    .open({ nature: "buffer/new", valence: "a literal step beside a parameter" }, () => {})
++    .open(
++      { nature: "buffer/:buffer", valence: "a buffer of this thread", candidates: { ":buffer": "buffer" } },
++      () => {},
++    ),
++);
++
++const completer = (nature, parameter, filter, name, ticked = []) => ({
++  nature,
++  parameter,
++  filter,
++  ticked,
++  source: "candidates",
++  completer: name,
++});
++
++const enumerated = (nature, parameter, filter, members) => ({
++  nature,
++  parameter,
++  filter,
++  ticked: [],
++  source: "input",
++  members,
++});
++
++const DRAFTS = [
++  ["/tier fa", enumerated("/tier", "tier", "fa", ["frugal", "fast"])],
++  ["/tier ", enumerated("/tier", "tier", "", ["frugal", "fast"])],
++  ["/mode chess", completer("/mode", "reference", "chess", "mode")],
++  ["/mode chess teacher", completer("/mode", "reference", "chess teacher", "mode")],
++  ["/mode chess --slug=dew", completer("/mode", "--slug", "dew", "mode")],
++  ["/mode --slug=dew chess", completer("/mode", "reference", "chess", "mode")],
++  ["/dock left ", enumerated("/dock", "view", "", VIEWS)],
++  ["/dock left do", enumerated("/dock", "view", "do", VIEWS)],
++  ["/dock  left  do", enumerated("/dock", "view", "do", VIEWS)],
++  ["/primer/load dewey", completer("/primer/load", "references", "dewey", "primer")],
++  ["/primer/load /runtime/fs voi", completer("/primer/load", "references", "voi", "primer", ["/runtime/fs"])],
++  ["@buffer/oct", completer("/buffer/:buffer", ":buffer", "oct", "buffer")],
++  ["@buffer/", completer("/buffer/:buffer", ":buffer", "", "buffer")],
++  ["@buffer/new", null],
++  ["@buffer", null],
++  ["/tier", null],
++  ["/mode chess --sl", null],
++  ["/mode chess --tone=warm", null],
++  ["/quit now", null],
++  ["/nothing x", null],
++];
++
++specimen.describe("belt.catalog.asked — a draft names the parameter under the cursor, its filter and its set", () => {
++  for (const [draft, expected] of DRAFTS)
++    specimen.it(`"${draft}"`, () => {
++      specimen.expect(ghost.belt.catalog.asked(SIGNED, draft)).toEqual(expected);
++    });
++
++  specimen.it("the catalog is not mutated", () => {
++    const before = JSON.stringify(SIGNED);
++    for (const [draft] of DRAFTS) ghost.belt.catalog.asked(SIGNED, draft);
++    specimen.expect(JSON.stringify(SIGNED)).toBe(before);
++  });
++});
+--- a/systems/ghost/tests/gestalten/shard/keymap.test.js	2026-10-26 15:59:41.567605521 +0100
++++ b/systems/ghost/tests/gestalten/shard/keymap.test.js	2026-12-01 17:19:36.730778838 +0100
+@@ -27,3 +27,10 @@
+     .open({ nature: "/split", valence: "the share", input: v.object({ share: v.number().desc("A share. Example: 0.5") }) }, () => "split");
+   specimen.expect(ghost.shard.keymap.catalog(repl).map((entry) => [entry.nature, entry.options])).toEqual([["/dock", ["left", "closed"]], ["/split", []]]);
+ });
++
++specimen.it("catalog carries a command's candidates, absent where none is declared", () => {
++  const repl = new Vector()
++    .open({ nature: "/mode", valence: "move", candidates: { reference: "mode" } }, () => "moved")
++    .open({ nature: "/quit", valence: "leave" }, () => "left");
++  specimen.expect(ghost.shard.keymap.catalog(repl).map((entry) => entry.candidates)).toEqual([{ reference: "mode" }, undefined]);
++});
+--- a/systems/runtime/gestalten/stickers.js	2026-12-01 19:03:25.450596232 +0100
++++ b/systems/runtime/gestalten/stickers.js	2026-12-01 17:53:18.453977878 +0100
+@@ -1,4 +1,4 @@
+-import { fromm, Signal, steer, Vector } from "@vivalence/typology";
++import { belt, fromm, shard, Signal, steer, Vector } from "@vivalence/typology";
+ import { primer } from "./tools/primer.js";
+ 
+ export const stickers = new Vector()
+@@ -14,7 +14,25 @@
+   )
+   .open(
+     {
++      nature: "buffer/:buffer",
++      valence: "buffers of this thread: an index, a name, a range, -1 for the last, several by comma. Example: @buffer/0,4",
++      candidates: { ":buffer": "buffer" },
++    },
++    async (ctx) => {
++      const found = await steer.dispatch.execute(
++        shard.candidates,
++        { ...ctx, input: { typed: ctx.params.buffer } },
++        new Signal("buffer"),
++      );
++      const held = belt.candidate.select(found.candidates, ctx.params.buffer);
++      if (held.length === 0) throw new Error(`no buffer of this thread matches ${ctx.params.buffer}`);
++      ctx.turn.buffers.add(await ctx.entities.buffer.find({ id: { $in: held.map((candidate) => candidate.id) } }));
++    },
++  )
++  .open(
++    {
+       nature: "primer/(.*)",
++      candidates: { "*": "primer" },
+       valence: "a primer by its reference, loaded into this thread",
+     },
+     async (ctx) => {
+--- a/systems/runtime/tests/harness.sticking.test.js	2026-12-01 19:03:25.450727275 +0100
++++ b/systems/runtime/tests/harness.sticking.test.js	2026-12-01 17:53:18.454156836 +0100
+@@ -1,4 +1,4 @@
+-import { Mode, Path, shape, shard, specimen, v, Vector } from "@vivalence/typology";
++import { Mode, Path, shape, shard, Signal, specimen, steer, v, Vector } from "@vivalence/typology";
+ import { Runtime, ThreadEntity, traits } from "@vivalence/runtime";
+ import { create } from "./scenarios/cortex.js";
+ import { textTurn } from "./scenarios/fixtures.js";
+@@ -37,6 +37,12 @@
+   { text: "@finn then @buffer", seat: "framed", buffers: 1, primed: {}, faults: 1 },
+   { text: "@buffer", seat: "unframed", buffers: 0, primed: {}, faults: 1 },
+   { text: "@buffer", seat: "absent", buffers: 0, primed: {}, faults: 1 },
++  { text: "see @buffer/0", seat: "absent", buffers: 1, primed: {}, faults: 0 },
++  { text: "see @buffer/-1.", seat: "absent", buffers: 1, primed: {}, faults: 0 },
++  { text: "see @buffer/0:1", seat: "absent", buffers: 1, primed: {}, faults: 0 },
++  { text: "see @buffer/0,-1", seat: "absent", buffers: 1, primed: {}, faults: 0 },
++  { text: "see @buffer/dewey", seat: "absent", buffers: 1, primed: {}, faults: 0 },
++  { text: "see @buffer/99", seat: "absent", buffers: 0, primed: {}, faults: 1 },
+ ];
+ 
+ let scenario;
+@@ -129,5 +135,31 @@
+     const stripped = JSON.parse(JSON.stringify(shape.strip(dewey.stickers)));
+     specimen.expect(Object.keys(stripped.branches).sort()).toEqual(["buffer", "primer"]);
+     specimen.expect(stripped.branches.buffer.effect.valence).toBe("current buffer");
++    specimen.expect(stripped.branches.buffer.branches[":buffer"].effect.candidates).toEqual({ ":buffer": "buffer" });
++    specimen.expect(stripped.branches.primer.branches["(.*)"].effect.candidates).toEqual({ "*": "primer" });
++  });
++
++  specimen.it("the candidates vector answers a mikro repository and a vector in the Found schematic", async () => {
++    const stripped = JSON.parse(JSON.stringify(shape.strip(shard.candidates)));
++    specimen.expect(Object.keys(stripped.branches).sort()).toEqual(["buffer", "literal", "note", "primer", "tool"]);
++    const { thread, buffer } = await seated("absent");
++    const found = await steer.dispatch.execute(
++      shard.candidates,
++      { entities: scenario.entities, thread, input: { typed: "" } },
++      new Signal("buffer"),
++    );
++    specimen.expect([...v.faults(v.primitives.signatures.Found, found)]).toEqual([]);
++    specimen.expect(found.count).toBe(1);
++    specimen.expect(found.candidates[0].id).toBe(buffer.id);
++    specimen.expect(found.candidates[0].slug).toBe(String(buffer.index));
++    const primers = await steer.dispatch.execute(
++      shard.candidates,
++      { primer: new Vector().open({ nature: "/tactics/voice", valence: "the voice" }, "VOICE"), input: { typed: "" } },
++      new Signal("primer"),
++    );
++    specimen.expect([...v.faults(v.primitives.signatures.Found, primers)]).toEqual([]);
++    specimen.expect(primers.candidates).toEqual([
++      { candidate: "signature", type: "primer", reference: "/tactics/voice", valence: "the voice", matched: [] },
++    ]);
+   });
+ });

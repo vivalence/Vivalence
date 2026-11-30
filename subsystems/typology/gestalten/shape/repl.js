@@ -19,6 +19,7 @@ export const repl = (send) => (path, declared) => [
     chord: declared.chord,
     rank: declared.rank,
     input: declared.input,
+    candidates: declared.candidates,
   },
   (ctx) => send(ctx.signal),
 ];

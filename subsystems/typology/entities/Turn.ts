@@ -4,7 +4,7 @@ import { v } from "../schematics/index.js";
 import { DataRepository, DataEntity, DataSchema } from "./index.ts";
 import { ModeEntity } from "./index.ts";
 import { ThreadEntity } from "./index.ts";
-import { BufferEntity, FileEntity, NoteEntity } from "./index.ts";
+import { BufferEntity, FileEntity, LiteralEntity, NoteEntity, SymbolEntity } from "./index.ts";
 
 export class TurnRepository extends DataRepository {
   async create({ thread, ...fields }: any, options?) {
@@ -56,6 +56,8 @@ export class TurnEntity extends DataEntity {
   mode?: Rel<ModeEntity>;
   buffers = new Collection<BufferEntity>(this);
   files = new Collection<FileEntity>(this);
+  literals = new Collection<LiteralEntity>(this);
+  symbols = new Collection<SymbolEntity>(this);
   notes = new Collection<NoteEntity>(this);
 
   [EntityRepositoryType]?: TurnRepository;
@@ -126,6 +128,22 @@ export const TurnSchema = new EntitySchema<TurnEntity, DataEntity>({
       pivotTable: "turn_files",
       joinColumns: ["turn_id"],
       inverseJoinColumns: ["file_id"],
+    },
+    literals: {
+      kind: "m:n",
+      entity: () => LiteralEntity,
+      owner: true,
+      pivotTable: "turn_literals",
+      joinColumns: ["turn_id"],
+      inverseJoinColumns: ["literal_id"],
+    },
+    symbols: {
+      kind: "m:n",
+      entity: () => SymbolEntity,
+      owner: true,
+      pivotTable: "turn_symbols",
+      joinColumns: ["turn_id"],
+      inverseJoinColumns: ["symbol_id"],
     },
     notes: { kind: "1:m", entity: () => NoteEntity, mappedBy: (note) => note.turn },
   },

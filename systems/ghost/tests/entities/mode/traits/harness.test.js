@@ -11,7 +11,7 @@ const runtime = (ear, voice = false) => {
 
 const attached = async (ear, voice) => {
   const mode = { connection: new Connection(new Url("http://probe.invalid"), {}), metadata: {}, repl: new Vector() };
-  mode.connection.call = async () => ({ references: runtime(ear, voice) });
+  mode.connection.call = async () => ({ faculties: runtime(ear, voice) });
   await HARNESS(mode, { client: { runtime: { entities: { em: { repositoryMap: {} } } } } });
   return { mode, lines: steer.trie.leaves(mode.repl).map((entry) => `/${entry.steps.map((step) => step.nature).join("/")}`) };
 };

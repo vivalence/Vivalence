@@ -168,7 +168,7 @@ sh .ikiro/reference/channel-media/replay.sh <copy> 1   # then the suites, then 2
 What the suites do not prove:
 
 - Of anima's fifteen test files that touch a cortex or its world, fourteen are red in the tree before this change and as red after, same error lines; one is green both times. A break hidden behind them is not excluded.
-- =commons/fixtures/testing/hal/stub= · =commons/editors/darkroom= · =commons/instances/hello-world= are red before and after, same lines (=.ikiro/known-issues.org=, =commons-suites-red-at-base=).
+- =commons/fixtures/testing/hal/stub= · =commons/editors/vivid= · =commons/instances/hello-world= are red before and after, same lines (=.ikiro/known-issues.org=, =commons-suites-red-at-base=).
 - No live provider was called. Deepgram's file endpoint is read off its docs (=POST /v1/listen=, raw body, =results.channels[0].alternatives[0].transcript=), never called; its docs name ogg · mp3 · mp4 · aac, not amr.
 - After 7 a =verbatim.stream= call without =source= passes the gate and fails inside the faculty; a speech render's input chars are the provider's report, no longer the cortex's count.
 - The seam reads what a part declares, never its bytes: a lying mime, a duration, a picture's dimensions are not held (=.ikiro/known-issues.org=, =channel-seam-trusts-a-declared-mime=).

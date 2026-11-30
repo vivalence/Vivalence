@@ -1,0 +1,47 @@
+--- a/systems/runtime/gestalten/stickers.js
++++ b/systems/runtime/gestalten/stickers.js
+@@ -1,5 +1,6 @@
+ import { belt, fromm, shard, Signal, steer, Vector } from "@vivalence/typology";
+ import { primer } from "./tools/primer.js";
++import * as reference from "./reference/index.js";
+ 
+ export const stickers = new Vector()
+   .open(
+@@ -33,11 +34,21 @@
+     {
+       nature: "primer/(.*)",
+       candidates: { "*": "primer" },
+-      valence: "a primer by its reference, loaded into this thread",
++      valence: "primers this thread can load, into it: a reference, a part of one, several by comma. Example: @primer/voice",
+     },
+     async (ctx) => {
+-      const references = [fromm.params(ctx.params).path.absolute];
+-      const loaded = await steer.dispatch.execute(primer, { ...ctx, input: { references } }, new Signal("/primer/load"));
+-      if (loaded.output.missed.length > 0) throw new Error(`no primer at ${references}`);
++      const typed = fromm.params(ctx.params).path.absolute;
++      const loadable = new Vector();
++      for (const entry of reference.found(ctx, "/", (held) => held.primer))
++        reference.section(ctx, loadable, entry, "eager");
++      const found = await steer.dispatch.execute(
++        shard.candidates,
++        { ...ctx, primer: loadable, input: { typed } },
++        new Signal("primer"),
++      );
++      const held = belt.candidate.select(found.candidates, typed);
++      if (held.length === 0) throw new Error(`no primer this thread can load matches ${typed}`);
++      const references = held.map((candidate) => candidate.reference);
++      await steer.dispatch.execute(primer, { ...ctx, input: { references } }, new Signal("/primer/load"));
+     },
+   );
+--- a/systems/runtime/tests/harness.sticking.test.js
++++ b/systems/runtime/tests/harness.sticking.test.js
+@@ -33,6 +33,9 @@
+   { text: "mail me at finn@buffer", seat: "framed", buffers: 0, primed: {}, faults: 0 },
+   { text: "read @primer/tactics/harvest/archivist first", seat: "framed", buffers: 0, primed: { [`${HARVEST}/archivist`]: "eager" }, faults: 0 },
+   { text: "@buffer with @primer/tactics/harvest/archivist.", seat: "framed", buffers: 1, primed: { [`${HARVEST}/archivist`]: "eager" }, faults: 0 },
++  { text: "read @primer/archivist first", seat: "framed", buffers: 0, primed: { [`${HARVEST}/archivist`]: "eager" }, faults: 0 },
++  { text: "read @primer/harvest/arch first", seat: "absent", buffers: 0, primed: { [`${HARVEST}/archivist`]: "eager" }, faults: 0 },
++  { text: "read @primer/nothing-here first", seat: "absent", buffers: 0, primed: {}, faults: 1 },
+   { text: "ask @finn about it", seat: "framed", buffers: 0, primed: {}, faults: 1 },
+   { text: "@finn then @buffer", seat: "framed", buffers: 1, primed: {}, faults: 1 },
+   { text: "@buffer", seat: "unframed", buffers: 0, primed: {}, faults: 1 },

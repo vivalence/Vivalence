@@ -194,7 +194,7 @@ export function Modeline() {
   return (
     <parts.Bar
       entity={{ label: thread() === null ? UNCLAIMED : thread().word, mode: thread() === null ? UNCLAIMED : reference(thread().mode) }}
-      harness={{ tier: String(held().tier), effort: String(held().effort), pct: contexted(world().turns, held().model).pct, ...belt.harness.tallied(thread()) }}
+      harness={{ tier: String(held().tier), effort: String(held().effort), pct: contexted(world().turns, held().model).pct, ...belt.harness.tallied(thread(), world().modes) }}
       activity={spoken(owned(world()))}
       voice={voice}
       display={{ view: world().terminal.dock.view, align: world().terminal.dock.align, lens: world().terminal.dock.lens.join(" · ") }}

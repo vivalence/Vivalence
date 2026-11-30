@@ -1,0 +1,115 @@
+--- a/systems/anima/src/skins/chrome/panels/repl/repl.jsx
++++ b/systems/anima/src/skins/chrome/panels/repl/repl.jsx
+@@ -101,6 +101,50 @@
+   return ENTER.find(([test]) => test(held))[1](app, terminal, held);
+ };
+ 
++const typing = (app, terminal, draft) => {
++  app.bridge.$draft.set(draft);
++  app.bridge.$selected.set(0);
++  if (belt.catalog.worded(draft) !== null) return;
++  terminal.repl.dispatch("/repl/close").catch((error) => terminal.controller.stdout.fault(error));
++};
++
++const spaced = (app, terminal, { typed }) => typing(app, terminal, `${typed} `);
++
++const SPACE = [
++  [({ path }) => path !== null, spaced],
++  [
++    ({ chosen }) => chosen !== null && chosen.items.length > 0,
++    (app, terminal, { chosen, selected }) =>
++      complete(app, terminal, clamped(selected, chosen.items.length)),
++  ],
++  [({ chosen }) => chosen !== null, spaced],
++  [({ asked }) => asked !== null, spaced],
++  [({ listed }) => listed.length === 0, spaced],
++  [({ typed }) => belt.catalog.word(typed).includes(" "), spaced],
++  [
++    ({ listed, selected, typed }) => listed[clamped(selected, listed.length)].fill === typed,
++    spaced,
++  ],
++  [
++    () => true,
++    (app, terminal, { listed, selected }) =>
++      complete(app, terminal, clamped(selected, listed.length)),
++  ],
++];
++
++export const space = (app, terminal, catalog, typed) => {
++  const modes = app.client.runtime.entities.mode.$entities.get();
++  const held = {
++    typed,
++    path: pathed(catalog, typed, terminal.thread, modes),
++    chosen: choosing(catalog, typed, terminal.thread, modes, terminal.repl.candidates),
++    asked: belt.catalog.asked(catalog, typed),
++    listed: rows(catalog, typed),
++    selected: app.bridge.selected,
++  };
++  return SPACE.find(([test]) => test(held))[1](app, terminal, held);
++};
++
+ const Listed = (props) => {
+   const app = ambient.app.consume();
+   const terminal = ambient.terminal.consume();
+@@ -113,12 +157,10 @@
+       terminal.repl.ask(text).catch((error) => terminal.controller.stdout.fault(error)),
+     ),
+   );
+-  const drafted = (text) => {
+-    app.bridge.$draft.set(belt.catalog.reword(typed(), text));
+-    app.bridge.$selected.set(0);
+-    if (belt.catalog.worded(app.bridge.draft) !== null) return;
+-    terminal.repl.dispatch("/repl/close").catch((error) => terminal.controller.stdout.fault(error));
+-  };
++  const drafted = (text) =>
++    text === `${belt.catalog.word(typed())} `
++      ? space(app, terminal, props.catalog, typed())
++      : typing(app, terminal, belt.catalog.reword(typed(), text));
+   const chooser = () => choosing(props.catalog, typed(), terminal.thread, app.client.runtime.entities.mode.$entities.get(), candidates());
+   const listed = () => rows(props.catalog, typed());
+   return (
+--- a/systems/anima/tests/stickers.test.js
++++ b/systems/anima/tests/stickers.test.js
+@@ -245,6 +245,42 @@
+     rig.close();
+   });
+ 
++  specimen.it("space accepts the highlighted row: /mo becomes /mode and lists the modes, /mode fra the pick", async () => {
++    const { rig, bridge, dispatched, faults } = seated();
++    await typed(dockInput(rig), "/");
++    await typed(replInput(rig), "/mo");
++    await typed(replInput(rig), "/mo ");
++    specimen.expect([bridge.draft, texts(rig, ".chooser .crow")])
++      .toEqual(["/mode ", ["coach/practice", "teacher/francesca"]]);
++    await typed(replInput(rig), "/mode fra");
++    await typed(replInput(rig), "/mode fra ");
++    specimen.expect([bridge.draft, bridge.focus])
++      .toEqual(["/mode teacher/francesca ", "repl.input"]);
++    specimen.expect(dispatched.filter((line) => line.startsWith("/mode"))).toEqual([]);
++    specimen.expect(faults).toEqual([]);
++    rig.close();
++  });
++
++  specimen.it("space types itself when nothing fills: after a whole command, after its words, in a turn's sticker it closes", async () => {
++    const commanded = seated();
++    await typed(dockInput(commanded.rig), "/");
++    await typed(replInput(commanded.rig), "/dock");
++    await typed(replInput(commanded.rig), "/dock ");
++    await typed(replInput(commanded.rig), "/dock lef");
++    await typed(replInput(commanded.rig), "/dock lef ");
++    specimen.expect(commanded.bridge.draft).toBe("/dock lef ");
++    specimen.expect(commanded.faults).toEqual([]);
++    commanded.rig.close();
++    const stuck = seated();
++    await typed(dockInput(stuck.rig), "look at @");
++    await typed(replInput(stuck.rig), "@bu");
++    await typed(replInput(stuck.rig), "@bu ");
++    specimen.expect([stuck.bridge.draft, replInput(stuck.rig), stuck.bridge.focus])
++      .toEqual(["look at @buffer ", null, "dock.input"]);
++    specimen.expect(stuck.faults).toEqual([]);
++    stuck.rig.close();
++  });
++
+   specimen.it("deleting the @ in the repl closes it; the turn keeps what is left", async () => {
+     const { rig, bridge, faults } = seated();
+     await typed(dockInput(rig), "look at @");

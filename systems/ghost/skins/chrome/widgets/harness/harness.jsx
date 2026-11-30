@@ -47,7 +47,8 @@ function Entry(props) {
 export function Harness(props) {
   const terminal = ambient.terminal.consume();
   const thread = from(terminal.$thread);
-  const map = () => belt.harness.served(thread());
+  const modes = from(terminal.client.runtime.entities.mode.$entities);
+  const map = () => belt.harness.served(thread(), modes());
   return (
     <box style={{ flexDirection: "column", backgroundColor: props.palette.planeLift }}>
       <Heading palette={props.palette} label="tools" count={belt.harness.counted(map().TOOLED)} />

@@ -45,7 +45,11 @@ const DELTA = {
 
 const served = (ctx, delta, slugging = "deep") => {
   const home = gestalten.reference.home(ctx);
-  const index = gestalten.reference.index(ctx);
+  const held = gestalten.reference.modes(ctx);
+  const index = {
+    TOOLED: held.filter((entry) => entry.mode.tools).flatMap((entry) => gestalten.reference.listed(entry.mode.tools, entry.reference)),
+    PRIMED: held.filter((entry) => entry.mode.primer).flatMap((entry) => gestalten.reference.listed(entry.mode.primer, entry.reference)),
+  };
   return {
     home,
     TOOLED: belt.reference.fold(delta.TOOLED, home, index.TOOLED, slugging),
@@ -114,7 +118,7 @@ specimen.describe("the served map — index × thread delta × home, folded by t
     const homes = await world();
     const ctx = { ...homes.francesca, thread: { trait: { HARNESSED: { slugging: "deep" } } } };
     const reference = "/daemon/education/mode/teacher/francesca/drills/conjugation";
-    const listed = gestalten.reference.index(ctx).PRIMED.find((entry) => entry.reference === reference);
+    const listed = gestalten.reference.listed(ctx.mode.primer, gestalten.reference.home(ctx)).find((entry) => entry.reference === reference);
     const reached = gestalten.reference.found(ctx, reference, (mode) => mode.primer);
     console.log(JSON.stringify({ listed, reached: reached.map((entry) => ({ reference: entry.reference, valence: entry.pattern.valence })) }, null, 2));
     specimen.expect(listed).toEqual({ reference, valence: "verb tables", load: "eager" });

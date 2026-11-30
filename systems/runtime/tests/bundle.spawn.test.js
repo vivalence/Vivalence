@@ -21,6 +21,21 @@ const SOURCE = [
   "</style>",
 ].join("\n");
 
+const PAGE = [
+  "<style>",
+  "  .spawned { height: 100%; overflow-y: auto; }",
+  "</style>",
+  "",
+  '<div class="spawned"><h1></h1></div>',
+  "",
+  '<script type="module">',
+  "  export default (target, { buffer }) => {",
+  '    const title = target.querySelector("h1");',
+  "    return { destroy: buffer.$data.subscribe((data) => (title.textContent = data.title)) };",
+  "  };",
+  "</script>",
+].join("\n");
+
 let scenario;
 let mode;
 let directory;
@@ -78,6 +93,32 @@ specimen.describe("surfaces bundled through the repository verb", { sanitizeReso
     specimen.expect(surface.files.getItems().map((file) => file.path).sort()).toEqual([`bundle/${stem}.dom.svelte`, `bundle/${stem}.dom.svelte.mjs`]);
     specimen.expect(await scenario.scoped((em) => em.fork().count(FileEntity, { surface: surface.id }))).toBe(2);
     specimen.expect(await scenario.scoped((em) => em.fork().count(SurfaceEntity, { slug: "spawned" }))).toBe(1);
+  });
+
+  specimen.it("a page of html bundles the same way: the kept source, the compile, and a mount that hands its script the shadow root", async () => {
+    const surface = await scenario.scoped(async (em) => {
+      const row = await scenario.daemon.entities.surface.generate({ mode: mode.entity.id, slug: "paged", mime: mime.dom.html, source: PAGE }, { bundler });
+      return await em.fork().findOneOrFail(SurfaceEntity, { id: row.id }, { populate: ["files"] });
+    });
+    const stem = (await crypto.digest(PAGE)).slice(0, 16);
+    specimen.expect([surface.slug, surface.mime, surface.entry]).toEqual(["paged", mime.dom.html, `bundle/${stem}.dom.html.mjs`]);
+    const files = surface.files.getItems().sort((a, b) => (a.path < b.path ? -1 : 1));
+    specimen.expect(files.map((file) => [file.path, file.mime])).toEqual([
+      [`bundle/${stem}.dom.html`, mime.dom.html],
+      [`bundle/${stem}.dom.html.mjs`, mime.javascript],
+    ]);
+    specimen.expect(await Deno.readTextFile(files[0].mount)).toBe(PAGE);
+
+    const url = URL.createObjectURL(new Blob([await Deno.readTextFile(files[1].mount)], { type: "text/javascript" }));
+    const mount = (await import(url)).default;
+    URL.revokeObjectURL(url);
+    const title = {};
+    const shadow = { innerHTML: "", querySelector: () => title };
+    const data = { title: "Spawned" };
+    const handle = mount({ attachShadow: () => shadow }, { buffer: { $data: { subscribe: (listener) => (listener(data), () => (title.textContent = null)) } } });
+    specimen.expect(title.textContent).toBe(data.title);
+    handle.destroy();
+    specimen.expect([title.textContent, shadow.innerHTML]).toEqual([null, ""]);
   });
 
   specimen.it("a buffer carries no bundle (m87 ruling 20): the row round-trips with its data and the json kind", async () => {

@@ -1,5 +1,6 @@
 import { describe, it, beforeAll, afterAll } from "@std/testing/bdd";
 import { expect } from "@std/expect";
+import { join } from "@std/path";
 import { v, crypto, mime } from "@vivalence/typology";
 import esbuild from "esbuild";
 import paladin from "../mod.js";
@@ -54,6 +55,58 @@ const SCENE = [
   "</script>",
   "",
   "<div transition:fade><Text>{shown} {REVISION} {parts.meter.CAUTION}</Text></div>",
+].join("\n");
+
+const IMPORTS = JSON.parse(await Deno.readTextFile(new URL("../../../import_map.json", import.meta.url))).imports;
+
+const EDITOR = [
+  `import { EditorState } from "${IMPORTS["@codemirror/state"]}";`,
+  'import { EditorView } from "@codemirror/view";',
+  'import { mime } from "@vivalence/typology";',
+  "",
+  "export default (element) => {",
+  "  const view = new EditorView({ parent: element, state: EditorState.create({ doc: mime.dom.solid }) });",
+  "  return { destroy: () => view.destroy() };",
+  "};",
+].join("\n");
+
+const PATH = [
+  "<script>",
+  `  import { join } from "${IMPORTS["@std/path"]}";`,
+  "  let { root } = $props();",
+  "</script>",
+  "",
+  '<p>{join(root, "bundle")}</p>',
+].join("\n");
+
+const FACE = [
+  `import { join } from "${IMPORTS["@std/path"]}";`,
+  'import { createSignal } from "solid-js";',
+  "",
+  'export default () => [typeof createSignal, join("tty", "face")];',
+].join("\n");
+
+const SHEET = ".page{display:grid}";
+const MARKUP = '<h1 class="page"></h1>';
+const BESIDE = "by src";
+const PAGE = [
+  '<link rel="stylesheet" href="page.css">',
+  MARKUP,
+  '<script type="module" src="page.js"></script>',
+  '<script type="module">',
+  '  import { mime } from "@vivalence/typology";',
+  "",
+  "  export default (target, { mounted }) => {",
+  "    mounted.push([mime.html, target]);",
+  "    return { destroy: () => mounted.pop() };",
+  "  };",
+  "</script>",
+].join("\n");
+const PAGE_SCRIPT = [
+  "export default (target, { mounted }) => {",
+  `  mounted.push([${JSON.stringify(BESIDE)}, target]);`,
+  "  return { destroy: () => mounted.pop() };",
+  "};",
 ].join("\n");
 
 const named = (artifact) =>
@@ -171,6 +224,48 @@ describe("paladin.bundle", { sanitizeResources: false, sanitizeOps: false }, () 
     await expect(bundler.bundle({ mime: mime.dom.svelte, entry })).rejects.toThrow('"svelte/compiler" is no member');
   });
 
+  it("a dom entry bundles what it imports by URL, beside a bare import of the same package", async () => {
+    await Deno.writeTextFile(`${directory}/Editor.jsx`, EDITOR);
+    await Deno.writeTextFile(`${directory}/Path.svelte`, PATH);
+    const editor = await bundler.bundle({ mime: mime.dom.solid, entry: `${directory}/Editor.jsx` });
+    const path = await bundler.bundle({ mime: mime.dom.svelte, entry: `${directory}/Path.svelte` });
+    const artifact = (await bundler.serve(editor.entries[0].mount)).text;
+
+    expect(named(artifact).filter((specifier) => !MEMBERS.includes(specifier))).toEqual([]);
+    expect([...artifact.matchAll(/class _?EditorState\d* \{/g)]).toHaveLength(1);
+    expect(artifact).not.toContain("@mikro-orm");
+    const members = named((await bundler.serve(path.entries[0].mount)).text);
+    expect(members.filter((specifier) => !MEMBERS.includes(specifier))).toEqual([]);
+  });
+
+  it("a URL import of a package a member ships fails loud at the bundle", async () => {
+    const signal = `${directory}/Signal.jsx`;
+    await Deno.writeTextFile(signal, `import { createSignal } from "${IMPORTS["solid-js"]}";\nexport default () => createSignal;\n`);
+    await expect(bundler.bundle({ mime: mime.dom.solid, entry: signal })).rejects.toThrow(`"${IMPORTS["solid-js"]}" is no member`);
+    const revision = `${directory}/Revision.svelte`;
+    await Deno.writeTextFile(revision, `<script>\n  import { REVISION } from "${IMPORTS.three}";\n</script>\n\n<p>{REVISION}</p>\n`);
+    await expect(bundler.bundle({ mime: mime.dom.svelte, entry: revision })).rejects.toThrow(`"${IMPORTS.three}" is no member`);
+  });
+
+  it("a dom entry names what it imports by URL", async () => {
+    await Deno.writeTextFile(`${directory}/Named.jsx`, EDITOR);
+    await Deno.writeTextFile(`${directory}/Named.svelte`, PATH);
+    expect(await paladin.bundle.imported(mime.dom.solid, `${directory}/Named.jsx`)).toEqual([IMPORTS["@codemirror/state"]]);
+    expect(await paladin.bundle.imported(mime.dom.svelte, `${directory}/Named.svelte`)).toEqual([IMPORTS["@std/path"]]);
+  });
+
+  it("a tty entry carries what it imports by URL and leaves its packages bare", async () => {
+    const entry = `${directory}/Face.jsx`;
+    await Deno.writeTextFile(entry, FACE);
+    const bundle = await bundler.bundle({ mime: mime.tty.solid, entry });
+    const artifact = (await bundler.serve(bundle.entries[0].mount)).text;
+
+    expect(named(artifact)).toEqual(["solid-js"]);
+    const url = URL.createObjectURL(new Blob([artifact], { type: "text/javascript" }));
+    expect((await import(url)).default()).toEqual([typeof named, join("tty", "face")]);
+    URL.revokeObjectURL(url);
+  });
+
   it("the members build once: every member a file, every chunk a member names a file", async () => {
     const held = await paladin.bundle.members();
 
@@ -194,6 +289,31 @@ describe("paladin.bundle", { sanitizeResources: false, sanitizeOps: false }, () 
     expect(v.bundle.check(bundle.json)).toBe(true);
     const served = await bundler.serve(bundle.entries[0].mount);
     expect(served.text).toContain("innerHTML");
+  });
+
+  it("a page bundles its sheet, its script by src and its inline script; the mount paints a shadow root, hands it to each script in document order, and tears down", async () => {
+    await Deno.writeTextFile(`${directory}/page.css`, SHEET);
+    await Deno.writeTextFile(`${directory}/page.js`, PAGE_SCRIPT);
+    await Deno.writeTextFile(`${directory}/page.html`, PAGE);
+    const bundle = await bundler.bundle({ mime: mime.dom.html, entry: `${directory}/page.html` });
+    const artifact = (await bundler.serve(bundle.entries[0].mount)).text;
+
+    expect(named(artifact).filter((specifier) => !MEMBERS.includes(specifier))).toEqual([]);
+    const url = URL.createObjectURL(new Blob([artifact], { type: "text/javascript" }));
+    const mount = (await import(url)).default;
+    URL.revokeObjectURL(url);
+    const shadow = { innerHTML: "" };
+    const mounted = [];
+    const handle = mount({ attachShadow: () => shadow }, { mounted });
+    expect(shadow.innerHTML).toBe(`<style>${SHEET}</style>${MARKUP}`);
+    expect(mounted).toEqual([[BESIDE, shadow], [mime.html, shadow]]);
+    handle.destroy();
+    expect([shadow.innerHTML, mounted]).toEqual(["", []]);
+
+    const declared = await paladin.bundle.directory(directory, directory).bundle({ mime: mime.dom.html, mount: "page.html", name: "bundle/page.dom.html.mjs" });
+    expect(declared.sources.map((source) => source.path).sort()).toEqual(
+      [`${directory}/page.html`, `${directory}/page.css`, `${directory}/page.js`, `${directory}/bundle/page.dom.html.mjs`].sort(),
+    );
   });
 
   it("prune removes every hash-named build without its source; a surface's named bundle and every sourced page stay", async () => {
@@ -241,6 +361,7 @@ describe("paladin.bundle", { sanitizeResources: false, sanitizeOps: false }, () 
     expect(await refused(() => bundler.bundle({ mime: mime.tty.solid, source: "<box/>" }))).toBe(true);
     expect(await refused(() => bundler.bundle({ mime: mime.dom.svelte }))).toBe(true);
     expect(await refused(() => bundler.bundle({ mime: mime.dom.svelte, source: "<script>let { = $props();</script>" }))).toBe(true);
+    expect(await refused(() => bundler.bundle({ mime: mime.dom.html, source: "<script>let held = 1;</script>" }))).toBe(true);
     expect(await refused(() => bundler.inspect("f".repeat(64)))).toBe(true);
 
     const names = ["/../secrets", "/x.mjs", "/deadbeefdeadbeef.mjs", "/deadbeefdeadbeef.dom.svelte", `/${"0".repeat(16)}.svelte.mjs`, `/${"0".repeat(16)}.tty.solid.mjs`];

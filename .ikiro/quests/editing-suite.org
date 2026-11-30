@@ -1,0 +1,565 @@
+#+title: vega — every output an asset; a change is a decision folded over the assets; a render is a take found again by its stamp
+#+filetags: :vega:domain:literal:symbol:trait:asset:render:hallucination:timeline:graph:litegraph:comfyui:
+#+status: 12-09 — the package and its surfaces amen'd, Q5 ruled B; the editor built from his design inside the sketch, =reference/editing-suite/vega/=: 22 suites green, =fold.js= held by a mutation probe, the editor walked on real takes in a browser, the package booted in a private copy of the runtime. Q1 · Q3 · Q4 · Q6 · Q7 · Q8 open, and Q9 to Q20, which the build lands as their "(is)" and does not rule. 12-09 evening, on his /"just fucking do it"/: =@vega= tapped from the sketch into his registry, daemon =vega= in the localhost recipe, its 14 modes RUNNING on =:2501=; anima's dev server, alive since 11-29, serves an import map without =@vivalence/typology= until he restarts it.
+
+* ontology
+
+Four ontologies, one TOPOGRAPHICAL symbol each, the way =@assembly= ships =part · placement · step · guide=. An asset is what a thing IS; a use is one occurrence of it in another asset's time; a decision is one opinion over an asset or a use; a cut orders decisions over a subject. A take, one result, is no literal: it is a note on its asset, the way =@education= keeps =RETAINED= on its literal.
+
+| ontology | traits                                                      | layer | its assembly sibling |
+|----------+-------------------------------------------------------------+-------+----------------------|
+| asset    | LABELED · SOURCED · HALLUCINATED · PARAMETRIC · GRAPHED · FRAMED | ✓     | part                 |
+| use      | LABELED · PLACED · JOINED                                   |       | placement            |
+| decision | LABELED · DECIDED · ANNOTATED                               |       | step                 |
+| cut      | LABELED · SEQUENCED                                         |       | guide                |
+
+The recipe is how an asset is made. An asset carries one of five: two at once are refused, a new one replaces the old (Q4):
+
+| recipe       | made by                                      | its inputs                         | its take                          |
+|--------------+----------------------------------------------+------------------------------------+-----------------------------------|
+| SOURCED      | nothing: bytes that came in                   | none                               | the file itself                   |
+| HALLUCINATED | a faculty, from a prompt                     | =references[].asset=, by role      | what the faculty answers          |
+| PARAMETRIC   | a generator of ours, from params             | none                               | a title's bytes; an op — a crossfade, a grade — has none: the frame that applies it stamps the op's recipe |
+| GRAPHED      | a node graph: LiteGraph drawn, ComfyUI run    | every =node.asset= node            | the output port's result          |
+| FRAMED       | composition: the uses that name it as layer  | every use's =ref=                  | the interior, rendered            |
+
+The traits:
+
+| trait        | on       | what it carries                                                                 |
+|--------------+----------+---------------------------------------------------------------------------------|
+| PLACED       | use      | =layer · name · ref · track · at · span · active=; =params= an op's use: its own over the op's |
+| JOINED       | use      | worn by an op's use and by no other: the sibling uses it holds, a crossfade its two shots |
+| DECIDED      | decision | =target= and, per trait, the fields it replaces; what it leaves out stays      |
+| ANNOTATED    | decision | why                                                                             |
+| SEQUENCED    | cut      | =subject= · =sections[{ name, decisions }]= · =off=                             |
+| TAKEN        | note     | =stamp · file=; the stamp is the first 16 hex of the sha-256 over the folded recipe, the interior and every input's stamp; the note's =literal= is its asset, its slug =take.<stamp>=: never overwritten, found again by its stamp |
+| PORTED       | symbol   | a =node.*= type: =inputs · outputs · values=                                   |
+
+The vocabulary, proposed, unruled:
+
+| family    | on       | members                                                          |
+|-----------+----------+------------------------------------------------------------------|
+| =kind.*=  | asset    | =character · location · shot · sequence · film · voice · music · still= |
+| =source.*= | asset   | =camera · hallucinated · stock · generated=                      |
+| =op.*=    | use      | =crossfade · grade · mask=: what a FRAMED asset applies as it renders. What makes bytes — a lipsync, an upscale — is an asset's recipe |
+| =node.*=  | symbol   | =asset · text · picture · movie · speech · sequence · comfy.*=, each wearing PORTED |
+
+* intent
+
+12-08, his words, verbatim:
+
+/"ok. i want to include / build a node based video hallucination pipeline and linear editor. something between automaticcc/hudini and ableton/premiere pro."/
+
+/"question si output.its always an asset. final output is a render. and each component in the render might also be the result of a render. there is a nested nature here. multiple buffers - each one sequence or asset or whatever - possible. buffer can navigate or spawn. one nested integrated thing. we build this as a domain."/
+
+/"whats inside one? we have composition and the stuff inside of them. raw + placement,effects, etc. important thing now with ai - nonlinearity. the assets CHAGNE while we build towards our result. thats new. lotr was filmed once then edited. now with ai we might change a character across a whole movie late in the edit. aka there is new edit flow needed. a new abstraciton."/
+
+12-09, his words, verbatim, over his design:
+
+/"this is still under development, actively, but i need to sleep. i want you to go into max ultracode adn work through the night to build a rich powerful editor - hybrid of comfy and linear. fully featured. deep integration. all within the package/modes."/
+
+* rulings
+
+| his words                                                                                   | state   | lands at                           |
+|---------------------------------------------------------------------------------------------+---------+------------------------------------|
+| /"question si output.its always an asset. final output is a render."/                      | RULED   | =* ontology=: every output an asset, a render its take |
+| /"each component in the render might also be the result of a render. there is a nested nature here."/ | RULED | FRAMED; a use's =ref= has its own take (Q7) |
+| /"buffer can navigate or spawn. one nested integrated thing. we build this as a domain."/   | RULED   | a domain; each SURFACED mode's =buffer=; milestone 9 |
+| /"do we need projects? or jsut assets. hmmm. maybe just assets."/                           | LEANING | no project: an asset no use names is a root, as =@assembly='s =/tree= reads a part no placement names |
+| /"the assets CHAGNE while we build towards our result … a new abstraciton."/               | RULED   | decision · cut · take; =fold= · =stamp= · =plan= |
+| /"LiteGraph.js comfyui. thats the node editor side."/ · /"lets start with comfyui and litegraph as one given."/ | RULED | GRAPHED · PORTED · milestone 6 |
+| /"C on A's literals, with B's GRAPHED as one more kind of recipe: !! spot on! yes."/       | RULED   | =* ontology=                       |
+| /"lets start with the schematics."/                                                         | RULED   | milestone 1 first                  |
+| /"write a quest. start it up top with the trait ontology."/                                 | RULED   | this file                          |
+| /"vega is our name for the video domain were deising."/ · /"how does teh vega package look like?"/ | RULED | Q1's slug: =@vega=; Q2: its own registry package |
+| /"load the education packages readme and use it as a guide your architecture of the "vega" domain"/ | RULED | the package is laid out after =@education= and =@assembly= |
+| /"amen. go to quest"/ (12-09, over the package, the five modes, the take as a note)        | AMEN    | =* as code=: the package; =TAKEN= on =note= |
+| /"work out teh detailed mode surfaces. whats teh ux?"/ · /"amen. to quest."/ (12-09)       | AMEN    | =** the surfaces=; =view= dies, =trail= and =compare= born |
+| /"go through each of these files and work them out on sketch level."/ (12-09)              | RULED   | =** the sketch=: =reference/editing-suite/vega/= |
+| /"B — the editor carries a lens and writes each field at its owner. amen"/ (12-09)          | AMEN    | Q5: =asset/editor='s buffer =cut · upto=; =owner= · =owned= · =/save=; the lens, each field's owner, =decide ▸= |
+| /"build a rich powerful editor - hybrid of comfy and linear. fully featured. deep integration. all within the package/modes."/ (12-09) | RULED | milestone 9, from his design: =*** the design, as snapshots= |
+| /"if you need ffmpeg for some reason: either embed as js in surface or build a dedicated service. both are fine."/ (12-09) | RULED | milestone 7: the render path |
+| /"preiodically check the design for update until the artifact is done"/ (12-09)             | RULED   | a version read is a dated folder under =reference/editing-suite/design/= |
+| /"run fable for the important parts"/ (12-09)                                               | RULED   | the build's fan-outs: builders on Opus and Sonnet, Fable for the session that decides and pins; the Fable window is one pool with that session, and nine Fable builders emptied it in 15 minutes |
+| /"rename darkroom aka vega for images to 'vivid'. vivid and vega. image and video."/ (12-09) | RULED | =commons/editors/vivid/=, mode =editor/vivid=; prod needs the carry of =reference/editing-suite/vivid-carry.probe.js= before its recipe names it |
+
+** open — his to rule
+
+| Q  | the question                                                                                                                             | where it bites                                  |
+|----+------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------|
+| Q1 | the nouns =use · decision · cut · take=                                                                                                  | every block                                     |
+| Q3 | a re-roll: the seed moves and every take stays kept by its stamp (is), or one take chosen among several                                  | seed ⟳                                          |
+| Q4 | one recipe per asset: a new recipe replaces the old (is)                                                                                 | =over= in =traits/literal/placed.js=            |
+| Q6 | a movie faculty: =settings.seconds= throws                                                                                               | =executors/hallucinated.js=                     |
+| Q7 | a FRAMED render reads its uses' takes (is), or renders them inline                                                                       | =executors/framed.js=                           |
+| Q8 | an op's window: its use's own =at · span= (is), or what it joins — a crossfade the overlap of its two clips                              | a clip that moves leaves its crossfade behind   |
+| Q9 | a gesture: one command of the surface's own table, its echo printed and a typed =/line= run through it (is), or a repl command of the mode (REPLING) | the footer's echo; =buffer/kit/commands.js= |
+| Q10 | a refusal: an answered value, =refused= (is), or a throw, which the client runs three times                                             | every route a surface calls                     |
+| Q11 | the rate: the layer's clock, never decided by a version; the dial re-counts every use (is), or a rate a version                         | =/retime=; =FRAMED.rate=                        |
+| Q12 | a use counted from a sibling: =PLACED.from=, as the design's inspector shows =from dawn.0 · end= (is), or =at= alone and one write a follower | =fold.timed=; hold; speed; trim            |
+| Q13 | the meme face: the family list =Anton, Impact= with no Anton file (is), or its file shipped in the package                              | =glyphs.js=; the daemon's raster                |
+| Q14 | the node canvas: DOM cards and SVG wires as the design draws them, LiteGraph a file format (is), or LiteGraph drawn (12-08)             | the graph board                                 |
+| Q15 | the width where the desk begins: 960 px of the surface's own box (is); beside the agent's pane anima at 1280 px gives the surface about 750 px, so it shows the phone's bands there | =buffer/kit/layout.js=                          |
+| Q16 | a version: a cut over the asset, the literals with no lens the base (is), or a base version with a name                                 | the version switch                              |
+| Q17 | a film's windows: its leaf clips and sequences, each with its plan mark (is), or takes of their own under a manifest (Q7)               | the film board; the render sheet                |
+| Q18 | the world to walk: a second topography, =reel=, over the freight, every asset rendered by ffmpeg alone (is); =harbour= stays the suite's | =topographies/reel/=                            |
+| Q19 | where ffmpeg runs: a service of the package, =@vega/service/ffmpeg=, the machine's binary behind it (is); a remote engine's image is his to build | =services/ffmpeg/=                     |
+| Q20 | a tool nothing here can make real (a subject lifted, sound cleaned, captions from a voice, speech, a sticker that follows, beats, ducking): a refusal in the echo (is) | the rails                |
+
+* as code
+
+** the package — AMEN 12-09
+
+#+begin_src
+@vega
+├── package.viva.js            owner @vega, type package
+├── instances/vega/            the daemon's kernel, the hallucinators, the ComfyUI service consumed
+├── domain/vega/
+│   ├── vega.viva.js           type domain · EXPOSED TOOLING
+│   ├── schematics.js          SPAN · REFERENCE · LINK · NODE · RECIPES
+│   ├── fold.js                fold · inputs · stamp · plan; pure, the browser imports it
+│   ├── twitch.js              after a literal's create · update: its uses ← inputs()
+│   ├── traits/
+│   │   ├── index.js           literal · symbol · note
+│   │   ├── literal/           sourced hallucinated parametric graphed framed
+│   │   │                      placed joined decided annotated sequenced
+│   │   ├── symbol/ported.js
+│   │   └── note/taken.js
+│   ├── generators/            the PARAMETRIC makers: op.crossfade · title · grade
+│   ├── executors/             one per recipe: recipe in, take bytes out; ffmpeg.js the runner they share
+│   ├── aperture/index.js      /plan { cut, upto } · /render
+│   ├── tools/index.js
+│   └── tests/                 harbour.test.js
+├── topologies/                asset · use · decision · cut · node      (DATASET)
+├── topographies/harbour/      the harbour world, freight/pier.mp4     (DATASET FILESET)
+└── modes/
+    ├── asset/editor/          composition: timeline and graph
+    ├── asset/import/          bytes in, SOURCED assets out
+    ├── asset/render/          drains the renders
+    ├── cut/editor/            decisions: sections, upto, off
+    └── cut/player/            a cut at its upto, played from takes
+#+end_src
+
+The ComfyUI server is =commons/services/comfyui/=, =SERVER DOCKER COMPOSE= as =commons/services/nlp/service.viva.js=; the GRAPHED executor reaches it as =ctx.providers.comfyui=.
+
+| mode         | type/slug                                 | traits                                        | exports                                              | its sibling                                    |
+|--------------+-------------------------------------------+-----------------------------------------------+------------------------------------------------------+------------------------------------------------|
+| domain       | =domain/vega=                             | EXPOSED TOOLING                               | =traits · schematics · twitch · aperture · tools=    | =assembly/domain/assembly/assembly.viva.js=    |
+| ontology ×5  | =topology/{asset,use,decision,cut,node}=  | DATASET                                       | =dataset=, symbols only                              | =assembly/topologies/part=                     |
+| corpus       | =topography/harbour=                      | DATASET FILESET                               | =dataset · fileset=                                  | =education/topographies/english-to-italian=    |
+| composition  | =asset/editor=                            | SURFACED EXPOSED HARNESS TOOLING CONVERSATION | =buffer · surfaces · aperture · harness · tools=     | =assembly/modes/model/editor=                  |
+| intake       | =asset/import=                            | FILESINK SURFACED EXPOSED                     | =buffer · surfaces · aperture · statics=             | =assembly/modes/model/import=                  |
+| renders      | =asset/render=                            | BOOTED EXPOSED HARNESS                        | =boot · aperture=                                    | none; typology's =Queue=                       |
+| decisions    | =cut/editor=                              | SURFACED EXPOSED HARNESS TOOLING CONVERSATION | as =asset/editor=                                    | =assembly/modes/guide/editor=                  |
+| viewing      | =cut/player=                              | SURFACED EXPOSED HARNESS TOOLING CONVERSATION | as =asset/editor=                                    | =assembly/modes/guide/player=                  |
+
+- The domain: a trait is one =traits.define(NAME, { schematic, repository, entity })= per file; its capabilities are repository methods (PLACED =use · move · retract=, DECIDED =decide=, SEQUENCED =fold(cut, upto)=, TAKEN =take · taken(stamp)=), struck by =gather= (=systems/runtime/gestalten/belt/traits.js:12=). The aperture grafts onto the daemon (=systems/runtime/subjects/daemon/lifecycle/2-resolution.js:15=). One domain per daemon (=subsystems/paladin/prototypes/registry.js:329=).
+- A topology is =new Dataset({ symbol: "dataset/symbols" })=; =node='s symbols wear PORTED, read off ComfyUI's =object_info=.
+- =asset/editor=: opening a use sets =subject= to its =ref=; spawning opens the =ref= in a new buffer. The agent works through the mode's own harness, as =@assembly='s editors.
+- =asset/import=: FILESINK opens =/files/receive= (=systems/runtime/subjects/mode/traits/filesink.js=); one SOURCED asset per file, through the domain's capabilities.
+- =asset/render=: =boot(modeDie)= runs =for await (const job of queue.drain(signal))=; each job is an asset whose take =plan= misses, its recipe run through its executor, its bytes written, its TAKEN note made. =/render= enqueues; the teardown =boot= returns closes the queue.
+
+** the surfaces — AMEN 12-09
+
+Every tree entry, clip and asset wears one mark, from =plan= — the pure =fold.js= the browser imports:
+
+| mark  | state                                              |
+|-------+----------------------------------------------------|
+| ●     | kept: a take of the current stamp                  |
+| ◐     | stale: the stamp moved; the last take plays dimmed |
+| ◌ 40% | queued or rendering in =asset/render=              |
+| ✕     | the render failed                                  |
+| ○     | never rendered                                     |
+
+*** asset/editor — composition
+
+#+begin_src
+┌ harbour › dawn  lens harbour-cut · 2 ───────────── 3 stale · render ▸ ┐
+│ tree          │ viewer                               │ inspector        │
+│ ● harbour     │   ┌────────────────────────────┐     │ dawn             │
+│   ● dawn.0    │   │   the take at the playhead │     │ HALLUCINATED     │
+│   ◐ dusk.0    │   └────────────────────────────┘     │ faculty  veo-3.1 │
+│   ● pier.0    │   ◀ ▶  00:04:00 / 00:12:00            │ prompt   …       │
+│ ○ mara        │ ──────────────────────────────────── │ refs [mara·subj] │
+│               │ V1 [dawn.0   ][xf][dusk.0   ][pier.0] │ seed 7  ⟳        │
+│               │ A1 [score                          ]  │ takes ▢ ▢ ▢      │
+└───────────────┴──────────────────────────────────────┴──────────────────┘
+#+end_src
+
+| the subject's recipe                | the stage                                                                          |
+|-------------------------------------+------------------------------------------------------------------------------------|
+| FRAMED                              | the viewer over a timeline: uses are clips, an op (JOINED) a bridge over its clips |
+| GRAPHED                             | the viewer over a LiteGraph canvas; the palette is the =node.*= symbols (PORTED)  |
+| HALLUCINATED · PARAMETRIC · SOURCED | the viewer over its takes                                                          |
+
+| gesture                                  | write                                                      |
+|------------------------------------------+------------------------------------------------------------|
+| drag an asset from the tree onto a track | =/use=                                                     |
+| drag a clip                              | =/save=: PLACED =at · track=, at its owner                 |
+| drag a clip's edge                       | =/save=: PLACED =span=, at its owner                       |
+| two touching clips selected, =x=         | =/use= of =op.crossfade=, JOINED both                      |
+| delete                                   | =/retract=                                                 |
+| double-click a clip or a =node.asset=    | descend: =subject= its =ref=, the old subject onto =trail= |
+| shift + double-click                     | spawn: the =ref= in a new buffer                           |
+| the breadcrumb                           | ascend                                                     |
+| seed ⟳                                   | re-roll (Q3)                                               |
+| render ▸                                 | =/render= of what =plan= misses                            |
+| the inspector's save                     | =/save=: each field at its owner — the decision that replaces it under the lens, else the literal |
+| the lens                                 | =cut · upto= in the buffer: the stage, the tree and the marks show the fold |
+| decide ▸                                 | =/decision= of the draft, then =/cut= sequencing it last in the lens' cut |
+
+The tree lists roots first and opens each into its uses, as =@assembly='s does; the inspector's form is the domain's schematic; the agent works from the dock, its =[Screen]= the subject, the selection and the interior; under a lens the inspector names each field's owner.
+
+*** cut/editor — decisions
+
+#+begin_src
+┌ harbour-cut · subject harbour ─────────────────────── upto 1 of 2 ┐
+│ decisions                │ viewer                  │ decision        │
+│ casting                  │  harbour, at upto       │ recast-mara     │
+│  ☑ recast-mara  → mara   │                         │ target  mara    │
+│ ══════ upto ══════       │ touches                 │ HALLUCINATED    │
+│ grade                    │  mara* dawn* dusk*      │ − mara, 30s, …  │
+│  ☑ dawn-warmer  → dawn   │  harbour*               │ + mara, grey…   │
+│ + decision               │  3 hallucinated·1 framed│ notes …         │
+└──────────────────────────┴─────────────────────────┴─────────────────┘
+#+end_src
+
+- Dragging the upto line sets =upto=; the viewer plays the kept takes there.
+- The box sets =off=. Dragging a decision reorders =sections=.
+- Touches is =/touches=: what the decision at upto moves, counted by recipe — the cost before it is paid.
+- =c= held flips the viewer to =compare=; two kept takes flip at once.
+- The inspector shows each replaced field, the base over the decided, then the notes.
+
+*** cut/player — viewing
+
+#+begin_src
+┌ Harbour, the cut ──────────────────────────────────┐
+│                 the take of harbour                 │
+│  ◀ ▶ ──●─────────────────────────── 00:04 / 00:12   │
+│  00 base · 01 recast-mara · 02 dawn-warmer          │
+└─────────────────────────────────────────────────────┘
+#+end_src
+
+Chapters are =/chapters=; a chapter is an =upto=. Phone, tablet and docked, as =@assembly='s =guide/player=. A missing take says =not rendered: harbour at upto 2 · render ▸=. It writes nothing.
+
+*** asset/import — intake
+
+A drop lands through =/files/receive=; =/probe= reads its streams; =/commit= hashes it and mints one SOURCED asset, its slug the file's stem, its =kind.*= read off the streams (video =shot=, sound =music=, a picture =still=); =open= spawns an =asset/editor= buffer on it.
+
+** the sketch — not amen'd
+
+=reference/editing-suite/vega/= is the package, laid out as =** the package= trees it: 64 modules, =instances/vega/instance.viva.json= and the freight. The harbour world is the topography's dataset; =pier.mp4= is real bytes, =SOURCED.hash= the first 16 hex of their sha-256; =build/freight.js= draws the rest of the freight from the design's placeholder scene with =rsvg-convert=, =ffmpeg= and =say= (=dawn.mp4 · dusk.mp4 · mara.png · gull.png · voice.m4a · score.m4a=), and no literal names those yet. Beside it, =versions/= holds the three versions he chose between (=run.js= replays them) and =droneaid.peek.js= reads the droneaid datasets the ontology was measured against. The suite, from the root:
+
+#+begin_src sh
+deno test -A --no-check --config deno.jsonc .ikiro/reference/editing-suite/vega/domain/vega/tests/harbour.test.js
+#+end_src
+
+#+begin_src
+harbour ...
+  every literal holds its ontology's traits, one recipe, valid payloads ... ok
+  the freight is the bytes SOURCED hashes ... ok
+  references are what the twitch writes into uses ... ok
+  reach walks inputs first, once each, and never an op ... ok
+  a plan asks an asset and needs no cut ... ok
+  a recast makes stale what reaches its target, and nothing else; toggled back, every take is kept ... ok
+  touches is what the last decision folded moves ... ok
+  an op has no take: its recipe moves the frame that applies it, and only that ... ok
+  a clip moved, an op retimed, a use held inactive: each moves its frame, and only that ... ok
+  the tree lists the assets no use names, each opened into its uses ... ok
+  a field under a lens has an owner: the last decision folded that replaces it, else the literal ... ok
+  the capabilities mint the harbour world over a store in memory, save at the owner, move, refuse and retract ... ok
+  lower is ComfyUI's prompt, lift its output ... ok
+  FRAMED renders its interior, the crossfade on the later clip ... ok
+  every module of the package loads; every mode's buffer is a schema ... ok
+  a stray trait, two recipes, a bad payload and an unknown role are refused ... ok
+  source is not mutated ... ok
+harbour ... ok
+ok | 1 passed (17 steps) | 0 failed
+#+end_src
+
+=mutations.probe.js= breaks =fold.js= on a copy, one way a run, and runs the suite on each:
+
+#+begin_src sh
+deno run -A --no-check --config deno.jsonc .ikiro/reference/editing-suite/mutations.probe.js
+#+end_src
+
+#+begin_src
+16 of 16 mutations of fold.js turn the suite red
+#+end_src
+
+*** fold.js — the wiring, whole
+
+A lens is ={ cut, upto }=, or ={}= for the literals as they stand. =taken · fold · owner · owned · touches= take the literals and a lens; the others take a world, folded or not.
+
+The block below is the file as the sketch had it. The build added, in the file itself and unshown here: =STAMPED · stamped= (a node's position leaves the stamp), =placed · bare= (a use's values, absent ones filled, and back), =even=, =lane · EDGES=, =timed= (a layer resolved to frames through =from=), =keyed= and =windows=; =layers= now sorts a layer's uses by slug. =build/spec/domain.md= has each with its signature and one real value.
+
+#+begin_src js
+// reference/editing-suite/vega/domain/vega/fold.js
+import { sort } from "@vivalence/typology";
+import { RECIPES } from "./schematics.js";
+
+export const NAMES = {
+  HALLUCINATED: (held) => held.references.map((reference) => reference.asset),
+  GRAPHED: (held) => Object.values(held.nodes).filter((node) => node.type === "node.asset").map((node) => node.values.asset),
+  PLACED: (held) => [held.layer, held.ref],
+  DECIDED: (held) => [held.target],
+  SEQUENCED: (held) => [held.subject, ...held.sections.flatMap((section) => section.decisions)],
+};
+
+export const references = (literal) =>
+  Object.keys(NAMES).filter((trait) => literal.traits.includes(trait)).flatMap((trait) => NAMES[trait](literal.trait[trait]));
+
+export const recipe = (literal) => literal.traits.find((trait) => RECIPES.includes(trait));
+
+export const order = (cut) => cut.trait.SEQUENCED.sections.flatMap((section) => section.decisions);
+
+export const taken = (literals, lens) => {
+  if (!lens.cut) return [];
+  const cut = literals[lens.cut];
+  return order(cut).slice(0, lens.upto).filter((slug) => !cut.trait.SEQUENCED.off.includes(slug));
+};
+
+export const fold = (literals, lens) =>
+  taken(literals, lens).reduce((world, slug) => {
+    const decided = literals[slug].trait.DECIDED;
+    const target = world[decided.target];
+    const replaced = Object.entries(decided.trait).map(([trait, fields]) => [trait, { ...target.trait[trait], ...fields }]);
+    return { ...world, [decided.target]: { ...target, trait: { ...target.trait, ...Object.fromEntries(replaced) } } };
+  }, literals);
+
+export const owner = (literals, lens, target, trait, field) =>
+  taken(literals, lens).findLast((slug) => {
+    const decided = literals[slug].trait.DECIDED;
+    return decided.target === target && Object.hasOwn(decided.trait, trait) && Object.hasOwn(decided.trait[trait], field);
+  });
+
+export const owned = (literals, lens, target, changes) => {
+  const fields = Object.entries(changes).flatMap(([trait, held]) => Object.entries(held).map(([field, value]) => ({ trait, field, value })));
+  const owners = Object.groupBy(fields, (one) => owner(literals, lens, target, one.trait, one.field) ?? target);
+  return Object.entries(owners).map(([slug, held]) => [
+    slug,
+    Object.fromEntries(Object.entries(Object.groupBy(held, (one) => one.trait)).map(([trait, group]) => [trait, Object.fromEntries(group.map((one) => [one.field, one.value]))])),
+  ]);
+};
+
+export const LAYERS = new WeakMap();
+
+export const layers = (world) => {
+  if (!LAYERS.has(world)) {
+    const placed = Object.values(world).filter((literal) => literal.traits.includes("PLACED"));
+    LAYERS.set(world, Object.groupBy(placed, (use) => use.trait.PLACED.layer));
+  }
+  return LAYERS.get(world);
+};
+
+export const uses = (world, slug) => layers(world)[slug] ?? [];
+
+export const interior = (world, slug) => uses(world, slug).filter((use) => use.trait.PLACED.active);
+
+export const clips = (world, slug) => interior(world, slug).filter((use) => !use.traits.includes("JOINED"));
+
+export const ops = (world, slug) => interior(world, slug).filter((use) => use.traits.includes("JOINED"));
+
+export const inputs = (world, slug) => [...references(world[slug]), ...clips(world, slug).map((use) => use.trait.PLACED.ref)];
+
+export function* reach(world, slug, seen = new Set()) {
+  if (seen.has(slug)) return;
+  seen.add(slug);
+  for (const input of inputs(world, slug)) yield* reach(world, input, seen);
+  yield slug;
+}
+
+export const digest = async (value) => {
+  const bytes = new TextEncoder().encode(JSON.stringify(sort.deep(value)));
+  const hashed = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return [...hashed.subarray(0, 8)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+};
+
+export const stamps = async (world, slug) => {
+  const held = new Map();
+  for (const asset of reach(world, slug)) {
+    held.set(
+      asset,
+      await digest({
+        recipe: world[asset].trait[recipe(world[asset])],
+        clips: clips(world, asset).map((use) => use.trait.PLACED),
+        ops: ops(world, asset).map((use) => [use.trait.PLACED, use.trait.JOINED]),
+        applied: [...new Set(ops(world, asset).map((use) => use.trait.PLACED.ref))].map((op) => [op, world[op].trait.PARAMETRIC]),
+        inputs: inputs(world, asset).map((input) => held.get(input)),
+      }),
+    );
+  }
+  return held;
+};
+
+export const plan = async (world, takes, slug) => {
+  const kept = new Map(takes.map((take) => [take.stamp, take.file]));
+  const last = new Map(takes.map((take) => [take.asset, take.file]));
+  return [...(await stamps(world, slug))].map(([asset, stamp]) => {
+    if (kept.has(stamp)) return { asset, stamp, mark: "kept", file: kept.get(stamp) };
+    if (last.has(asset)) return { asset, stamp, mark: "stale", file: last.get(asset) };
+    return { asset, stamp, mark: "never" };
+  });
+};
+
+export const touches = async (literals, lens, slug) => {
+  const folded = order(literals[lens.cut]).slice(0, lens.upto).length;
+  if (!folded) return [];
+  const before = await stamps(fold(literals, { cut: lens.cut, upto: folded - 1 }), slug);
+  const after = await stamps(fold(literals, lens), slug);
+  return [...after].filter(([asset, stamp]) => before.get(asset) !== stamp).map(([asset]) => asset);
+};
+
+export const tree = (world) => {
+  const used = new Set(Object.values(world).filter((literal) => literal.traits.includes("PLACED")).map((use) => use.trait.PLACED.ref));
+  const walk = (slug, depth, seen) =>
+    uses(world, slug).flatMap((use) => [
+      { depth, use: use.slug, asset: use.trait.PLACED.ref },
+      ...(seen.includes(use.trait.PLACED.ref) ? [] : walk(use.trait.PLACED.ref, depth + 1, [...seen, use.trait.PLACED.ref])),
+    ]);
+  return Object.values(world)
+    .filter((literal) => literal.ontology === "asset" && !used.has(literal.slug))
+    .map((literal) => literal.slug)
+    .sort()
+    .flatMap((slug) => [{ depth: 0, asset: slug }, ...walk(slug, 1, [slug])]);
+};
+#+end_src
+
+*** the surfaces, running
+
+=reference/editing-suite/surfaces.html= is one file: =fold.js=, =schematics.js=, the generators, the repository's capabilities over =tests/store.js=, the harbour dataset and dapper's sheet, bundled by =surfaces/build.js=. Every gesture ends in one signal, shown beside the buffer's data. Two things stand in: the worker draws its takes where the executors would make them, and an SVG canvas is where LiteGraph will be. The page is built from the root:
+
+#+begin_src sh
+deno run -A --no-check --config deno.jsonc .ikiro/reference/editing-suite/surfaces/build.js
+#+end_src
+
+*** the design, as snapshots
+
+His design is the artifact =07c74ae3-c026-499a-b02c-e007554f1b3d=, "vega · reel — meme and short video editor". =reference/editing-suite/design/<version>/= is one version of it as it was read: its boards as =.dc.html=, =canvas.json=, the tokens, and under =seen/= each board as a picture. From the root:
+
+#+begin_src sh
+deno run -A --no-check --config deno.jsonc .ikiro/reference/editing-suite/build/checks/design.js .ikiro/reference/editing-suite/design/1796778638-8486
+#+end_src
+
+=build/checks/dc.js= stands in for the design format's runtime; =build/checks/look.js= drives a headless Chrome on a free port and a throwaway profile, and is what a surface is looked at with.
+
+*** the build, from his design — not amen'd
+
+The sketch is now the editor: five modes, two services (=@vega/service/ffmpeg=, =@vega/service/comfyui=), the domain with =looks.js=, =glyphs.js= and =graph.js= beside =fold.js=, a second topography, =reel=, that ffmpeg alone renders, and the four surfaces, =asset/editor='s holding every board of the design in one session and two layouts.
+
+| what | where |
+|------+-------|
+| what every builder stood on: bounds, landings, exact forms | =reference/editing-suite/build/spec/frame.md= |
+| what the surfaces share: session, commands, monitor, boards | =build/spec/surface.md= |
+| each part as it stands, with one real value each | =build/spec/{domain,modes,ffmpeg,looks-glyphs,graph,kit,render,worker,media,runner}.md= |
+| the stage: a bundled surface on the package's own code, in a browser | =build/spec/stage.md= · =vega/tests/rig.js= · =vega/tests/stage/= |
+| the boot in a private runtime, and anima against it | =build/spec/world.md= · =build/checks/world/= |
+| two reviews and the last look at every board | =build/spec/review-code.md= · =review-design.md= · =verified.md= |
+| the eleven maps the build was read from | =build/understand/= |
+
+From the root. The editor to walk, on the =reel= with its takes: open the address it prints, ctrl-c ends it.
+
+#+begin_src sh
+LOOK_HOME=$HOME DENO_DIR=~/Library/Caches/deno HOME=$(mktemp -d) NO_COLOR=1 deno run -A --no-check --no-lock --config deno.jsonc .ikiro/reference/editing-suite/vega/tests/stage/serve.js asset/editor --seed=reel --data='{"subject":"reel"}' --serve
+#+end_src
+
+#+begin_example
+seeded reel · 10 queued · 373 ms · takes kept in <temp>/vega-stage-takes
+asset/editor · buffer/Asset.svelte · bundle 2007504 bytes · http://127.0.0.1:<port>
+serving http://127.0.0.1:<port>/?theme=northsea · pid <pid> · ctrl-c stops
+#+end_example
+
+The real runtime with the package, in a temp world on free ports, beside his live one:
+
+#+begin_src sh
+LOOK_HOME=$HOME DENO_DIR=~/Library/Caches/deno HOME=$(mktemp -d) NO_COLOR=1 deno run -A --no-check --no-lock --node-modules-dir=manual --config deno.jsonc .ikiro/reference/editing-suite/build/checks/world/boot.js
+#+end_src
+
+#+begin_example
+2 verdict · 17 modules · faults under the package: 0 · faults elsewhere in the registry: 0
+4 boot · 1835 ms to the readiness line
+5 render · reel-pier kept in 224 ms
+6 listeners after the stop: 0 · written under the repository since the world began: 0
+#+end_example
+
+The editor driven inside the real anima against that runtime, the agent's pane closed: it opens the reel, renders, plays, edits, undoes, imports a file, and keeps a picture a step in the folder named last:
+
+#+begin_src sh
+LOOK_HOME=$HOME DENO_DIR=~/Library/Caches/deno HOME=$(mktemp -d) NO_COLOR=1 deno run -A --no-check --no-lock --node-modules-dir=manual --config deno.jsonc .ikiro/reference/editing-suite/build/checks/world/walk.js /private/tmp/claude-501/s/502027314846/scratchpad/walk-mine
+#+end_src
+
+#+begin_example
+6 stop · vite · ended with 0
+6 stop · runtime · ended with 0
+6 listeners after the stop: 0 · written under the repository since the world began: 0
+#+end_example
+
+Ten steps at 1280 px: eight hold, play holds there and was not run at 390 px (the add sheet lay over the transport), the graph step is half read (=build/spec/world.md=, "the walk inside anima"). It found what the stage had hidden: a font path built from the module's own address, which ghost loads from a =blob:= address, and font files asked without the token. Both are mended, and the stage now loads a bundle as ghost does.
+
+A suite is one file, =vega/**/*.test.js=, 22 of them; =vega/tests/stage/walk.test.js= is the editor end to end through the real surface.
+
+#+begin_src sh
+LOOK_HOME=$HOME DENO_DIR=~/Library/Caches/deno HOME=$(mktemp -d) NO_COLOR=1 deno test -A --no-check --no-lock --config deno.jsonc .ikiro/reference/editing-suite/vega/tests/stage/walk.test.js 2>&1 | /usr/bin/grep -E 'passed|failed|ignored'
+#+end_src
+
+What the night could not make real says so in the editor's echo and here: a movie from a prompt (Q6), a ComfyUI node (nothing answers; the service and the lowering stand, unrun against a ComfyUI), a subject lifted from a clip, sound cleaned, captions from a voice, speech from a text, a sticker that follows a subject, beats, a frozen frame, the meme's own face (Q13), and a faculty asked for real: every suite scripts it.
+
+*** where the sketch left the plan
+
+| where | the sketch has | why |
+|-------+----------------+-----|
+| =/plan= · =/render= · =/enqueue= | asked of an asset, the cut optional: ={ asset, cut?, upto? }= | =asset/editor='s =render ▸= has no cut to send |
+| =fold.js= =reach= · =stamps= · =layers= | a plan is the asset's reach, inputs first; the stamps reduce over it; the uses are indexed by layer once a world | a plan costs what its asset reaches, never the daemon's literals |
+| =fold.js= =digest= | a stamp is 16 hex of sha-256; =stamps= · =plan= · =touches= are async | =hash.object= is 32 bits: among 10 000 takes two share a stamp with odds 1.2 %, and a take is found by its stamp alone |
+| =fold.js= =plan= | each entry is ={ asset, stamp, mark, file }=: =kept= · =stale= · =never= | =/tree= and =/playable= read the mark; neither computes it |
+| =fold.js= =inputs=; =generators/= | an op has no take: a JOINED use's =ref= is no input, the frame stamps the op's recipe; =GENERATORS= make bytes, =OPS= are applied | nothing would read an op's bytes |
+| =generators/= =title= | carries =width · height · rate=; draws with =drawtext= | a take depends on nothing its stamp does not hold |
+| =schematics.js= =PLACED.active= | required | absent would read as true: a silent default |
+| =save= · =/save= · =vega_save=; =fold.js= =owner= · =owned= | a write of fields of traits a literal holds, each at its owner | Q5 · B; =/move= stays the use's own PLACED |
+| =modes/asset/editor/= | the buffer holds =cut · upto=; =/tree= takes the lens; the tool =/lens= | Q5 · B |
+| names | =asset · use · move · retract · tree · plan= on PLACED, =decision · save= on DECIDED, =cut · touches= on SEQUENCED, =take · taken · takes= on TAKEN; the twitch reads =references= | a minting capability is named for its ontology, as =@assembly='s =part · placement · step · guide= |
+| four files more | =traits/literal/checked.js= · =tools/through.js= · =executors/ffmpeg.js= · =tests/store.js= | a function beside a vector is its own file; =framed= and =parametric= share the runner, and inside =index.js= the import circles; the store binds the trait repositories in memory |
+| =modes/asset/render/= | =/status= gives the take in flight | ◌ reads it; HARNESS because a faculty is called as =ctx.mode.harness.picture.render= (=commons/editors/vivid/aperture/index.js:38=) |
+| =modes/cut/editor/= | the buffer holds =playhead= | its viewer plays |
+| =domain/vega/vega.viva.js= | exports =fold= and =executors= | the modes reach them as =ctx.domain= · =modeDie.domain=, never by a path |
+| =topographies/harbour/= | =dusk.0= at 84, =pier.0= at 180, =crossfade.0= spans 12; =op.crossfade= takes no params | a crossfade fades over the overlap of its two clips; an op lasts its use's span (Q8) |
+| =topologies/use= · =topologies/node= | =op.crossfade · op.grade=; =node.asset · node.text · node.comfy.wan= | =lower= reads those nodes; =op.mask= waits for its op, =node.picture · movie · speech · sequence= for our faculties inside a graph |
+
+*** suspects — written, never run against the runtime
+
+Settled by a run in a private runtime (=build/checks/world/boot.js=): the registry's verdict on the package, the recipe's mount, the boot, =find({})= as every literal of the domain, the surface's bundle, and a job through the booted loop in a scope of its own. Settled by the walk inside anima (=build/checks/world/walk.js=): a take's bytes and the font files with the lighthouse's token, a render's fraction over the multiplex, a write and its undo, a refusal as a sentence, a file imported. Still unrun there:
+
+- The domain's =/render= handing on to =asset/render= through the runtime's EXPOSED =mode.call=: run on the package rig only (=vega/tests/rig.js=).
+- Inside anima at 390 px, play: the walk's phone pass began under the add sheet its desk pass had left open, so the transport was covered and play is unrun there. A node's drag was not read to its one write.
+- The agent: the mode's HARNESS, its tools and a line said to it, against a real cortex. Every suite scripts the one picture faculty.
+- A ComfyUI: the service, the lowering and the node classes ran against a scripted server; several classes are named from memory (=build/spec/graph.md=).
+- What only the in-memory store ran, never mikro: =retract='s unlinking, =retime='s find over a JSON trait, a MARKED note's find, =search='s =$like=, a SOURCED File found by its hash's prefix.
+- A finger: pinch, long press, a phone's keyboard under the bands; the browser's recorder.
+- A daemon without Impact: the meme's face then differs between the render and the browser (Q13).
+
+* milestones
+
+| n  | milestone                                                                                  | green when                                                                                             | state    |
+|----+--------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------+----------|
+| 1  | the trait ontology: =* ontology= and =domain/vega/schematics.js=                           | he amens it trait by trait; Q1 · Q3 · Q4 · Q8 ruled                                                    | DESIGNED |
+| 2  | the package: =** the package=                                                              | its tree stands in the registry, file for file; the daemon boots =domain/vega=                         | DESIGNED |
+| 3  | the vocabulary: =topologies/{asset,use,decision,cut,node}=                                 | the symbols amen'd; a =node.comfy.*= symbol's PORTED is ComfyUI's =object_info=                       | DESIGNED |
+| 4  | the fold: =domain/vega/fold.js=, pure                                                      | =harbour.test.js= green in the registry package                                                        | DESIGNED |
+| 5  | the domain: =traits/=, =twitch.js=, the capabilities on the repository, TAKEN on =note=           | a rig suite mints the harbour world through the aperture, takes a note, retracts it                    | DESIGNED |
+| 6  | the aperture and the tools                                                                 | over the wire =/plan= answers what =plan= answers in the suite                                                        | DESIGNED |
+| 7  | the executors: =domain/vega/executors/=; =@commons/service/comfyui= for GRAPHED; =movie= Q6 | each recipe lands one TAKEN note                                                                       | DESIGNED |
+| 8  | =asset/render=: BOOTED, a =Queue= drained through the executors                            | the recast renders what =/touches= names and nothing else                                                    | DESIGNED |
+| 9  | the surfaces: =** the surfaces=; =Asset · Import · Cut · Player.svelte=                    | the harbour cut is cut, recast and toggled on his screen                                               | DESIGNED |
+| 10 | the walk: harbour end to end on his instance                                               | a film renders, =mara= is recast, only her shots re-render, the recast is toggled back from kept takes | DECLARED |
+
+* never
+
+- Version B whole: the graph as the asset model. A graph is one recipe among five.
+- Version A's takes: a list on the asset with a =chosen= stamp.
+- A take as a literal. It is a TAKEN note on its asset.
+- One editor mode whose =view= switches timeline · graph · decisions. Composition and decisions are two modes, as =@assembly='s =model= and =guide=.
+- A save in =asset/editor= that writes the literal past a decision replacing the field (Q5 · A). A save lands at the field's owner.
+
+* next
+
+He restarts =anima/watch= and walks vega inside his anima; he walks the editor from the command in =*** the build=, rules Q9 to Q20 and Q1 · Q3 · Q4 · Q6 · Q7 · Q8, and says where the package goes: his registry is untouched. What a person still sees as wrong on a board is ranked in =reference/editing-suite/build/spec/verified.md=.

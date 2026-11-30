@@ -16,10 +16,11 @@ No edits. The result is one question for him, or a quest.
 4. Write the assumptions of the current wiring. He ruled it, a need forces it, or it is history. Only history may die.
 5. Close the files. Write the wiring fresh, twice, structurally different.
 6. Compare each with what is: what dies, moves, is born. One that removes no workaround is a rename.
-7. Report in his nouns: what is, as code, then one question, two options as code, each run first.
+7. Report in his nouns: what is, as code, then one question, two options as code, both run. An option not run is not offered.
 
 ## never
 
+- A question on the wiring before what flows through it is settled.
 - A redesign that keeps the old file names, or breaks a ruling unsaid.
 - A new primitive where typology has one.
 - A third workaround "for now".

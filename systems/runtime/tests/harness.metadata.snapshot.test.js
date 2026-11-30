@@ -17,14 +17,14 @@ specimen.afterAll(async () => {
   await scenario.orm.close();
 });
 
-specimen.describe("harness — /metadata/harness is the strip a client wires: references · primer · tools, nested, schematics whole", () => {
+specimen.describe("harness — /metadata/harness is the strip a client wires: faculties · primer · tools · stickers, nested, schematics whole", () => {
   specimen.it("the strip pins", async () => {
     const pojo = JSON.parse(JSON.stringify(await scenario.authedConn.branch(MOUNT).call("/metadata/harness")));
     if (HOT) specimen.snapshot(pojo, { base: SNAPSHOTS, locate: "harness-metadata.snapshot.json", parse: (value) => value });
     specimen.expect(pojo).toEqual(JSON.parse(Deno.readTextFileSync(join(SNAPSHOTS, "harness-metadata.snapshot.json"))));
-    specimen.expect(Object.keys(pojo)).toEqual(["references", "primer", "tools", "home", "index"]);
-    specimen.expect(pojo.home).toBe("/daemon/test-daemon/mode/chaosmonkey/oracle");
-    specimen.expect(Object.keys(pojo.tools.branches)).toEqual(["lookup", "modes", "tool", "primer"]);
+    specimen.expect(Object.keys(pojo)).toEqual(["faculties", "primer", "tools", "stickers"]);
+    specimen.expect(Object.keys(pojo.tools.branches)).toEqual(["daemon", "modes", "tool", "primer"]);
+    specimen.expect(Object.keys(pojo.tools.branches.daemon.branches["test-daemon"].branches.mode.branches.chaosmonkey.branches.oracle.branches)).toEqual(["lookup"]);
   });
 });
 
@@ -39,7 +39,8 @@ specimen.describe("harness — /metadata/harness/primer/* reads one primer secti
 
   specimen.it("the root harness strips six primer sections and the entity primers; identity reads whole; runtime · daemons · modes · threads read the rig; an unknown nature throws", async () => {
     const metadata = await held.authedConn.branch("/mode/harness/runtime").call("/metadata/harness");
-    specimen.expect(Object.keys(metadata.primer.branches)).toEqual(["identity", "world", "runtime", "daemons", "modes", "threads", "entity"]);
+    const own = metadata.primer.branches.daemon.branches["test-daemon"].branches.mode.branches.harness.branches.runtime;
+    specimen.expect(Object.keys(own.branches)).toEqual(["identity", "world", "runtime", "daemons", "modes", "threads", "entity"]);
     const read = (nature) => held.authedConn.branch("/mode/harness/runtime").call(`/metadata/harness/primer/${nature}`, { thread: held.fixtures.thread.id });
     specimen.expect((await read("identity")).startsWith("You are the operator's hands inside vivalence.")).toBe(true);
     specimen.expect(await read("runtime")).toContain(held.fixtures.thread.id);

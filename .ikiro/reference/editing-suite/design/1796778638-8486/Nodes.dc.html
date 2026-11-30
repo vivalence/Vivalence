@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>vega · nodes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600&family=Victor+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+.v{--plane:#06101D;--plane-sunk:#030812;--plane-lift:#0A1628;--boundary:#243544;--boundary-strong:#4F6175;--divider:#1A2A38;--text-header:#F4F6F9;--text-strong:#E6EAEF;--text-ink:#B4BFCB;--text-light:#8FA0B1;--text-muted:#6B7E91;--control-field:#060D14;--control-selected:rgba(30,188,181,.18);--signal-primary:#1EBCB5;--signal-primary-ink:#51D8D0;--signal-primary-on:#060D14;--scrim:rgba(3,8,18,.6);--sans:Inter,system-ui,sans-serif;--code:"Victor Mono",ui-monospace,monospace;--head:Poppins,system-ui,sans-serif}
+.v [data-zone="2"]{--plane:#060D14;--plane-sunk:#030812;--plane-lift:#0E1A25;--boundary:#1A2A38;--boundary-strong:#384A5E;--divider:#0E1A25}
+.v button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.v a{color:inherit;text-decoration:none}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.c{font-family:var(--code);font-variant-numeric:tabular-nums}
+.l{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-light)}
+.v input::placeholder{color:var(--text-muted)}
+</style>
+</helmet>
+<div class="v" style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: radial-gradient(circle, var(--boundary) 1px, transparent 1.5px) 0 0 / 26px 26px, var(--plane); color: var(--text-ink); font-family: var(--sans); font-size: 13px; line-height: 1.2">
+
+<header style="height: 48px; display: flex; align-items: center; padding: 0 10px 0 2px; background: var(--plane)">
+<span style="width: 40px; height: 44px; display: grid; place-items: center; color: var(--text-light)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5l-5 5 5 5"></path></svg></span>
+<span style="font-size: 13px; color: var(--text-light)">harbour</span><span class="c" style="padding: 0 6px; color: var(--text-muted)">›</span>
+<b style="font-family: var(--head); font-weight: 600; font-size: 15px; color: var(--text-header)">dusk</b>
+</header>
+<div style="position: absolute; left: 139px; top: 82px; width: 112px; height: 44px; box-sizing: border-box; padding: 0 10px; display: flex; flex-direction: column; justify-content: center; gap: 4px; background: var(--plane-lift); box-shadow: inset 0 0 0 1px var(--boundary-strong)"><span style="font-size: 12px; color: var(--text-strong)">decode</span><span class="c" style="font-size: 10px; color: var(--text-light)">comfy</span></div>
+<i aria-hidden="true" style="position: absolute; left: 192px; top: 123px; width: 7px; height: 7px; background: var(--signal-primary-ink); box-shadow: 0 0 6px var(--signal-primary)"></i>
+<i aria-hidden="true" style="position: absolute; left: 195px; top: 130px; width: 1px; height: 60px; background: var(--signal-primary-ink)"></i>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: var(--scrim)"></div>
+
+<section data-zone="2" aria-label="a node that takes a movie" style="position: absolute; left: 0; right: 0; bottom: 0; height: 656px; box-sizing: border-box; display: flex; flex-direction: column; padding: 0 12px 14px; background: var(--plane-lift); box-shadow: 0 -12px 30px rgba(0,0,0,.45), 0 -1px 0 var(--boundary-strong)">
+<div aria-hidden="true" style="height: 20px; flex: none; display: grid; place-items: center"><i style="width: 36px; height: 2px; background: var(--boundary-strong)"></i></div>
+<div class="c" style="height: 28px; flex: none; display: flex; align-items: center; gap: 8px; font-size: 11px"><span style="color: var(--signal-primary-ink)">/node</span><span style="color: var(--text-light)">decode.movie →</span></div>
+<input type="text" aria-label="find a node" placeholder="say it, or pick" style="height: 44px; flex: none; box-sizing: border-box; padding: 0 12px; border: 0; outline: 0; background: var(--control-field); box-shadow: inset 0 0 0 1px var(--boundary-strong); color: var(--text-strong); font: inherit; font-size: 14px; caret-color: var(--signal-primary)">
+
+<nav aria-label="family" style="height: 44px; flex: none; display: flex; margin: 8px -12px 0; padding: 0 8px">
+<sc-for list="{{families}}" as="f" hint-placeholder-count="5"><button type="button" style="flex: none; height: 44px; padding: 0 10px; font-size: 12px; color: {{f.ink}}; box-shadow: {{f.line}}">{{f.name}}</button></sc-for>
+<span style="flex-grow: 1"></span>
+<span class="c" style="align-self: center; padding-right: 8px; font-size: 11px; color: var(--text-light)">takes movie</span>
+</nav>
+
+<div style="flex: 1 1 0; min-height: 0; overflow: hidden; margin: 6px -12px 0">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="9"><a href="Graph.dc.html" style="height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: {{r.bg}}; box-shadow: {{r.ring}}"><span style="flex: 1 1 0; min-width: 0; font-size: 14px; color: var(--text-strong)">{{r.name}}</span><span class="c" style="font-size: 11px; white-space: nowrap; color: var(--text-light)">{{r.ins}} → {{r.out}}</span><span class="c" style="width: 44px; text-align: right; font-size: 11px; color: var(--text-light)">{{r.family}}</span></a></sc-for>
+</div>
+
+<a href="Graph.dc.html" style="height: 48px; flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--boundary-strong)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"></path></svg>import a comfy workflow</a>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const families = ['all', 'asset', 'ours', 'comfy', 'recent'].map((name, i) => ({ name, ink: i ? 'var(--text-light)' : 'var(--text-header)', line: i ? 'none' : 'inset 0 -2px 0 var(--signal-primary-ink)' }));
+    const rows = [['upscale', 'movie', 'movie', 'comfy'], ['rife', 'movie', 'movie', 'comfy'], ['color match', 'movie, picture', 'movie', 'comfy'], ['lipsync', 'movie, speech', 'movie', 'ours'], ['extend', 'movie, text', 'movie', 'ours'], ['depth', 'movie', 'movie', 'comfy'], ['last frame', 'movie', 'picture', 'comfy'], ['sequence', 'movie …', 'movie', 'asset'], ['video combine', 'movie, speech', 'movie', 'comfy']].map(([name, ins, out, family], i) => ({ name, ins, out, family, bg: i ? 'none' : 'var(--control-selected)', ring: i ? 'none' : 'inset 2px 0 0 var(--signal-primary-ink)' }));
+    return { families, rows };
+  }
+}
+</script>
+</body>
+</html>

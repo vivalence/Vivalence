@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>vega · desk, graph</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600&family=Victor+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+.v{--plane:#06101D;--plane-sunk:#030812;--plane-lift:#0A1628;--boundary:#243544;--boundary-strong:#4F6175;--divider:#1A2A38;--text-header:#F4F6F9;--text-strong:#E6EAEF;--text-ink:#B4BFCB;--text-light:#8FA0B1;--text-muted:#6B7E91;--control-selected:rgba(30,188,181,.18);--signal-primary:#1EBCB5;--signal-primary-ink:#51D8D0;--signal-primary-on:#060D14;--signal-positive-ink:#B0D19A;--signal-caution-ink:#E7C271;--sans:Inter,system-ui,sans-serif;--code:"Victor Mono",ui-monospace,monospace;--head:Poppins,system-ui,sans-serif}
+.v [data-zone="2"]{--plane:#060D14;--plane-sunk:#030812;--plane-lift:#0E1A25;--boundary:#1A2A38;--boundary-strong:#384A5E;--divider:#0E1A25}
+.v button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.v a{color:inherit;text-decoration:none}
+.v button:focus-visible,.v a:focus-visible,.v input:focus-visible{outline:2px solid var(--signal-primary-ink);outline-offset:-2px}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.c{font-family:var(--code);font-variant-numeric:tabular-nums}
+.l{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-light)}
+.dial{-webkit-appearance:none;appearance:none;flex:1 1 0;min-width:0;height:28px;margin:0;cursor:ew-resize;background:repeating-linear-gradient(90deg,var(--boundary-strong) 0 1px,transparent 1px 10px) center/100% 8px no-repeat}
+.dial::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:22px;background:var(--signal-primary-ink);box-shadow:0 0 6px var(--signal-primary)}
+.dial::-moz-range-thumb{width:2px;height:22px;border:0;border-radius:0;background:var(--signal-primary-ink);box-shadow:0 0 6px var(--signal-primary)}
+</style>
+</helmet>
+<div class="v" style="width: 100%; height: 100vh; min-height: 640px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--plane); color: var(--text-ink); font-family: var(--sans); font-size: 13px; line-height: 1.2">
+
+<header style="height: 44px; flex: none; display: flex; align-items: center; padding: 0 12px 0 4px">
+<a href="Desk.dc.html" aria-label="ascend to harbour" style="width: 36px; height: 36px; display: grid; place-items: center; color: var(--text-light)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5l-5 5 5 5"></path></svg></a>
+<a href="Desk.dc.html" style="font-size: 13px; color: var(--text-light)">harbour</a>
+<span class="c" style="padding: 0 6px; color: var(--text-muted)">›</span>
+<b style="font-family: var(--head); font-weight: 600; font-size: 15px; color: var(--text-header)">dusk</b>
+<span style="flex-grow: 1"></span>
+<span class="c" style="font-size: 12px; color: var(--signal-caution-ink); padding: 0 12px 0 8px">◐ 5</span>
+<button type="button" style="height: 28px; padding: 0 12px; background: var(--signal-primary); color: var(--signal-primary-on); border-radius: 1px; font-size: 12px; font-weight: 600">render ▸</button>
+</header>
+
+<div style="flex: 1 1 0; min-height: 0; display: flex">
+<aside data-zone="2" aria-label="assets" style="width: 220px; flex: none; box-sizing: border-box; padding: 4px 0; overflow: hidden; background: var(--plane)">
+<div class="l" style="height: 28px; display: flex; align-items: center; padding: 0 12px">assets</div>
+<sc-for list="{{tree}}" as="r" hint-placeholder-count="12"><div style="height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 {{r.pad}}px; background: {{r.bg}}"><span class="c" aria-hidden="true" style="width: 10px; flex: none; font-size: 10px; color: var(--text-light)">{{r.fold}}</span><span style="flex: 1 1 0; min-width: 0; font-size: 12px; white-space: nowrap; color: {{r.ink}}">{{r.name}}</span><span class="c" style="font-size: 11px; color: {{r.markInk}}">{{r.mark}}</span></div></sc-for>
+</aside>
+
+<main aria-label="the graph" style="flex: 1 1 0; min-width: 0; position: relative; overflow: hidden; background: radial-gradient(circle, var(--boundary) 1px, transparent 1.5px) 0 0 / 26px 26px">
+<div style="position: absolute; left: 50%; top: 36px; width: 568px; height: 620px; margin-left: -284px">
+<svg aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 568px; height: 620px; overflow: visible; pointer-events: none">
+<sc-for list="{{wires}}" as="w" hint-placeholder-count="6"><path d="{{w.d}}" style="fill: none; stroke: {{w.ink}}; stroke-width: 1.5"></path></sc-for>
+</svg>
+<sc-for list="{{nodes}}" as="n" hint-placeholder-count="7"><div style="position: absolute; left: {{n.x}}px; top: {{n.y}}px; width: 168px; height: {{n.h}}px; box-sizing: border-box; background: var(--plane-lift); box-shadow: {{n.ring}}"><div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px"><span style="font-size: 12px; color: var(--text-strong)"><span class="c" style="color: {{n.markInk}}">{{n.mark}}</span>{{n.name}}</span><span class="c" style="font-size: 10px; color: var(--text-light)">{{n.kind}}</span></div><sc-for list="{{n.rows}}" as="q" hint-placeholder-count="2"><div class="c" style="height: 20px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-size: 11px"><span style="color: var(--text-light)">{{q.k}}</span><span style="color: var(--text-strong)">{{q.v}}</span></div></sc-for></div></sc-for>
+<sc-for list="{{ports}}" as="p" hint-placeholder-count="13"><i aria-hidden="true" style="position: absolute; left: {{p.x}}px; top: {{p.y}}px; width: 7px; height: 7px; background: {{p.fill}}"></i></sc-for>
+<sc-for list="{{labels}}" as="t" hint-placeholder-count="4"><span class="c" aria-hidden="true" style="position: absolute; left: {{t.x}}px; top: {{t.y}}px; transform: translateX(-50%); font-size: 9px; white-space: nowrap; color: var(--text-light)">{{t.text}}</span></sc-for>
+</div>
+<div style="position: absolute; left: 12px; bottom: 10px; display: flex; gap: 2px">
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="5"><button type="button" style="height: 28px; padding: 0 10px; font-size: 12px; background: var(--plane-lift); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--boundary)">{{k}}</button></sc-for>
+</div>
+<span class="c" style="position: absolute; right: 12px; bottom: 16px; font-size: 12px; color: var(--signal-primary-ink)">100%</span>
+</main>
+
+<aside data-zone="2" aria-label="wan" style="width: 320px; flex: none; box-sizing: border-box; padding: 12px 16px 0; overflow: hidden; background: var(--plane)">
+<div style="display: flex; justify-content: center">
+<div style="height: 284px; aspect-ratio: 9 / 16; position: relative; background: #140E06; box-shadow: 0 0 0 1px var(--boundary-strong)">
+<svg viewBox="0 0 270 480" role="img" aria-label="the last take of dusk, dimmed" style="display: block; width: 100%; height: 100%; opacity: .45">
+<circle cx="135" cy="292" r="38" style="fill: none; stroke: var(--signal-caution-ink); stroke-width: 2"></circle>
+<rect y="300" width="270" height="180" style="fill: #140E06"></rect>
+<path d="M0 300h270" style="stroke: var(--signal-caution-ink); stroke-width: 1.5"></path>
+<path d="M95 316h80M105 332h60M112 348h46M120 364h30" style="stroke: var(--signal-caution-ink); stroke-width: 2; stroke-dasharray: 10 6; opacity: .7"></path>
+<path d="M-10 480L118 392M70 480L150 392M118 392h32M96 407h41M72 424h52M44 443h66" style="fill: none; stroke: var(--text-ink); stroke-width: 2"></path>
+</svg>
+<span class="c" style="position: absolute; left: 6px; top: 5px; font-size: 10px; color: var(--signal-caution-ink)">◐ dusk</span>
+</div>
+</div>
+<div style="height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px"><button type="button" aria-label="play the take" style="width: 32px; height: 32px; display: grid; place-items: center; color: var(--text-strong)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true" style="width: 16px; height: 16px"><path d="M6 4l10 6-10 6z"></path></svg></button><span class="c" style="font-size: 12px; color: var(--text-strong)">00:04:12</span><span class="c" style="font-size: 12px; color: var(--text-muted)">/ 00:09:00</span></div>
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between"><b style="font-size: 14px; font-weight: 600; color: var(--text-header)">wan</b><span class="c" style="font-size: 11px; color: var(--signal-caution-ink)">node.comfy.wan · ◐</span></div>
+<div class="l" style="height: 26px; display: flex; align-items: center">values</div>
+<sc-for list="{{dials}}" as="d" hint-placeholder-count="3"><div style="height: 32px; display: flex; align-items: center; gap: 10px"><span style="width: 58px; flex: none; font-size: 12px; color: var(--text-light)">{{d.id}}</span><input class="dial" type="range" aria-label="{{d.id}}" min="{{d.min}}" max="{{d.max}}" step="{{d.step}}" value="{{d.value}}" onChange="{{d.set}}"><span class="c" style="min-width: 40px; flex: none; text-align: right; font-size: 12px; color: var(--text-strong)">{{d.text}}</span></div></sc-for>
+<div style="height: 32px; display: flex; align-items: center; gap: 10px"><span style="width: 58px; flex: none; font-size: 12px; color: var(--text-light)">seed</span><span style="flex-grow: 1"></span><span class="c" style="font-size: 12px; color: var(--text-strong)">{{seed}}</span><button type="button" aria-label="re-roll" onClick="{{roll}}" style="width: 28px; height: 28px; display: grid; place-items: center; color: var(--text-light)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true" style="width: 16px; height: 16px"><path d="M4 8a6 6 0 0 1 11-2M16 12a6 6 0 0 1-11 2M15 3v3h-3M5 17v-3h3"></path></svg></button></div>
+<div class="l" style="height: 26px; display: flex; align-items: center; margin-top: 6px">ports</div>
+<sc-for list="{{links}}" as="k" hint-placeholder-count="4"><div class="c" style="height: 26px; display: flex; align-items: center; gap: 10px; font-size: 12px"><span style="width: 58px; flex: none; color: var(--text-light)">{{k.port}}</span><span style="color: var(--text-muted)">{{k.way}}</span><span style="color: var(--text-strong)">{{k.other}}</span></div></sc-for>
+</aside>
+</div>
+
+<footer data-zone="2" class="c" style="height: 28px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-size: 11px; background: var(--plane)"><span style="color: var(--signal-primary-ink)">wan</span></footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  state = { steps: 30, cfg: 6, seconds: 9, seed: 7 };
+  renderVals() {
+    const s = this.state, WIDE = 168;
+    const shown = { steps: String(s.steps), cfg: s.cfg.toFixed(1), seconds: String(s.seconds), seed: String(s.seed) };
+    const DEF = {
+      mara: ['asset', 0, 0, [], ['picture'], [], '○ '],
+      dawn: ['asset', 200, 0, [], ['movie'], [], '● '],
+      words: ['text', 400, 0, [], ['text'], [], ''],
+      wan: ['comfy', 200, 130, ['ref', 'start', 'text'], ['latent'], ['steps', 'cfg', 'seed', 'seconds'].map((k) => ({ k, v: shown[k] })), '◐ '],
+      decode: ['comfy', 200, 320, ['latent'], ['movie'], [], '◐ '],
+      smooth: ['comfy', 200, 420, ['movie'], ['movie'], [{ k: 'factor', v: '2' }], '◐ '],
+      upscale: ['output', 200, 540, ['movie'], ['movie'], [{ k: 'scale', v: '2.0' }], '◐ '],
+    };
+    const inks = { '○ ': 'var(--text-light)', '● ': 'var(--signal-positive-ink)', '◐ ': 'var(--signal-caution-ink)', '': 'inherit' };
+    const tall = (id) => 40 + DEF[id][5].length * 20 + (DEF[id][5].length ? 6 : 0);
+    const at = (id, side, i) => [DEF[id][1] + (i + 1) * WIDE / (DEF[id][side === 'in' ? 3 : 4].length + 1), DEF[id][2] + (side === 'in' ? 0 : tall(id))];
+    const nodes = Object.keys(DEF).map((id) => ({ name: id, x: DEF[id][1], y: DEF[id][2], h: tall(id), kind: DEF[id][0], rows: DEF[id][5], mark: DEF[id][6], markInk: inks[DEF[id][6]], ring: id === 'wan' ? 'inset 0 0 0 2px var(--signal-primary-ink)' : 'inset 0 0 0 1px var(--boundary-strong)' }));
+    const every = Object.keys(DEF).flatMap((id) => ['in', 'out'].flatMap((side) => DEF[id][side === 'in' ? 3 : 4].map((name, i) => ({ id, side, name, x: at(id, side, i)[0], y: at(id, side, i)[1] }))));
+    const ports = every.map((p) => ({ x: p.x - 3.5, y: p.y - 3.5, fill: p.id === 'wan' ? 'var(--signal-primary-ink)' : 'var(--text-light)' }));
+    const labels = every.filter((p) => p.id === 'wan').map((p) => ({ x: p.x, y: p.side === 'in' ? p.y - 18 : p.y + 8, text: p.name }));
+    const wires = [['mara', 0, 'wan', 0], ['dawn', 0, 'wan', 1], ['words', 0, 'wan', 2], ['wan', 0, 'decode', 0], ['decode', 0, 'smooth', 0], ['smooth', 0, 'upscale', 0]].map(([from, i, to, j]) => {
+      const [x1, y1] = at(from, 'out', i), [x2, y2] = at(to, 'in', j), bend = Math.min((y2 - y1) / 2, 44);
+      return { d: 'M' + x1 + ' ' + y1 + 'C' + x1 + ' ' + (y1 + bend) + ' ' + x2 + ' ' + (y2 - bend) + ' ' + x2 + ' ' + y2, ink: from === 'wan' || to === 'wan' ? 'var(--signal-primary-ink)' : 'var(--boundary-strong)' };
+    });
+    const dial = (id, min, max, step) => ({ id, min, max, step, value: s[id], text: shown[id], set: (e) => this.setState({ [id]: Number(e.target.value) }) });
+    const row = (depth, name, mark, fold, on) => ({ name, mark, fold, pad: 12 + depth * 14, markInk: { '●': inks['● '], '◐': inks['◐ '], '○': inks['○ '], '': 'inherit' }[mark], ink: on ? 'var(--text-header)' : 'var(--text-ink)', bg: on ? 'var(--control-selected)' : 'none' });
+    const tree = [row(0, 'harbour', '◐', '▾'), row(1, 'dawn.0', '●', ''), row(1, 'dusk.0', '◐', '▾', true), row(2, 'mara', '○', '▸'), row(2, 'dawn', '●', ''), row(1, 'pier.0', '●', ''), row(1, 'shot once', '', ''), row(1, 'recast in post', '', ''), row(1, 'gull', '', ''), row(1, 'voice', '', ''), row(1, 'score', '', ''), row(0, 'shot once', '●', '▸'), row(0, 'low tide', '●', '▸'), row(0, 'gull', '●', '▸'), row(0, 'night market', '○', '▸')];
+    return {
+      nodes, ports, labels, wires, tree, ...shown,
+      keys: ['+ node', 'takes', 'arrange', 'fit', 'import'],
+      dials: [dial('steps', 1, 60, 1), dial('cfg', 1, 12, 0.5), dial('seconds', 1, 20, 1)],
+      links: [['ref', '←', 'mara.picture'], ['start', '←', 'dawn.movie'], ['text', '←', 'words.text'], ['latent', '→', 'decode.latent']].map(([port, way, other]) => ({ port, way, other })),
+      roll: () => this.setState({ seed: s.seed + 1 }),
+    };
+  }
+}
+</script>
+</body>
+</html>

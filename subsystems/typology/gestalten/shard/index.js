@@ -4,6 +4,7 @@ export * as controller from "./controller.js";
 export * as connection from "./connection.js";
 export * as cors from "./cors.js";
 export * as caching from "./caching.js";
+export { candidates } from "./candidates.js";
 export * as serve from "./serve.js";
 export * as datamap from "./datamap.js";
 export * as ambient from "./ambient.js";

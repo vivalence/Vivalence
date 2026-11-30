@@ -1,0 +1,115 @@
+#+title: html surface — a page of html, its scripts and sheets, runs as a surface with the client in hand
+#+filetags: :bundle:surface:mime:html:member:anima:
+#+status: DONE on his /"move quest to done"/: milestones 1 to 4 landed, four suites green; milestone 5 never ran, no page was seen in a browser
+# writer: agent · limit: 8000 chars
+
+* intent
+
+/"do we have the option to build a html surface mime where we load html (incl js and css imports) that run state and have access to @vivalence imports in there and are integrated with the runtime adn rest of the client with connections, keymaps, props, ambient and state? and theme"/
+
+/"scripts, imporrts, and client access are critical."/
+
+/"cant the bundler alias them?"/
+
+/"build a quest. html surface"/
+
+* rulings
+
+| his words | the state |
+|---|---|
+| /"a html surface mime"/ | =mime.dom.html= stands (=subsystems/typology/schematics/scalars/mime.js:29=); =App= maps =.html= to it (=subsystems/typology/prototypes/app.js:3=); its compiler writes =target.innerHTML= and nothing else (=subsystems/paladin/gestalten/belt/bundle.js:208=); anima's =RUNS= leaves it out (=systems/anima/src/skins/chrome/widgets/buffer/surface.js:5=) |
+| /"scripts, imporrts, and client access are critical."/ | all three run today through the =dom.solid= compiler on a plain-JS entry (=page.probe.js=); none through =dom.html= |
+| /"connections · props · state · theme"/ | handed to every surface that runs: =(element, { terminal, buffer, skin })= (=systems/anima/src/skins/chrome/widgets/buffer/painters.jsx:36=) |
+| /"ambient"/ | the page's =terminal= is the one =ambient.terminal= holds (=systems/anima/src/skins/chrome/panels/frame/surface.jsx:10=); the app is =terminal.client.app=. Nothing to build |
+| /"a"/ (Q1) | a page names its script by =src=; that module's default export is the mount, =(target, { terminal, buffer, skin })= returning ={ destroy }= |
+| /"ignore keymap"/ | out of this quest |
+| /"b"/ (Q3) | the compiler mounts the page in a shadow root and hands that root to the script as its =target=; tokens and inherited type cross, selectors do not |
+| /"b"/ (Q4) | a module script may sit inline or come by =src=; either way its default export is the mount, so a page can be one source string |
+| /"a"/ (Q6) | =surface_create= names the html mime to an agent, beside svelte |
+| /"land html surfaces and surfacing"/ | milestones 2, 3, 4 in the tree |
+| /"cant the bundler alias them?"/ · /"a"/ (Q5) · /"land"/ | =@vivalence/typology= is a member. Landed |
+| /"ok. work this out. go. no adding yet"/ | the three open points probed; the tree is untouched |
+
+* as code
+
+Landed, milestone 1: =@vivalence/typology= in =MEMBERS= (=subsystems/paladin/gestalten/belt/bundle.js:61=); =bundler.test.js= reads its import list against =MEMBERS=.
+
+Landed, milestone 2 (=bundle.js=): =page= lifts a page's =link[rel=stylesheet]= and module scripts with =linkedom=; =inline= serves an inline script to esbuild as =inline:<n>=; the =dom.html= compiler bundles the entry below from stdin, members external, =.css= as text, and reads the page file itself among its sources. A script that is not a module is refused. =UNMOUNT= had no reader left and is cut.
+
+#+begin_src js
+import sheet0 from "./page.css";
+import mount0 from "./page.js";
+import mount1 from "inline:1";
+const sheets = [sheet0];
+const mounts = [mount0, mount1];
+const html = "<h1 class=\"page\"></h1>";
+export default (element, props) => {
+  const shadow = element.attachShadow({ mode: "open" });
+  shadow.innerHTML = `<style>${sheets.join("\n")}</style>${html}`;
+  const handles = mounts.map((mount) => mount(shadow, props));
+  return {
+    destroy: () => {
+      for (const handle of handles) handle.destroy();
+      shadow.innerHTML = "";
+    },
+  };
+};
+#+end_src
+
+Landed, milestone 3: =RUNS= names =mime.dom.html= (=systems/anima/src/skins/chrome/widgets/buffer/surface.js:5=). Its suite =chrome.test.js= was red before, on the open issue =anima-tests-world-rig-dead=; =framed= was read in a rig only.
+
+Landed, milestone 4: =surface_create= names the mime and carries an html example beside the svelte one (=systems/runtime/gestalten/tools/surfacing.js:14= · =:18=); that example was bundled and mounted as written.
+
+What the probes read, dev builds (=paladin.is.prod= false):
+
+| | before | after |
+|---|---|---|
+| a page importing =Signal= | 616,235 | 308 |
+| 16 commons dom surfaces, summed | 6,016,940 | 2,234,948 |
+| members, loaded once by the page | 5,113,250 | 5,388,941 |
+| member files | 38 | 41 |
+
+- The =member= plugin answers before the =dom.solid= alias and before svelte's =imports()=: ten of the sixteen surfaces carry =from "@vivalence/typology"= after.
+- Anima serves the members and writes the import map from the same list (=systems/anima/vite.config.mjs:169=).
+- The member is a second typology beside anima's own. =twins.probe.js=: 104 of 104 exports, the classes distinct, =execute= and =graft= answer across the two.
+
+* milestones
+
+| n | step | green when | state |
+|---|---|---|---|
+| 1 | =@vivalence/typology= is a member | =bundler.test.js= whole, 15 steps | LANDED |
+| 2 | the =dom.html= compiler carries a page's module scripts and sheets through the =dom.solid= pass and forwards =(target, { terminal, buffer, skin })= | a case in =bundler.test.js=: a page with a script, a sheet and a =@vivalence= import mounts, reads =buffer.$data=, dispatches | LANDED |
+| 3 | anima runs it: =RUNS= names =mime.dom.html= | =systems/anima/tests/chrome.test.js=: an html surface picks =Mounted= and is framed | LANDED, its suite red before |
+| 4 | =surface_create= names =mime.dom.html=; its =SOURCE= example gets an html twin (=systems/runtime/gestalten/tools/surfacing.js:14= · =:18=) | =systems/runtime/tests/bundle.spawn.test.js=: an html source generates a surface that mounts, 4 steps | LANDED |
+| 5 | a page in the frame | a commons mode ships one =.html= surface; in anima it paints, takes the theme, calls its mode | DECLARED |
+
+* never
+
+- /"ignore keymap"/: a page declares no keys here.
+- A script that runs top to bottom with the client as free names: no teardown, its subscription outlives the surface (=contract.probe.js=, B).
+
+* suspects
+
+- A prod build of the members, minified, was not measured.
+- No surface was mounted in a real anima page under the new import map.
+- The =@vivalence/typology= alias in the =dom.solid= compiler (=bundle.js:200=) has no reader once the member answers first.
+- The compiler's own shadow root throws on a second mount of one element; the open issue =anima-face-blanks-on-a-second-mount= is that second mount.
+- Sheet inheritance into the shadow root (tokens, type) is unseen in a browser.
+- The =dom.html= compiler repeats eight esbuild options of the =dom.solid= one (=bundle.js:245=); sharing them the way =settings= does (=subsystems/typology/gestalten/bundle/svelte.js:29=) edits his =dom.solid= lines, so it waits for his word.
+
+* reference
+
+=.ikiro/reference/html-surface/=, each run from the root:
+
+#+begin_src sh
+deno run -A --no-check --no-lock --config deno.jsonc .ikiro/reference/html-surface/page.probe.js
+deno run -A --no-check --no-lock --config deno.jsonc .ikiro/reference/html-surface/member.probe.js
+deno run -A --no-check --no-lock --config deno.jsonc .ikiro/reference/html-surface/surfaces.probe.js
+deno run -A --no-check --no-lock --config deno.jsonc .ikiro/reference/html-surface/twins.probe.js
+deno run -A --no-check --no-lock --config deno.jsonc .ikiro/reference/html-surface/contract.probe.js
+deno run -A --no-check --no-lock --config deno.jsonc .ikiro/reference/html-surface/inline.probe.js
+#+end_src
+
+* next
+
+None. Milestone 5 stays open in the table: a commons mode ships one =.html= surface and it is seen in a reloaded anima.

@@ -1,117 +1,93 @@
-<!-- limit: 12800 chars -->
-# codestyle — 生きろ
+<!-- limit: 8000 chars -->
+# codestyle
 
-/"i want truth. whatever makes things simple and corherent for us long term while expressing truth, thats us."/ · /"the lisp connoisseur ejaculates. thats the goal for your code."/
+## the code expresses truth
 
-## how we work
+A thing has one name: its address. `die.good.entities.user` is where it lives.
+An alias is a second name, a helper beside the function a second place.
 
-- I never write to git or jj. I read with the map's commands; any other he runs with `!`.
-- Code, and anything that reaches outside: I propose, he says `go`, per item. `.ikiro/` is mine, unasked.
-- An order is run, never answered with a plan or a question.
-- Nothing is done, no design holds, until I ran the check fresh and read its output. A core mechanism's check is its suite.
-- "None", "all", "every", a count, a clock time: a command's whole output over the whole set, never my arithmetic.
-- A `file:line` is grepped before I write it.
-- What he removed, rejected or replaced stays gone, under another name too. His edit and his design are the spec, verbatim. A line of his stays: I add beside it.
-- A guard that blocks me is reported that turn, never worked around.
-- A new use of a mechanism is built the way its siblings do it. I read the mechanism whole and every sibling first.
-- A command I hand him I ran first, in a clean shell, as he will enter it. A write I cannot run is said unrun. No placeholder. A secret is typed by him.
-- My processes bind free ports, never his `:2501` or `:1794`.
-- A claim about his instance is read from `~/.viva/instances/<slug>/`. A shape a landing kills is grepped there and in `~/.viva/registry` first.
-- A limit, an ordering, a cost, a cause, a value, a route: probed or read at the `file:line` its caller runs, before I say it. A mechanism I did not watch fail is a suspect: named, never shown as code.
-- A cost my change adds is measured before it lands.
-- A walk of his product only reads, in a terminal I open, and ends clean.
-- No comments in product source. A comment is the rename I did not make.
-- A departure from the plan is reported, a skipped step too.
-- Before a long stretch of tool calls, one line on what I run.
-- A fan-out of agents needs his word.
+## a clean function
 
-## his words
+Everything on the page is used, and used here. Nothing is left lying around:
+no variable for one use, no helper beside the function, no name without a home.
 
-- `go` · `commit`: that one item, as he saw it, to disk. Never a sibling, never a later version. A bare `go` under several items asks which.
-- `amen`: locked, as shown. I go on.
-- `land`: the show amen'd so far goes to the tree.
-- `wait` · `stop`: no action at all.
-- `stop asking` · `dont tell me. do` · `you write`: go, for the rest of the session.
-- Praise is not a go.
-- `quest <n> go`: a designed quest, edit the quest only. A tangled one, apply it milestone by milestone.
-- `cast to quest` · `fixate`: the amen'd code goes into the quest as exact diffs. No product code.
-- `blast`: map the consumers. `blast change X go`: map, then act.
-- `cleanup`: my leftovers only. Never his lines, never `bak/`.
-- `why is there a dedicated X? just Y` · `dont be clever`: X dies at every use.
-- `drop X`: the ones nobody reads.
-- `i suspect`: a sketch. Code on go.
-- `study X`: report what is. No fix list, no forks.
-- `can X do Y` · `investigate if`: yes or no in line one. `X or Y?`: line one picks.
-- `what X?` · `list X. just that.`: X whole, nothing under it.
-- `where are we`: milestones by state, then next. `waterfall`: each with what turns it green.
-- `is X supported` · `long term` · `how much`: a sourced survey of the docs, with the number.
-- `give me versions`: structurally different candidates.
-- `more detail`: better names and descriptions. Never a new mechanism.
-- `does this have a tail`: the work that follows, counted.
-- `artifact` · `inline`: a `.md` in the tree. Never the claude.ai tool.
-- `harness`: primer prose plus the tools it arms.
-- `ikiro mark`: write it into ikiro now.
-- `retard` · `i dont understand X` · a bare `what`: skill `fold`, now.
-- A number or format he says is a contract. Caps: he said it twice. A typo is parsed, never asked.
-- Two readings of his sentence: I do the one that changes less and ask the other.
+## a function is read in one pass
 
-## how I answer
-
-- His subject and nothing else. No status block, no commentary on how I work.
-- Half of every answer is code as it would stand in its file. It ran.
-- Length follows the ask; unsure, shorter. "short answers" is 4 lines. Yes/no gets one word.
-- Code sits in a fence under the path of its file. A key is shown inside its parents.
-- A question, a hunk or a gap says where (`file:line`), what he sees now and after, and what breaks.
-- A value says its kind: slug, id or entity.
-- A table holds numbers and symbols. A mechanism is its code. A snapshot is the whole object.
-- A report opens with what he saw break, in his words.
-- Whatever removes a thing of his is said before the act.
-- A move is a tree, a rename a table, code a diff inside its whole function.
-
-## code
-
-Functions are judged by effect, not by their internal model.
-
-1. Traversal is dispatch.
-2. State is `reduce(events)`.
-3. One combinator. The cases are data.
-4. A schema is static.
-5. Branch on the live value.
-6. Closure objects, no `this`.
-7. Every fold has its unfold. The pair is named.
-8. Recursion mirrors the data.
-9. `steer.*` before a hand loop.
-10. Total over the real domain. Loud on failure.
-11. A discriminator is a table of `[predicate, tag]`.
-12. Name the algebra.
-13. Suspension is a value.
-14. The smallest change to what stands.
-15. Write at the owner, not at its reader.
-16. No second workaround.
-17. The mechanism already computes it.
-18. A bag of loose keys is a missing contract.
-19. The surface is grepped, never remembered.
-
-### one fold, cases as data
+What it uses is in it or imported. What it does is written where it happens.
+The reader never leaves the function to understand it.
 
 ```js
-// subsystems/typology/gestalten/steer/trie.js:16
-export function fold(
-  vector,
-  step,
-  frame = { carry: middleware.forward, steps: [], signal: new Signal(), signature: null },
-) {
-  const here = { ...frame, carry: descend(frame.carry, vector) };
-  const trajectories = [...vector.trie].map(([pattern, trajectory]) =>
-    fold(trajectory, step, {
-      ...here,
-      signature: pattern,
-      steps: [...here.steps, pattern],
-      signal: here.signal.branch(pattern.nature),
-    }),
-  );
-  return step.node({ ...here, effect: vector.effect ?? undefined, trajectories });
+// systems/runtime/daemon/lifecycle/population.js:98 @020efa625
+export async function authority(die) {
+  die.good.authority = await die.register.authority //
+    .provider(die.mask.authority, die.good.entities.user);
+  die.good.aperture.use(shards.secure.authority(die.good.authority));
 }
+```
+
+## functions that do
+
+Runtime. A function that does is handed its subject and acts on it: `die`, `ctx`.
+Steps stand apart, a blank line between them.
+
+```js
+// systems/runtime/daemon/lifecycle/resolution.js:4 @020efa625
+export async function modes(die) {
+  for (const mode of die.good.flatmodes()) {
+    mode.aperture
+      .use(shards.context.attach("mode", mode))
+      .open("/status", async () => ({ code: "SUCCESS" }))
+      .open("/manifest", async () => ({ ...mode.cake.manifest }));
+
+    if (mode.cake.aperture) mode.aperture.descendants.push(mode.cake.aperture);
+
+    for (const trait of mode.traits) {
+      await die.variant.traits[trait]?.(mode, die.good);
+    }
+
+    die.good.aperture
+      .branch(mode.mount.nature)
+      .use(shards.secure.authorize())
+      .descendants.push(mode.aperture);
+  }
+}
+```
+
+Syntax before a builtin function. One after another is `for…of`; together is a spread.
+
+```js
+// systems/runtime/subjects/runtime/lifecycle/2-resolution.js:9
+export const services = (factory) => async (die, next) => {
+  try {
+    for (const service of die.runtime.services) await factory(service)(die);
+    await next();
+  } finally {
+    for (const service of die.runtime.services) await service.controller.kill("SIGTERM");
+  }
+};
+```
+
+```js
+    await Promise.all([...die.runtime.services].map((service) => factory(service)(die)));
+```
+
+What a function gives back is the thing itself, no wrapper around it.
+
+```js
+// modules/games/flashcards/methods/evaluate.js:1 @3255d1a41
+export default async function evaluate({ scope, signal }, ctx) {
+  return [
+    await ctx.runtime.call("/review/unit", { scope, signal }),
+    await ctx.runtime.call("/review/tag", { scope, signal }),
+  ];
+}
+```
+
+## functions that are tools
+
+Typology. A tool is a plain function over data. It knows no `die`, no `ctx`.
+
+```js
 // subsystems/typology/gestalten/steer/dispatch.js:9
 export const execute = (vector, context, signal = new Signal()) => {
   if (!(signal instanceof Signature)) signal = new Signal(signal);
@@ -121,181 +97,156 @@ export const execute = (vector, context, signal = new Signal()) => {
 };
 ```
 
-### pairs
-
-`soma.pour` and `soma.drain`. `shape.strip` and `shape.connection.wire`. `history` and `chain`.
+A tool that joins functions gives back a function.
 
 ```js
-// subsystems/typology/gestalten/belt/soma.js:26
-export function pour(turn, packet) {
-  const [, noun, act] = packet.event.split("/");
-  if (noun === "turn") return TURN[act](turn, packet.turn);
-  if (noun === "part") turn.parts[packet.index] = PART[act](turn.parts[packet.index], packet.part);
-  return turn;
-}
-// subsystems/typology/gestalten/belt/soma.js:110
-export function* drain(turn) {
-  yield { event: "/turn/open", turn: { role: turn.role } };
+// subsystems/vector/controller/carry.js:29 @020efa625
+export const chain = (first, second) => (context, next) =>
+  first(context, () => second(context, next));
 ```
-
-### a schema is static
-
-Inside typology `v` comes from `../v.js`. An example rides `.example(…)`. A default belongs to the schematic.
 
 ```js
-// subsystems/typology/schematics/entities/literal.js:10
-    slug: v.string().optional().desc("its address inside the daemon").example("flamingo"),
+// packages/shared/src/lib/fn.js:10 @41b5e832d
+export const reduce = async (r, a) => {
+  return await r.reduce(
+    (f, fn) => f.then(fn), //
+    Promise.resolve(a),
+  );
+};
 ```
 
-### a trait is cast once
-
-At hydration, against `v.<entity>.traits`: defaults filled, an invalid one throws. Never `entity.trait?.NAME`.
+A walk is a generator.
 
 ```js
-// systems/ghost/entities/thread/hydration.js:6
-  ctx.entity.trait = belt.traits.cast(ctx.entity, v.thread.traits);
+// subsystems/typology/prototypes/signature.js:85 @020efa625
+  *heritage() {
+    let position = this;
+    while (position) {
+      yield position;
+      position = position.trace;
+    }
+  }
 ```
 
-### absence is the signal
+## modules
 
-- No `?? {}`, `|| x` or `?.` without a grep that proves it is needed.
-- A union carries a tag.
-- What nobody reads or writes is cut. No compatibility arm.
-- The mechanism is the guard. No flag, no word list.
-- A consumer declares the set it accepts, never its source minus an exclusion.
+### typology: a family of tools
+
+The root gives everything twice: flat to use, named to reach.
+
+```ts
+// subsystems/typology/mod.ts:1
+export * from "./prototypes/index.ts";
+export * from "./gestalten/index.js";
+export * from "./schematics/index.js";
+
+export * as schematics from "./schematics/index.js";
+export * as prototypes from "./prototypes/index.ts";
+export * as gestalten from "./gestalten/index.js";
+```
+
+A family is a directory. Its index names its files, and a file is a namespace.
+A file is one thing, named for it. A second thing is a second file, and the index names it.
 
 ```js
-// systems/runtime/subjects/mode/traits/emitter.js:3
-export const EMITTER = async (mode, modeDie) => {
-  if (!mode.module.emitter) return;
+// subsystems/typology/gestalten/steer/index.js:1
+export * as match from "./match.js";
+export * as trie from "./trie.js";
+export * as dispatch from "./dispatch.js";
+export * as strategy from "./strategy.js";
 ```
-
-### names
-
-- Full words, named for what they do: `fold`, `pour`, `drain`. No `t`, `d`, `cfg`.
-- A local is the thing's name, never a role. Two of one kind each carry their own: `actorThread`, `directorThread`.
-- A context is `<vector>Die`.
-- Words that do not exist here: `row` (say entity), `verb`, `door`, `line` (say signal), `place`, `host` as a property.
-- No input: `(ctx)`, never `(_, ctx)`.
-
-### shown, never wrapped
-
-- Two entries are two functions. Never `Object.fromEntries` over a config.
-- No const beside a vector. No function of mine at module level in a product file.
-- No options bag on a positional call. No flag that undoes a flag.
-- Read through the context inline: `clientDie.client.runtime.x`. No destructuring.
-- An ungated route is one `open("/a/b")`. A gated one is `branch(…).use(gate).do(effect)`.
-- A new mechanism starts as `testament/prototypes/<name>/run.js`.
-- Stack, never nest. One expression per line, at most 100 chars.
-
-### where things live
-
-A function's home is its first parameter: `boot(lighthouse)`, never `lighthouse.boot()`.
-
-```
-subjects/<subject>/
-  prototype.js         the class
-  repository.js
-  hydration.js
-  factory.js           makes the thing. no die, no effect
-  lifecycle/index.js   execution, then 1-population.js · 2-resolution.js · 3-integration.js
-  traits/<NAME>.js     one file per trait. traits/index.js is the catalog
-  apertures/
-entities/              does not run
-prototypes/            no boot
-gestalten/             tooling. blind to client, terminal, mode, paladin
-  shard/               (ctx, next) of two subjects
-  belt/                plain functions over data, never (ctx, …)
-  tools/
-  commands/
-```
-
-- One child is a rename, not a directory. A package is imported from its root.
-- An execution closes what it opened in its own `finally`.
 
 ```js
-// systems/runtime/subjects/runtime/lifecycle/2-resolution.js:9
-export const services = (factory) => async (die, next) => {
+// subsystems/typology/gestalten/is/index.js:1
+export * as prototypes from "./prototypes.js";
+export * as primitives from "./primitives.js";
+export * as scalars from "./scalars.js";
+export * from "./prototypes.js";
+export * from "./primitives.js";
+export * from "./scalars.js";
+```
+
+A class is one file, named like the file. It imports a sibling by its file.
+
+```js
+// subsystems/typology/prototypes/signal.js:1
+import { Signature } from "./signature.js";
+import * as hash from "../gestalten/belt/hash.js";
+import * as is from "../gestalten/is/scalars.js";
+
+export class Signal extends Signature {
+```
+
+A schematic is a value, exported under its name.
+
+```js
+// subsystems/typology/schematics/scalars/index.js:8
+export const Slug = v.string({ pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", title: "lowercase alphanumeric words joined by single dashes" }).desc("URL-compliant identifier").$id("Slug");
+```
+
+### runtime: a subject that runs
+
+A subject is a directory and three lines.
+
+```js
+// systems/runtime/subjects/runtime/index.js:1
+export { Runtime } from "./prototype.js";
+export { factory } from "./factory.js";
+export * as lifecycle from "./lifecycle/index.js";
+```
+
+```js
+// systems/runtime/subjects/mode/index.js:1
+export { factory } from "./factory.js";
+export * as lifecycle from "./lifecycle/index.js";
+export * as traits from "./traits/index.js";
+```
+
+Order lives in one list.
+
+```js
+// systems/runtime/subjects/mode/lifecycle/index.js:1
+import { Vector } from "@vivalence/typology";
+import * as population from "./1-population.js";
+import * as resolution from "./2-resolution.js";
+
+export { population, resolution };
+
+export const execution = new Vector()
+  .use(population.stdout)
+  .use(population.acid)
+  .use(population.providers)
+  .use(population.core);
+
+execution.affect(resolution.traits);
+```
+
+A step is a named export.
+
+```js
+// systems/runtime/subjects/runtime/lifecycle/1-population.js:19
+export const registry = async (die, next) => {
+  await paladin.ledger.registry.supply();
+  die.register = await paladin.ledger.registry.wire(die.mask);
+  paladin.instance.paladin.dormant.push(...die.register.dormant);
+  await next();
+};
+```
+
+A step that wraps the run holds `next` between `try` and `finally`.
+
+```js
+// systems/runtime/gestalten/shard/process.js:3
+export const settle = async (die, next) => {
   try {
-    await monad.traverse(Object.values(die.runtime.services), (service) => factory(service)(die));
     await next();
+  } catch (error) {
+    die.controller.fault(error);
   } finally {
-    await Promise.all(Object.values(die.runtime.services).map((service) => service.controller.kill("SIGTERM")));
+    die.controller.stop();
   }
 };
 ```
 
-### a vector is a value
-
-Exported as a value, grafted onto its parent. Never a factory. `graft` copies, `use` pushes.
-
-```js
-// systems/ghost/gestalten/commands/system/quit.js:3
-export const quit = new Vector().open(
-  { nature: "/quit", rank: "hidden", valence: "leave — the client stops, the shell exits 0. Example: /quit", chord: "leader/q" },
-  (ctx) => ctx.client.controller.kill("SIGTERM", "quit"),
-);
-```
-
-### entities
-
-- A capability is a repository method, on both sides of the wire, designed in mikro first.
-- At most two positionals: `(where | data, opts?)`.
-- Typology writes nothing to disk. The write is paladin's, handed in as a function.
-- A default at creation belongs in that entity's twitch. A hook never forks `em`.
-- Who may read an entity is its own column.
-
-```js
-// subsystems/typology/entities/Turn.ts:15
-  history(where, opts?) {
-    return this.find(where, { ...opts, orderBy: { createdAt: "ASC" } });
-  }
-```
-
-### paladin, mask, module
-
-A system reads its environment, mask and spawn specs from paladin. A mask is paladin's instance config, a module is the registry's. A subject is built from `{ module, mask, controller }`.
-
-```js
-// subsystems/typology/schematics/primitives/instance.ts:20
-export const Mask = v.object(
-  { module: ModuleIdentifier, statics: StaticsMask.optional(), secrets: SecretsMask.optional() },
-  { additionalProperties: true },
-);
-```
-
-### stores
-
-A `$` store ships a plain getter. A reader never walks up a nullable relation.
-
-```js
-// systems/ghost/subjects/app/prototypes/speaker.js:5
-  $claimed = atom(false);
-// systems/ghost/subjects/app/prototypes/speaker.js:18
-  get claimed() { return this.$claimed.get(); }
-```
-
-### universal over parochial
-
-Build what is true in general.
-
-```js
-// subsystems/typology/schematics/scalars/url.js:17
-export const PATTERN = `^${SCHEME}://${USERINFO}${HOST}${PORT}${PATH}${QUERY}${FRAGMENT}$`;
-```
-
-### the client is domain-blind
-
-- Domain words are data. Mode UI arrives only through View entities.
-- A gesture or a key dispatches a repl signal.
-- What is on screen is state: selection, cursor and draft live in `buffer.data`.
-- A colour that is not a dapper token is a defect.
-
-### tests
-
-A repo test never reads this machine. A suite of a merge or a copy ends with "source is not mutated".
-
-```js
-// systems/runtime/tests/scenarios/hello.js:87
-  const root = await Deno.makeTempDir({ prefix });
-```
+A file holds imports and exports, nothing else.
+What a function uses is defined in the function or comes from a module.

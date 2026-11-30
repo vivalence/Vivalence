@@ -20,7 +20,7 @@ A hunk that merely works is below the bar.
 
 ## the checks
 
-- Does a mechanism already compute this?
+- Does a mechanism already compute this, the callee included?
 - Is the write at the owner of the state?
 - Is a branch a value that could be data?
 - A hand loop where `steer.*` exists.

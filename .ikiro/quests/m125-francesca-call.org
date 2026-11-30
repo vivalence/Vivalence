@@ -82,8 +82,8 @@ literal.byLastSignal(["MISTAKE", "FAILURE"])
 #+END_SRC
 
 #+BEGIN_SRC js
-// commons/editors/darkroom/darkroom.viva.js:15 — the Solid DOM sibling
-export const views = [{ slug: "darkroom", mount: "buffer/Darkroom.jsx", mime: mime.dom.solid }];
+// commons/editors/vivid/vivid.viva.js:15 — the Solid DOM sibling
+export const views = [{ slug: "vivid", mount: "buffer/Vivid.jsx", mime: mime.dom.solid }];
 // ~/.viva/registry/education/modes/games/cocina/cocina.viva.js:22 — the buffer + harness + tools sibling
 #+END_SRC
 

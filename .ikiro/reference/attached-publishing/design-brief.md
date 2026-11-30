@@ -70,7 +70,7 @@ These are his. A change that breaks one is sent back.
 
 1. **Colour, type, space and radius come from dapper tokens only**: `var(--plane-sunk)`, `var(--text-muted)`, `var(--signal-primary)`, `var(--size-space-sm)`, `var(--shape-radius-card)`, `var(--font-family-sans-text)` and the rest. A hex value in the desk is a defect. Read the names off `subsystems/dapper` or off the probe's `/theme.css`.
 2. **The mode imports nothing outside its directory** except npm packages already there: `solid-js`, `@codemirror/*`, `@lezer/*`. Shared view code is copied in. Icons: copy the paths you need from `subsystems/drapes/Icon.jsx` (`ICONS`) into the mode. Never import drapes.
-3. **The `.kit-*` rules at the end of `desk.css` are kit**, copied line for line from darkroom's `commons/editors/darkroom/buffer/desk.css` (a subset of it). Use them, never edit them. A class of your own never starts with `kit-`.
+3. **The `.kit-*` rules at the end of `desk.css` are kit**, copied line for line from vivid's `commons/editors/vivid/buffer/desk.css` (a subset of it). Use them, never edit them. A class of your own never starts with `kit-`.
 4. **What is on screen is state.** A panel, a width, a mode or a setting that should survive a reload is a key on `Desk` or `Settings` in `schematics.js`, with a `.default(...)`, a `.desc(...)` and an `.example(...)`. A new key updates the step "an empty buffer is a whole desk" in the suite. Transient things stay local signals: an open popover, the palette query, a drag in progress.
 5. **Every action is one entry in `COMMANDS`** (`Blog.jsx`): `[label, chord, when, run]`. Keys, the palette and buttons all read it. A new button calls an entry; it never carries its own handler.
 6. **The routes, `press.js` and `theme/index.js` are not part of the desk pass.** The desk is a client of them.
@@ -186,7 +186,7 @@ diff -ruN blog $S/rig/commons/publishers/blog
 - [ ] No import from outside the mode except `solid-js`, `@codemirror/*` and `@lezer/*`.
 - [ ] No comment added.
 - [ ] No line over 100 characters outside the kit rules.
-- [ ] Every `.kit-*` line equals its line in darkroom's `desk.css`.
+- [ ] Every `.kit-*` line equals its line in vivid's `desk.css`.
 - [ ] Every action is reachable from the palette.
 - [ ] Every state is designed at 390px.
 - [ ] Every screen was looked at in porcelain and in northsea.

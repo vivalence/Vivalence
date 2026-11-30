@@ -73,6 +73,7 @@
 
     "esbuild-svelte": "npm:esbuild-svelte@0.9.5",
     "esbuild": "npm:esbuild@0.28.2",
+    "@deno/loader": "jsr:@deno/loader@0.3.14",
     "esbuild-plugin-cache": "npm:esbuild-plugin-cache@0.2.10",
     "linkedom": "npm:linkedom@0.18.5",
     "parse5": "npm:parse5@7.3.0",

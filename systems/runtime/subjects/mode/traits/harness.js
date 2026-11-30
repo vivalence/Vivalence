@@ -1,7 +1,7 @@
 import { join } from "@std/path";
 import { decodeBase64, encodeBase64 } from "@std/encoding/base64";
 import paladin from "@vivalence/paladin";
-import { belt, contexts, Controller, fromm, mime, shape, shard, soma, steer, ToolCall, v, Vector } from "@vivalence/typology";
+import { belt, contexts, Controller, fromm, mime, shape, shard, Signal, soma, steer, ToolCall, v, Vector } from "@vivalence/typology";
 import { v7 } from "uuid";
 import { FileEntity, TurnEntity } from "@vivalence/runtime";
 import * as gestalten from "../../../gestalten/index.js";
@@ -26,7 +26,10 @@ const normalizing = async (ctx, next) => {
 const claiming = async (ctx, next) => {
   ctx.thread = await ctx.entities.thread.findOneOrFail({ id: ctx.input.thread });
   ctx.terminal = ctx.input.terminal
-    ? await ctx.entities.terminal.findOneOrFail({ id: ctx.input.terminal, thread: ctx.thread })
+    ? await ctx.entities.terminal.findOneOrFail(
+        { id: ctx.input.terminal, thread: ctx.thread },
+        { populate: ["buffer"] },
+      )
     : null;
   ctx.user ??= ctx.thread.user;
   ctx.harnessed = ctx.thread.traits.includes("HARNESSED") ? ctx.thread.trait.HARNESSED : null;
@@ -152,7 +155,10 @@ const composing = (ctx) => {
 };
 
 const chaining = async (ctx, next) => {
-  ctx.hallucination.turns = await ctx.entities.turn.history({ thread: ctx.input.thread });
+  ctx.hallucination.turns = await ctx.entities.turn.history(
+    { thread: ctx.input.thread },
+    { populate: ["buffers", "literals", "symbols", "notes"] },
+  );
   ctx.turn = await ctx.entities.turn.chain({
     id: ctx.input.turn,
     role: "user",
@@ -167,8 +173,28 @@ const chaining = async (ctx, next) => {
   await next();
 };
 
+const sticking = async (ctx, next) => {
+  const typed = ctx.turn.parts
+    .filter((part) => part.type === "text")
+    .flatMap((part) => belt.sticker.stuck(part.text))
+    .map((sticker) => sticker.nature);
+  for (const nature of typed)
+    try {
+      await steer.dispatch.invoke(ctx.mode.stickers, new Signal(nature), (carry, effect, steps) =>
+        carry({ ...ctx, params: fromm.match(steps).parameters }, steer.strategy.resolve(effect)),
+      );
+    } catch (fault) {
+      ctx.controller.stdout.log({ sticker: { nature, turn: ctx.turn.id, fault: fault.message } });
+    }
+  await ctx.entities.em.flush();
+  await next();
+};
+
 const attending = async (ctx, next) => {
-  ctx.hallucination.turns = await ctx.entities.turn.history({ thread: ctx.input.thread });
+  ctx.hallucination.turns = await ctx.entities.turn.history(
+    { thread: ctx.input.thread },
+    { populate: ["buffers", "literals", "symbols", "notes"] },
+  );
   ctx.turn = ctx.hallucination.turns.at(-1) ?? null;
   ctx.hallucination = await primed(ctx);
   await next();
@@ -194,7 +220,11 @@ const inline = (kind) => (file, bytes) => ({
 
 const spelled = (file, bytes) => ({
   type: "text",
-  text: new TextDecoder().decode(bytes),
+  text: belt.envelope.enclosed(
+    "file",
+    { id: file.id, path: file.path, mime: file.mime },
+    new TextDecoder().decode(bytes),
+  ),
   file: file.id,
 });
 
@@ -207,14 +237,6 @@ const HANDED = [
 ];
 
 const handed = (ctx) => async (part) => {
-  if (part.type === "tool_result" && "file" in part.product)
-    return [
-      part,
-      ...(await Promise.all(
-        part.product.file.map((file) => handed(ctx)({ type: "file", file: file.id })),
-      )),
-    ];
-  if (part.type !== "file") return part;
   const file = await ctx.entities.file.findOneOrFail({ id: part.file, threads: ctx.thread.id });
   const found = HANDED.find(([carries]) => carries(file.mime));
   if (!found) throw new Error(`[harness] no part carries '${file.mime}': ${file.path}`);
@@ -269,7 +291,129 @@ async function* landing(ctx, packets) {
 }
 
 const filing = async (ctx, next) => {
-  ctx.hallucination.turns = await swapped(ctx.hallucination.turns, handed(ctx));
+  const embedded = new Vector()
+    .open("file", (ctx) => handed(ctx)(ctx.part))
+    .open("buffer", (ctx) => ({
+      type: "text",
+      text: belt.envelope.enclosed(
+        "buffer",
+        {
+          id: ctx.part.buffer.id,
+          index: ctx.part.buffer.index,
+          name: ctx.part.buffer.trait.LABELED.name,
+          mime: ctx.part.buffer.mime,
+        },
+        ctx.part.buffer.data,
+      ),
+    }))
+    .open("literal", (ctx) => ({
+      type: "text",
+      text: belt.envelope.enclosed(
+        "literal",
+        { id: ctx.part.literal.id, slug: ctx.part.literal.slug, ontology: ctx.part.literal.ontology },
+        { symbol: ctx.part.literal.symbol, trait: ctx.part.literal.trait },
+      ),
+    }))
+    .open("symbol", (ctx) => ({
+      type: "text",
+      text: belt.envelope.enclosed(
+        "symbol",
+        { id: ctx.part.symbol.id, slug: ctx.part.symbol.slug },
+        ctx.part.symbol.trait,
+      ),
+    }))
+    .open("note", (ctx) => ({
+      type: "text",
+      text: belt.envelope.enclosed(
+        "note",
+        { id: ctx.part.note.id, slug: ctx.part.note.slug },
+        ctx.part.note.trait,
+      ),
+    }))
+    .open("mode", async (ctx) => {
+      const held = gestalten.reference.modes(ctx).find((entry) => entry.mode.id === ctx.part.mode);
+      if (!held) throw new Error(`[harness] no live mode holds the entity ${ctx.part.mode}`);
+      return {
+        type: "text",
+        text: belt.envelope.enclosed(
+          "mode",
+          {
+            id: held.mode.id,
+            type: held.mode.manifest.type,
+            slug: held.mode.manifest.slug,
+            name: held.mode.manifest.name,
+            version: held.mode.manifest.version,
+            description: held.mode.manifest.description,
+          },
+          await gestalten.present(ctx, held.mode),
+        ),
+      };
+    })
+    .open("thread", async (ctx) => {
+      const thread = await ctx.entities.thread.findOneOrFail({ id: ctx.part.thread });
+      return {
+        type: "text",
+        text: belt.envelope.enclosed(
+          "thread",
+          { id: thread.id, name: thread.trait.LABELED.name, phase: thread.phase, buffers: thread.counter },
+          thread.trait,
+        ),
+      };
+    })
+    .open("primer", async (ctx) => {
+      const loaded = new Vector();
+      for (const entry of gestalten.reference.found(ctx, ctx.part.reference, (held) => held.primer))
+        gestalten.reference.section(ctx, loaded, entry, "eager");
+      const [node] = shape.primer.nodes(loaded);
+      if (!node) throw new Error(`[harness] no primer at ${ctx.part.reference}`);
+      return {
+        type: "text",
+        text: belt.envelope.enclosed(
+          "primer",
+          { path: ctx.part.reference, valence: node.valence },
+          await shape.primer.read(loaded, node.nature, ctx),
+        ),
+      };
+    })
+    .open("tool", (ctx) => {
+      const [entry] = gestalten.reference.found(ctx, ctx.part.reference);
+      if (!entry) throw new Error(`[harness] no tool at ${ctx.part.reference}`);
+      return {
+        type: "text",
+        text: belt.envelope.enclosed(
+          "tool",
+          { path: entry.reference, valence: entry.pattern.valence },
+          entry.pattern.input,
+        ),
+      };
+    })
+    .open("*", (ctx) => ctx.part);
+
+  const parsed = (turn) => [
+    ...turn.parts.flatMap((part) =>
+      part.type === "tool_result" && "file" in part.product
+        ? [part, ...part.product.file.map((file) => ({ type: "file", file: file.id }))]
+        : [part],
+    ),
+    ...("buffers" in turn ? turn.buffers.map((buffer) => ({ type: "buffer", buffer })) : []),
+    ...("literals" in turn ? turn.literals.map((literal) => ({ type: "literal", literal })) : []),
+    ...("symbols" in turn ? turn.symbols.map((symbol) => ({ type: "symbol", symbol })) : []),
+    ...("notes" in turn ? turn.notes.map((note) => ({ type: "note", note })) : []),
+  ];
+
+  const transmute = (turn) =>
+    Promise.all(
+      parsed(turn).map((part) =>
+        steer.dispatch.execute(embedded, { ...ctx, part }, new Signal(part.type)),
+      ),
+    );
+  ctx.hallucination.turns = await Promise.all(
+    ctx.hallucination.turns.map(async (turn) => ({
+      role: turn.role,
+      parts: (await transmute(turn)).flat(),
+      meta: turn.meta,
+    })),
+  );
   await next();
   if (ctx.output[Symbol.asyncIterator]) ctx.output = landing(ctx, ctx.output);
   else if (ctx.output.turns) ctx.output.turns = await swapped(ctx.output.turns, filed(ctx));
@@ -481,7 +625,7 @@ export const HARNESS = (mode, modeDie) => {
         shard.hal.call({ polish: POLISH, tier: "fast" }),
       );
 
-  harness.branch("/dialogue").use(arriving).use(chaining).use(persisting).use(filing);
+  harness.branch("/dialogue").use(arriving).use(chaining).use(sticking).use(persisting).use(filing);
   harness.branch("/object").use(filing);
   harness.branch("/dialogue").open({ nature: "render", input: v.primitives.harness.Request, output: v.primitives.hallucination.Response }, async (ctx) => ctx.cortex.hallucinate.dialogue.render(await primed(ctx)));
   harness.branch("/dialogue").open({ nature: "stream", input: v.primitives.harness.Request, yields: Packet.Response }, async (ctx) => ctx.cortex.hallucinate.dialogue.stream(await primed(ctx)));
@@ -490,6 +634,9 @@ export const HARNESS = (mode, modeDie) => {
 
   if (modeDie.domain?.harness) harness.graft(modeDie.domain.harness);
   if (mode.module.harness) harness.graft(mode.module.harness);
+
+  mode.stickers = new Vector().graft(gestalten.stickers);
+  if (mode.module.stickers) mode.stickers.graft(mode.module.stickers);
 
   harness
     .branch("choice")
@@ -526,13 +673,12 @@ export const HARNESS = (mode, modeDie) => {
     mode.harness = shape.object(harness, steer.strategy.echo);
     mode.aperture.branch("/harness", harness);
     mode.aperture.open("/metadata/harness", (ctx) => {
-      const primer = priming({ ...ctx, input: {} }, "/");
+      const primer = priming({ ...ctx, input: {} }, gestalten.reference.home(ctx));
       return {
-        references: shape.strip(harness),
+        faculties: shape.strip(harness),
         primer: shape.strip(primer),
-        tools: shape.strip(armory(ctx, "/")),
-        home: gestalten.reference.home(ctx),
-        index: gestalten.reference.index(ctx),
+        tools: shape.strip(armory(ctx, gestalten.reference.home(ctx))),
+        stickers: shape.strip(mode.stickers),
       };
     });
     mode.aperture.open({ nature: "/metadata/harness/primer/(.*)", input: v.object({ thread: v.string().desc('The thread whose harness is read. Example: "01a09010-13aa-778b-bce7-19c38f835337"') }) }, async (input, ctx) => {
