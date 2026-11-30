@@ -1,7 +1,7 @@
 import { join } from "@std/path";
 import { decodeBase64, encodeBase64 } from "@std/encoding/base64";
 import paladin from "@vivalence/paladin";
-import { belt, contexts, Controller, fromm, mime, shape, shard, soma, steer, ToolCall, v, Vector } from "@vivalence/typology";
+import { belt, contexts, Controller, fromm, mime, shape, shard, Signal, soma, steer, ToolCall, v, Vector } from "@vivalence/typology";
 import { v7 } from "uuid";
 import { FileEntity, TurnEntity } from "@vivalence/runtime";
 import * as gestalten from "../../../gestalten/index.js";
@@ -152,7 +152,10 @@ const composing = (ctx) => {
 };
 
 const chaining = async (ctx, next) => {
-  ctx.hallucination.turns = await ctx.entities.turn.history({ thread: ctx.input.thread });
+  ctx.hallucination.turns = await ctx.entities.turn.history(
+    { thread: ctx.input.thread },
+    { populate: ["buffers"] },
+  );
   ctx.turn = await ctx.entities.turn.chain({
     id: ctx.input.turn,
     role: "user",
@@ -168,7 +171,10 @@ const chaining = async (ctx, next) => {
 };
 
 const attending = async (ctx, next) => {
-  ctx.hallucination.turns = await ctx.entities.turn.history({ thread: ctx.input.thread });
+  ctx.hallucination.turns = await ctx.entities.turn.history(
+    { thread: ctx.input.thread },
+    { populate: ["buffers"] },
+  );
   ctx.turn = ctx.hallucination.turns.at(-1) ?? null;
   ctx.hallucination = await primed(ctx);
   await next();
@@ -207,14 +213,6 @@ const HANDED = [
 ];
 
 const handed = (ctx) => async (part) => {
-  if (part.type === "tool_result" && "file" in part.product)
-    return [
-      part,
-      ...(await Promise.all(
-        part.product.file.map((file) => handed(ctx)({ type: "file", file: file.id })),
-      )),
-    ];
-  if (part.type !== "file") return part;
   const file = await ctx.entities.file.findOneOrFail({ id: part.file, threads: ctx.thread.id });
   const found = HANDED.find(([carries]) => carries(file.mime));
   if (!found) throw new Error(`[harness] no part carries '${file.mime}': ${file.path}`);
@@ -269,7 +267,46 @@ async function* landing(ctx, packets) {
 }
 
 const filing = async (ctx, next) => {
-  ctx.hallucination.turns = await swapped(ctx.hallucination.turns, handed(ctx));
+  const embedded = new Vector()
+    .open("file", async (ctx) => {
+      const file = await ctx.entities.file.findOneOrFail({
+        id: ctx.part.file,
+        threads: ctx.thread.id,
+      });
+      const found = HANDED.find(([carries]) => carries(file.mime));
+      if (!found) throw new Error(`[harness] no part carries '${file.mime}': ${file.path}`);
+      return found[1](file, await paladin.read.bytes(file.mount));
+    })
+    .open("buffer", (ctx) => ({
+      type: "text",
+      text:
+        `[buffer ${ctx.part.buffer.id} · ${ctx.part.buffer.mime}]\n` +
+        JSON.stringify(ctx.part.buffer.data),
+    }))
+    .open("*", (ctx) => ctx.part);
+
+  const parsed = (turn) => [
+    ...turn.parts.flatMap((part) =>
+      part.type === "tool_result" && "file" in part.product
+        ? [part, ...part.product.file.map((file) => ({ type: "file", file: file.id }))]
+        : [part],
+    ),
+    ...("buffers" in turn ? turn.buffers.map((buffer) => ({ type: "buffer", buffer })) : []),
+  ];
+
+  const transmute = (turn) =>
+    Promise.all(
+      parsed(turn).map((part) =>
+        steer.dispatch.execute(embedded, { ...ctx, part }, new Signal(part.type)),
+      ),
+    );
+  ctx.hallucination.turns = await Promise.all(
+    ctx.hallucination.turns.map(async (turn) => ({
+      role: turn.role,
+      parts: (await transmute(turn)).flat(),
+      meta: turn.meta,
+    })),
+  );
   await next();
   if (ctx.output[Symbol.asyncIterator]) ctx.output = landing(ctx, ctx.output);
   else if (ctx.output.turns) ctx.output.turns = await swapped(ctx.output.turns, filed(ctx));

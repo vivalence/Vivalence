@@ -17,7 +17,7 @@ export const Request = v.object({
   thread: ID.desc('The thread the turn appends to. Example: "th3"'),
   terminal: ID.optional().desc('The calling terminal, whenever a terminal calls. Example: "t1"'),
   turn: ID.optional().desc('The id the user turn is minted under; the caller picks it to find the turn again. Example: "6f1c0d2e"'),
-  parts: v.array(v.union([hallucination.Part.Any, hallucination.Part.File])).desc('The user turn\'s parts. Example: [{ "type": "text", "text": "ciao" }]'),
+  parts: v.array(v.union([hallucination.Part.Message, hallucination.Part.File])).desc('The user turn\'s parts. Example: [{ "type": "text", "text": "ciao" }]'),
   ...hallucination.Selector,
   config: v.record(v.string(), v.unknown()).optional().desc('Policy overrides. Example: { "rounds": 2 }'),
   system: v.record(v.string(), v.unknown()).optional().desc('Named primer sections, each a string or a Primer. Example: { "system": "You are memo." }'),

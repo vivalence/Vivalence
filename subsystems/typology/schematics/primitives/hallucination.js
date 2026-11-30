@@ -119,13 +119,22 @@ Part.Alien = v.object({
   block: v.unknown(),
 });
 
-Part.Any = v.union([
+Part.Message = v.union([
   Part.Text,
   Part.Image,
   Part.Audio,
   Part.Video,
   Part.Document,
   Part.Object,
+  Part.ToolUse,
+  Part.ToolResult,
+  Part.Thinking,
+  Part.Alien,
+]);
+
+Part.Turn = v.union([
+  Part.Text,
+  Part.File,
   Part.ToolUse,
   Part.ToolResult,
   Part.Thinking,
@@ -200,7 +209,7 @@ export const Parts = enhance(
 
 export const Turn = v.object({
   role: Role,
-  parts: v.array(Part.Any),
+  parts: v.array(Part.Message),
   meta: v.union([Meta, v.null()]).optional(),
 });
 
@@ -369,7 +378,7 @@ Packet.TurnOpen = v.object({
 Packet.PartOpen = v.object({
   event: v.const("/part/open"),
   index: v.integer(),
-  part: Part.Any,
+  part: Part.Message,
 });
 
 Packet.PartDelta = v.object({
@@ -389,7 +398,7 @@ Packet.PartDraft = v.object({
 Packet.PartFull = v.object({
   event: v.const("/part/full"),
   index: v.integer(),
-  part: Part.Any.desc("The part, rewritten whole: a polish, a correction."),
+  part: Part.Message.desc("The part, rewritten whole: a polish, a correction."),
   turn: ID
     .optional()
     .desc('A sealed turn this rewrites; absent → the open one. Example: "0199f3a2-7c1e-7b40-9d2a-5e6f8a1b2c3d"'),

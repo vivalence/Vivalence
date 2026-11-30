@@ -214,7 +214,7 @@ specimen.describe("anthropic provider", () => {
       specimen.expect(turn.parts).toEqual([{ type: "text", text: "hello" }]);
       specimen.expect(turn.meta).toEqual({
         state: "complete",
-        usage: [{ name: "input", unit: "tokens", amount: 1 }, { name: "output", unit: "tokens", amount: 2 }],
+        usage: [{ name: "input", unit: "tokens", amount: 1 }, { name: "output", unit: "tokens", amount: 2 }, { name: "cached", unit: "tokens", amount: 5 }],
         provider: {
           stop_reason: "end_turn",
           model: "claude-opus-4-6",

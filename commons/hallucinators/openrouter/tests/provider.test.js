@@ -243,17 +243,17 @@ specimen.describe("openrouter provider", () => {
           message: { role: "assistant", content: "hello" },
           finish_reason: "stop",
         }],
-        usage: { prompt_tokens: 1, completion_tokens: 2, cost: 0.001 },
+        usage: { prompt_tokens: 1, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 5 }, cost: 0.001 },
       });
       specimen.expect(turn.role).toBe("assistant");
       specimen.expect(turn.parts).toEqual([{ type: "text", text: "hello" }]);
       specimen.expect(turn.meta).toEqual({
         state: "complete",
-        usage: [{ name: "input", unit: "tokens", amount: 1 }, { name: "output", unit: "tokens", amount: 2 }, { name: "cost", unit: "usd", amount: 0.001 }],
+        usage: [{ name: "input", unit: "tokens", amount: 1 }, { name: "output", unit: "tokens", amount: 2 }, { name: "cached", unit: "tokens", amount: 5 }, { name: "cost", unit: "usd", amount: 0.001 }],
         provider: {
           finish_reason: "stop",
           model: "google/gemini-2.5-flash-lite",
-          usage: { prompt_tokens: 1, completion_tokens: 2, cost: 0.001 },
+          usage: { prompt_tokens: 1, completion_tokens: 2, prompt_tokens_details: { cached_tokens: 5 }, cost: 0.001 },
         },
       });
       specimen.expect(turn).matches(v.primitives.hallucination.Turn);

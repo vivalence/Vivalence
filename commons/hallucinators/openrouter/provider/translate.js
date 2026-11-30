@@ -157,6 +157,9 @@ export const fault = (error) => ({
 const counted = (usage) => [
   { name: "input", unit: "tokens", amount: usage.prompt_tokens },
   { name: "output", unit: "tokens", amount: usage.completion_tokens },
+  ...(usage.prompt_tokens_details === undefined
+    ? []
+    : [{ name: "cached", unit: "tokens", amount: usage.prompt_tokens_details.cached_tokens }]),
   ...(usage.cost === undefined ? [] : [{ name: "cost", unit: "usd", amount: usage.cost }]),
 ];
 

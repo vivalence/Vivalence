@@ -1,11 +1,11 @@
 import { join } from "@std/path";
 import { encodeBase64 } from "@std/encoding/base64";
-import { sleep, specimen } from "@vivalence/typology";
+import { sleep, specimen, v } from "@vivalence/typology";
 import { create } from "./scenarios/cortex.js";
 import { speechFaculty, textStream, textTurn } from "./scenarios/fixtures.js";
 
 const BYTES = new TextEncoder().encode("OggS-a-voice-note");
-const TAKEN = [{ type: "text" }, { type: "audio", mime: ["audio/ogg"] }];
+const TAKEN = [{ type: "text" }, { type: "audio", mime: ["audio/ogg"] }, { type: "tool_result" }, { type: "tool_use" }];
 const seen = [];
 
 const witness = {
@@ -103,6 +103,11 @@ specimen.describe("harness filing — a file part reaches a faculty as its bytes
     seen.length = 0;
   });
 
+  specimen.afterEach(() => {
+    for (const part of seen.flatMap((request) => request.turns).flatMap((turn) => turn.parts))
+      specimen.expect([...v.faults(v.primitives.hallucination.Part.Message, part)]).toEqual([]);
+  });
+
   specimen.it("/dialogue: the file part is handed; the stored turn keeps the file", async () => {
     const thread = await scenario.createThread();
     const file = await noted(thread);
@@ -144,6 +149,156 @@ specimen.describe("harness filing — a file part reaches a faculty as its bytes
       }),
     );
     specimen.expect(seen[0].turns[0].parts).toEqual([handed(file)]);
+  });
+
+  specimen.it("/dialogue: a buffer of an earlier turn is embedded; the stored turn is not mutated", async () => {
+    const thread = await scenario.createThread();
+    const turn = await scenario.entities.turn.chain({
+      role: "user",
+      parts: [{ type: "text", text: "look at this" }],
+      parent: null,
+      thread: thread.id,
+      mode: scenario.dewey.id,
+    });
+    const buffer = await scenario.entities.buffer.create({
+      mode: scenario.dewey.id,
+      mime: "text/javascript",
+      data: { text: "const a = 1;" },
+      thread: thread.id,
+      turns: [turn.id],
+    });
+    await scenario.em.flush();
+    scenario.em.clear();
+    await scenario.dewey.harness.dialogue.render({
+      thread: thread.id,
+      id: "witness",
+      parts: [{ type: "text", text: "why does it fail?" }],
+    });
+    const [said, embedded] = seen[0].turns[0].parts;
+    specimen.expect(seen[0].turns[0].parts).toHaveLength(2);
+    specimen.expect(said).toEqual(turn.parts[0]);
+    specimen.expect(embedded.type).toBe("text");
+    specimen.expect(embedded.text).toContain(buffer.id);
+    specimen.expect(embedded.text).toContain(buffer.mime);
+    specimen.expect(embedded.text).toContain(JSON.stringify(buffer.data));
+    specimen.expect(seen[0].turns[1].parts).toEqual([{ type: "text", text: "why does it fail?" }]);
+    scenario.em.clear();
+    const stored = await scenario.entities.turn.history({ thread: thread.id });
+    specimen.expect(stored[0].parts).toEqual([{ type: "text", text: "look at this" }]);
+  });
+
+  specimen.it("/dialogue: a buffer edited between two requests is read fresh by the second", async () => {
+    const thread = await scenario.createThread();
+    const turn = await scenario.entities.turn.chain({
+      role: "user",
+      parts: [{ type: "text", text: "look at this" }],
+      parent: null,
+      thread: thread.id,
+      mode: scenario.dewey.id,
+    });
+    const buffer = await scenario.entities.buffer.create({
+      mode: scenario.dewey.id,
+      mime: "text/javascript",
+      data: { text: "const a = 1;" },
+      thread: thread.id,
+      turns: [turn.id],
+    });
+    await scenario.em.flush();
+    scenario.em.clear();
+    await scenario.dewey.harness.dialogue.render({
+      thread: thread.id,
+      id: "witness",
+      parts: [{ type: "text", text: "why does it fail?" }],
+    });
+    scenario.em.clear();
+    const edited = await scenario.entities.buffer.findOneOrFail({ id: buffer.id });
+    edited.data = { text: "const a = 2;" };
+    await scenario.em.flush();
+    scenario.em.clear();
+    await scenario.dewey.harness.dialogue.render({
+      thread: thread.id,
+      id: "witness",
+      parts: [{ type: "text", text: "and now?" }],
+    });
+    specimen.expect(seen[0].turns[0].parts[1].text).toContain(JSON.stringify({ text: "const a = 1;" }));
+    specimen.expect(seen[1].turns[0].parts[1].text).toContain(JSON.stringify(edited.data));
+    specimen.expect(seen[1].turns[0].parts[1].text).not.toContain(JSON.stringify({ text: "const a = 1;" }));
+  });
+
+  specimen.it("/dialogue: a buffer on an assistant turn that ends in tool_use rides after the tool_use", async () => {
+    const thread = await scenario.createThread();
+    const asked = await scenario.entities.turn.chain({
+      role: "user",
+      parts: [{ type: "text", text: "open the board" }],
+      parent: null,
+      thread: thread.id,
+      mode: scenario.dewey.id,
+    });
+    const calling = await scenario.entities.turn.chain({
+      role: "assistant",
+      parts: [{ type: "tool_use", id: "call-1", name: "surface", input: {} }],
+      parent: asked.id,
+      thread: thread.id,
+      mode: scenario.dewey.id,
+    });
+    await scenario.entities.turn.chain({
+      role: "user",
+      parts: [{ type: "tool_result", id: "call-1", condition: "OK", product: { message: "surfaced" } }],
+      parent: calling.id,
+      thread: thread.id,
+      mode: scenario.dewey.id,
+    });
+    const buffer = await scenario.entities.buffer.create({
+      mode: scenario.dewey.id,
+      mime: "application/json",
+      data: { board: "empty" },
+      thread: thread.id,
+      turns: [calling.id],
+    });
+    await scenario.em.flush();
+    scenario.em.clear();
+    await scenario.dewey.harness.dialogue.render({
+      thread: thread.id,
+      id: "witness",
+      parts: [{ type: "text", text: "what do you see?" }],
+    });
+    const [use, embedded] = seen[0].turns[1].parts;
+    specimen.expect(seen[0].turns[1].role).toBe("assistant");
+    specimen.expect(seen[0].turns[1].parts).toHaveLength(2);
+    specimen.expect(use).toEqual(calling.parts[0]);
+    specimen.expect(embedded.type).toBe("text");
+    specimen.expect(embedded.text).toContain(JSON.stringify(buffer.data));
+    specimen.expect(seen[0].turns[2].parts.map((part) => part.type)).toEqual(["tool_result"]);
+  });
+
+  specimen.it("/dialogue: a file a tool result names is handed right after the result", async () => {
+    const thread = await scenario.createThread();
+    const file = await noted(thread);
+    const calling = await scenario.entities.turn.chain({
+      role: "assistant",
+      parts: [{ type: "tool_use", id: "call-1", name: "record", input: {} }],
+      parent: null,
+      thread: thread.id,
+      mode: scenario.dewey.id,
+    });
+    const result = { type: "tool_result", id: "call-1", condition: "OK", product: { file: [{ id: file.id }] } };
+    await scenario.entities.turn.chain({
+      role: "user",
+      parts: [result],
+      parent: calling.id,
+      thread: thread.id,
+      mode: scenario.dewey.id,
+    });
+    scenario.em.clear();
+    await scenario.dewey.harness.dialogue.render({
+      thread: thread.id,
+      id: "witness",
+      parts: [{ type: "text", text: "what was said?" }],
+    });
+    specimen.expect(seen[0].turns[1].parts).toEqual([result, handed(file)]);
+    scenario.em.clear();
+    const stored = await scenario.entities.turn.history({ thread: thread.id });
+    specimen.expect(stored[1].parts).toEqual([result]);
   });
 
   specimen.it("a file of another thread is not handed", async () => {

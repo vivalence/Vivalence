@@ -10,6 +10,7 @@ const edgeMeta = (pattern, effect) => {
   if (pattern?.valence !== undefined) meta.valence = pattern.valence;
   if (pattern?.rank !== undefined) meta.rank = pattern.rank;
   if (pattern?.load !== undefined) meta.load = pattern.load;
+  if (pattern?.query !== undefined) meta.query = pattern.query;
   if (effect?.methods) meta.methods = Object.keys(effect.methods);
   return meta;
 };

@@ -1,5 +1,5 @@
 #+title: parts, transmutation and stickers — a turn is stored, a message is sent, one road between them
-#+status: the part sets and the embedding in the harness are designed and replayed on a copy of the tree; nothing is in the tree
+#+status: in the tree and live: the two part sets, the embedding in =filing=, the =cached= measure, =query= in the strip, the =Candidate= · =Query= · =Sticker= schematics, their tests. No code: the sticker middleware, the candidates vector, the panel. Unproven: a real provider taking a text part after =tool_use=
 
 * as code
 
@@ -37,7 +37,7 @@ export const stickers = new Vector()
   );
 #+end_src
 
-The two part sets, replayed on a copy of the tree (=subsystems/typology/tests= and =commons/hallucinators=: 195 passed before and after):
+The two part sets, in the tree (=subsystems/typology/tests=: 183 passed, 844 steps, 0 failed). =subsystems/typology/tests/schematics/parts.test.js= holds one entry per part kind: what a turn holds, what a message takes:
 
 #+begin_src diff
 // subsystems/typology/schematics/primitives/hallucination.js:122
@@ -91,7 +91,7 @@ The two part sets, replayed on a copy of the tree (=subsystems/typology/tests= a
 +  parts: v.array(v.union([hallucination.Part.Message, hallucination.Part.File])).desc('The user turn\'s parts. Example: [{ "type": "text", "text": "ciao" }]'),
 #+end_src
 
-The embedding, in the harness. Replayed on a copy of the tree: =systems/runtime/tests/harness.filing.test.js= 4 steps green before, 5 after; the runtime tests naming harness or hallucination 37 passed and 1 failed before and after (the one red is =harness.metadata.snapshot.test.js=, red without the change).
+The embedding, in the harness, in the tree. =systems/runtime/tests/harness.filing.test.js=: 8 steps green. The runtime tests naming harness or hallucination: 7 passed, 1 failed; the red one is =harness.metadata.snapshot.test.js=, red before the landing, a stale snapshot of schematics.
 
 #+begin_src diff
 // systems/runtime/subjects/mode/traits/harness.js:4
@@ -170,54 +170,132 @@ The embedding, in the harness. Replayed on a copy of the tree: =systems/runtime/
  };
 #+end_src
 
-Its test, a fifth step in the standing suite:
+His placement above puts the vector and the parser inside =filing=. Whole, as it stands in the tree:
 
-#+begin_src diff
-// systems/runtime/tests/harness.filing.test.js:147
-+  specimen.it("/dialogue: a buffer of an earlier turn is embedded; the stored turn is not mutated", async () => {
-+    const thread = await scenario.createThread();
-+    const turn = await scenario.entities.turn.chain({
-+      role: "user",
-+      parts: [{ type: "text", text: "look at this" }],
-+      parent: null,
-+      thread: thread.id,
-+      mode: scenario.dewey.id,
-+    });
-+    const buffer = await scenario.entities.buffer.create({
-+      mode: scenario.dewey.id,
-+      mime: "text/javascript",
-+      data: { text: "const a = 1;" },
-+      thread: thread.id,
-+      turns: [turn.id],
-+    });
-+    await scenario.em.flush();
-+    scenario.em.clear();
-+    await scenario.dewey.harness.dialogue.render({
-+      thread: thread.id,
-+      id: "witness",
-+      parts: [{ type: "text", text: "why does it fail?" }],
-+    });
-+    specimen.expect(seen[0].turns[0].parts).toEqual([
-+      { type: "text", text: "look at this" },
-+      { type: "text", text: `[buffer ${buffer.id} · text/javascript]\n{"text":"const a = 1;"}` },
-+    ]);
-+    specimen.expect(seen[0].turns[1].parts).toEqual([{ type: "text", text: "why does it fail?" }]);
-+    scenario.em.clear();
-+    const stored = await scenario.entities.turn.history({ thread: thread.id });
-+    specimen.expect(stored[0].parts).toEqual([{ type: "text", text: "look at this" }]);
-+  });
-+
-   specimen.it("a file of another thread is not handed", async () => {
+#+begin_src js
+// systems/runtime/subjects/mode/traits/harness.js:269
+const filing = async (ctx, next) => {
+  const embedded = new Vector()
+    .open("file", async (ctx) => {
+      const file = await ctx.entities.file.findOneOrFail({
+        id: ctx.part.file,
+        threads: ctx.thread.id,
+      });
+      const found = HANDED.find(([carries]) => carries(file.mime));
+      if (!found) throw new Error(`[harness] no part carries '${file.mime}': ${file.path}`);
+      return found[1](file, await paladin.read.bytes(file.mount));
+    })
+    .open("buffer", (ctx) => ({
+      type: "text",
+      text:
+        `[buffer ${ctx.part.buffer.id} · ${ctx.part.buffer.mime}]\n` +
+        JSON.stringify(ctx.part.buffer.data),
+    }))
+    .open("*", (ctx) => ctx.part);
+
+  const parsed = (turn) => [
+    ...turn.parts.flatMap((part) =>
+      part.type === "tool_result" && "file" in part.product
+        ? [part, ...part.product.file.map((file) => ({ type: "file", file: file.id }))]
+        : [part],
+    ),
+    ...("buffers" in turn ? turn.buffers.map((buffer) => ({ type: "buffer", buffer })) : []),
+  ];
+
+  const transmute = (turn) =>
+    Promise.all(
+      parsed(turn).map((part) =>
+        steer.dispatch.execute(embedded, { ...ctx, part }, new Signal(part.type)),
+      ),
+    );
+  ctx.hallucination.turns = await Promise.all(
+    ctx.hallucination.turns.map(async (turn) => ({
+      role: turn.role,
+      parts: (await transmute(turn)).flat(),
+      meta: turn.meta,
+    })),
+  );
+  await next();
+  if (ctx.output[Symbol.asyncIterator]) ctx.output = landing(ctx, ctx.output);
+  else if (ctx.output.turns) ctx.output.turns = await swapped(ctx.output.turns, filed(ctx));
+};
 #+end_src
 
-The cache, measured. Not replayed:
+Open on the embedding:
+- The embedding has a reader and one writer: =subsystems/typology/entities/Turn.ts:121= =buffers= is written only by =systems/runtime/gestalten/tools/surfacing.js:119=. On his instance 2 turns hold a buffer, both assistant turns ending in =tool_use=; embedded, a text part follows the =tool_use=. No provider was called with that shape.
+- What a buffer reads as is a stand-in. "we need to settle this for the entire set of embedders. same workflow for stickers!" The set is below.
+- Notes: "not yet! also notes are another turn relation!" =subsystems/typology/entities/Turn.ts:59= holds =notes=; no case in =embedded=, no writer on this road.
+- A buffer of another mode on the same turn is unproven.
+
+The set, to be settled whole. One entry per member: what it reads, what a message gets. Embedders, the read side:
+
+#+begin_src
+signal        reads                                 a message gets                              state
+file          a File entity and its bytes           image · audio · video · document by mime,   stands (harness.js:207 HANDED)
+                                                    text for text/* and json
+tool_result   product.file                          the part, then one file per entry           stands (harness.js:288 parsed)
+buffer        turn.buffers (Turn.ts:57)             a stand-in: id, mime, JSON of its data      open: his to rule
+note          turn.notes (Turn.ts:59)               —                                           not yet
+ *            a part a message already takes        the part                                    stands
+#+end_src
+
+Stickers, the write side, the same workflow. The left column is =Sticker= (=subsystems/typology/schematics/primitives/signatures.js:30=); what each writes is his words where he said it:
+
+#+begin_src
+sticker            writes on the turn                                   read by             state
+buffer             turn.buffers.push(ctx.terminal.buffer)               embedder buffer     his vector; dispatched in a probe only
+buffer/:query      a buffer of this thread by index, last, range        embedder buffer     no code
+literal/:slug      open                                                 open                no code
+symbol/…           open                                                 open                no code
+mode               tools and primer into the thread's context map,      open                no code
+                   mode information (manifest, maybe more) into parts
+primer             an update to the context map                         no embedder         no code
+path/to/sticker    whatever its handler does                            open                no code
+#+end_src
+
+Open in the set: what =literal= and =symbol= write (a relation, as =buffers= is, or a part); what each of the open embedders reads as; whether a note sticker exists.
+
+Its tests, steps of the standing suite =systems/runtime/tests/harness.filing.test.js=. After every step each part the witness saw is checked against =Part.Message= (=:106=):
+
+#+begin_src
+:154  a buffer of an earlier turn is embedded; the stored turn is not mutated
+:190  a buffer edited between two requests is read fresh by the second
+:228  a buffer on an assistant turn that ends in tool_use rides after the tool_use
+:274  a file a tool result names is handed right after the result
+#+end_src
+
+Trimmed after the landing: the =tool_result= arm and the pass-through of =handed=, both dead once =parsed= took the expansion. =handed= stays for its one caller:
+
+#+begin_src diff
+// systems/runtime/subjects/mode/traits/harness.js:215
+ const handed = (ctx) => async (part) => {
+-  if (part.type === "tool_result" && "file" in part.product)
+-    return [
+-      part,
+-      ...(await Promise.all(
+-        part.product.file.map((file) => handed(ctx)({ type: "file", file: file.id })),
+-      )),
+-    ];
+-  if (part.type !== "file") return part;
+   const file = await ctx.entities.file.findOneOrFail({ id: part.file, threads: ctx.thread.id });
+#+end_src
+
+Open, his: =handed= (=:215=) and the =file= case of =embedded= (=:271=) are the same four lines. =handed= is called on a tool's live output (=:109=), outside =filing=, so it cannot reach the vector where he placed it.
+
+Measured: dispatching 196 parts of 98 turns through a vector built per request costs 0.2 to 0.3 ms a request, against 0.03 to 0.06 ms before. =populate: ["buffers"]= adds one select a request, not timed alone. On his instance two buffers ride, 465 and 1271 bytes of data, on every request of one thread.
+
+On his instance both buffer turns are =[thinking, tool_use]=, followed by a user turn whose =tool_result= product already holds =message= and =buffer=. Embedded, the assistant turn reads =[thinking, tool_use, text]=. For openrouter the order does not exist: text goes to =content=, calls to =tool_calls= (=commons/hallucinators/openrouter/provider/translate.js:43=). For anthropic the content keeps the order; its pages name no rule against it; no call was made.
+
+The cache, measured, in the tree (=commons/hallucinators=: 16 passed, 137 steps; the one failing module is =commons/hallucinators/bak/hal/tests/hallucinator.test.js=, which imports an =Agent= typology does not export). Built the way =cost= is, an entry only when the provider sent the number. All 91 stored provider usages on his instance carry it:
 
 #+begin_src diff
 // commons/hallucinators/anthropic/provider/translate.js:156
  const counted = (usage) => [
    { name: "input", unit: "tokens", amount: usage.input_tokens },
    { name: "output", unit: "tokens", amount: usage.output_tokens },
-+  { name: "cached", unit: "tokens", amount: usage.cache_read_input_tokens },
++  ...(usage.cache_read_input_tokens === undefined
++    ? []
++    : [{ name: "cached", unit: "tokens", amount: usage.cache_read_input_tokens }]),
  ];
 #+end_src
 
@@ -226,12 +304,16 @@ The cache, measured. Not replayed:
  const counted = (usage) => [
    { name: "input", unit: "tokens", amount: usage.prompt_tokens },
    { name: "output", unit: "tokens", amount: usage.completion_tokens },
-+  { name: "cached", unit: "tokens", amount: usage.prompt_tokens_details.cached_tokens },
++  ...(usage.prompt_tokens_details === undefined
++    ? []
++    : [{ name: "cached", unit: "tokens", amount: usage.prompt_tokens_details.cached_tokens }]),
    ...(usage.cost === undefined ? [] : [{ name: "cost", unit: "usd", amount: usage.cost }]),
  ];
 #+end_src
 
-Stickers run on the runtime, after =chaining=. What is typed and what it does, his examples:
+Nobody reads =cached= yet: =systems/anima/src/skins/chrome/panels/sidebar/sections.js:141= finds a measure by name and unit, and asks for none of this name.
+
+Stickers run on the runtime, after =chaining=: =ctx.terminal= is loaded in =claiming= (=systems/runtime/subjects/mode/traits/harness.js:28=) and =subsystems/typology/entities/Terminal.ts:22= holds =buffer=. No middleware dispatches his vector yet. Open: =@buffer= on a call without a terminal. What is typed and what it does, his examples:
 
 #+begin_src
 fix the loop              chat       a turn
@@ -269,9 +351,15 @@ const candidates = new Vector()
 }
 #+end_src
 
+What a completer returns: =label= is shown, =value= is inserted; =complete: true= lets the panel filter locally with =systems/ghost/gestalten/belt/catalog.js:11=, =false= asks again as he types. A literal step (=/dock/= → =lens=) needs no completer, the tree answers. Unprobed: a mode's candidates vector stripped and wired on the client the way =mode.harness= is.
+
+Three candidate mechanisms on the client become completers: =systems/ghost/gestalten/shard/chooser.js:3= =narrowing(command, offered)= · the =references= and =models= functions (=systems/ghost/gestalten/commands/content/mode.js:17=, =harness.js:100=) · =systems/ghost/gestalten/belt/catalog.js:93= =pathing=, fed by =systems/anima/src/skins/chrome/panels/repl/repl.jsx:26=.
+
 A finite set needs no entry in =query=: an enum in =input= is its own complete set. Standing today, =/tier fa= narrows the nine tiers to =fast= (=systems/ghost/gestalten/shard/keymap.js:12=, =systems/ghost/gestalten/belt/catalog.js:62=).
 
-The schematics and the strip, replayed on a copy of the tree (=subsystems/typology/tests=: 179 passed, 814 steps, 0 failed):
+Gap, open: the enum path reads only the first input property (=systems/ghost/gestalten/shard/keymap.js:12=). A second enum parameter does not complete. Of 38 client commands with an input, 17 open with an enum and none holds an enum past the first (=enum-gap.probe.js=). The one walk over =query= and =input=, by position, closes it; it must keep "words narrow one set" for =/mode chess teacher= (=systems/ghost/gestalten/shard/chooser.js:3=). Not designed.
+
+The schematics and the strip, in the tree. Their tests: =subsystems/typology/tests/schematics/signatures.test.js= (the spellings of a =query= key, one entry each) and a fourth describe in =subsystems/typology/tests/gestalten/shape/strip.test.js= (=query= rides the effect and survives JSON):
 
 #+begin_src diff
 // subsystems/typology/schematics/primitives/signatures.js:6
@@ -323,22 +411,21 @@ Probes, each run with =deno run -A --no-check --no-lock --config deno.jsonc <fil
 .ikiro/reference/parts-transmutation-stickers/
   nest.probe.js         his sticker vector dispatched; a nested nature runs; an unknown one throws NotFound
   two-turns.probe.js    two stored turns of his instance, as entity and as message
-  two-unions.probe.js   a stored file turn is a valid turn and not a valid message
   part-sets.probe.js    all 276 stored parts fit Part.Turn; Part.Message refuses the 5 file parts
-  embed.probe.js        the parser, then one table of applies and apply
-  embed-vector.probe.js the same cases as a vector, =*= for a part a message already takes
-  candidates.probe.js   one candidates vector serves a sticker and a command through the strip
+  embed-vector.probe.js the parser and the cases as a vector, =*= for a part a message already takes
   candidates-path.probe.js  a path step =:query= completes; a picked value dispatches into the sticker
   pattern-query.probe.js    =query= on the signature survives the pattern and a plucked strip, bare natures
   query-schema.probe.js     the three key spellings pass; a bad key and a bad value fault
   tier.probe.js         =/tier fa= narrows to =fast= today, from the enum in its input
+  enum-gap.probe.js     38 client commands with an input, 17 open with an enum, none holds an enum past the first
 #+end_src
 
 What stands today:
-- =systems/runtime/subjects/mode/traits/harness.js:271= =filing=: in, =handed= swaps a file part for bytes; out, =filed= writes bytes to disk and leaves a file part.
-- =subsystems/typology/gestalten/belt/soma.js:45= =files(parts)=, written into the relation at =harness.js:160= · =:323= · =:340= · =:382=.
-- Nine mode harness files fetch their own buffer inside a primer section: assembly guide editor · guide player · model editor, education comando · cocina · dojo · wakaru, vcompany calendar · email.
-- =subsystems/typology/entities/Turn.ts:121= =buffers=, written only by =systems/runtime/gestalten/tools/surfacing.js:119=, read by nobody on the request path.
+- =systems/runtime/subjects/mode/traits/harness.js:269= =filing=: in, a turn is parsed and embedded into message parts; out, =filed= writes bytes to disk and leaves a file part.
+- =subsystems/typology/gestalten/belt/soma.js:45= =files(parts)=, written into the relation at =harness.js:163= · =:360= · =:377= · =:419=.
+- Ten mode harness files in =~/.viva/registry= fetch their own buffer: assembly guide editor · guide player · model editor, education comando · cocina · dojo · wakaru, vcompany calendar · email · vdex.
+- =systems/runtime/subjects/mode/traits/harness.js:109= calls =handed= on a tool's live output.
+- =subsystems/typology/entities/Turn.ts:121= =buffers=, written only by =systems/runtime/gestalten/tools/surfacing.js:119=, read by =filing=.
 - A cache mark sits on primer sections and on tools (=commons/hallucinators/anthropic/provider/translate.js:99=), never on a message.
 - On his instance 3 of 5 turns holding a file part have no =turn_files= entry.
 
@@ -363,3 +450,22 @@ What stands today:
 
 "We accept that this means an update to a buffer attached to a turn earlier invalidates the cache. All I expect is that the caching is properly handled and integrated into the system, as in we know that it happened. And it doesn't cause any issues, any carry-on issues, as well as this information would be available to the interface in some serialized JSON part format, maybe, or mechanism. Maybe this mechanism can rely on the turn parts itself, like we can deduce it from the data. Just the information needs to travel in a formalized way, at a formalized place."
 
+"should we run stickers on the client or the runtime?"
+
+"How do we encode the subject matter of the autocomplete in the signature of the vector? How do we do this not only for the stickers, but also for commands, maybe apertures, tools? I want one coherent expression of a mechanism that we can wire up all over the system."
+
+"Problem in this encoding is it's very narrow. I might not want to define the space by buffer or threads, by entity, but also over an arbitrary and flexible set of spaces."
+
+"i also want autocomplete on /buffer/:query !"
+
+"lets make query a key on the signature. pattern and signal coherently integrated. we define a pattern.query which is a map from :nature or :input.key or :param or :flag to a candidate resolver."
+
+"in the candidates and query we can keep the nature without / slahes."
+
+"i wnat the query syntax to be defined. with the mapping to candidates to be explicit! an open enum of all the candidate resolutions. same level of explicitness i want on the sticker schemtics too!"
+
+"this also means that tier command has input defined of /tier and then some finite set and our autocomplete candidate system knows how to autocomplete /build the set and filter down of all the tiers down to single tier."
+
+"we need to settle this for the entire set of embedders. same workflow for stickers!"
+
+"not yet! also notes are another turn relation!"

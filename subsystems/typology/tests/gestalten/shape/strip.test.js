@@ -65,3 +65,27 @@ specimen.describe("shape.strip — custom pluck (the second optional input)", ()
     specimen.expect(stripped.bare).toEqual({ branches: { x: { effect: {}, branches: {} } } });
   });
 });
+
+specimen.describe("shape.strip — query rides the effect", () => {
+  const signatures = [
+    { nature: "/buffer/:query", valence: "a buffer of this thread", query: { ":query": "buffer" } },
+    { nature: "/mode", valence: "move the thread", query: { reference: "mode", "--slug": "mode" } },
+    { nature: "/quit", valence: "leave" },
+  ];
+  const stripped = shape.strip(
+    signatures.reduce((vector, signature) => vector.open(signature, () => {}), new Vector()),
+  ).branches;
+
+  specimen.it("a path step, an input key and a flag survive the strip", () => {
+    specimen.expect(stripped.buffer.branches[":query"].effect.query).toEqual(signatures[0].query);
+    specimen.expect(stripped.mode.effect.query).toEqual(signatures[1].query);
+  });
+
+  specimen.it("a signature without query strips without the key", () => {
+    specimen.expect(stripped.quit.effect).toEqual({ valence: signatures[2].valence });
+  });
+
+  specimen.it("the stripped contract survives JSON, as it crosses the wire", () => {
+    specimen.expect(JSON.parse(JSON.stringify(stripped)).mode.effect.query).toEqual(signatures[1].query);
+  });
+});
