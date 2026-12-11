@@ -89,6 +89,7 @@ export async function create({ domain = {} } = {}) {
   const scoped = (fn) => RequestContext.create(orm.em, async () => {
     const scopedEm = RequestContext.getEntityManager();
     scopedEm.setFilterParams("user", { user: fixtures.user.id });
+    scopedEm.setFilterParams("daemon", { daemon: daemon.slug });
     return fn(scopedEm);
   });
 

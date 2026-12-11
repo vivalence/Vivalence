@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import paladin from "@vivalence/paladin";
 import { v } from "@vivalence/typology";
 import {
   buildParams,
@@ -26,22 +27,24 @@ const Dialogue = v.object({
   id: v.string(),
   tune: v.primitives.hallucination.Tune,
   context: v.integer(),
-  thinking: v.boolean().optional(),
+  thinking: v.array(v.primitives.hallucination.Effort, { minItems: 1 }).default(["none"]),
 });
 
 const Faculties = v.array(Dialogue);
 
 export default async function provider(service) {
-  const [violation] = v.faults(Faculties, service.faculties);
+  const faculties = Faculties.fill(service.faculties);
+  const [violation] = v.faults(Faculties, faculties);
   if (violation) throw new Error(`[anthropic] faculties${violation.at} ${violation.reason}`);
   const client = new Anthropic({ apiKey: service.secrets.key });
 
   function makeDialogue(model) {
     const render = async (request, { signal } = {}) => {
+      const body = buildParams(model, request);
       try {
-        const turn = translateResponse(
-          await client.messages.create(buildParams(model, request), { signal }),
-        );
+        const answer = await client.messages.create(body, { signal });
+        await paladin.telemetry.append(`hallucinators/anthropic/${Date.now()}.jsonl`, { body, answer });
+        const turn = translateResponse(answer);
         return request.output?.schema
           ? extractObject(turn, request.output.schema)
           : turn;
@@ -51,16 +54,23 @@ export default async function provider(service) {
     };
 
     const stream = async (request, { signal } = {}) => {
+      const body = buildParams(model, request, true);
       let raw;
       try {
-        raw = await client.messages.create(buildParams(model, request, true), { signal });
+        raw = await client.messages.create(body, { signal });
       } catch (error) {
         throw fault(error);
       }
       return (async function* () {
         const translator = streamTranslator();
-        for await (const event of raw) {
-          for (const packet of translator.translate(event)) yield packet;
+        const chunks = [];
+        try {
+          for await (const event of raw) {
+            chunks.push(event);
+            for (const packet of translator.translate(event)) yield packet;
+          }
+        } finally {
+          await paladin.telemetry.append(`hallucinators/anthropic/${Date.now()}.jsonl`, { body, chunks });
         }
       })();
     };
@@ -82,7 +92,7 @@ export default async function provider(service) {
       out: [
         { type: "text" },
         { type: "tool_use" },
-        ...(model.thinking ? [{ type: "thinking" }] : []),
+        ...(model.thinking.some((effort) => effort !== "none") ? [{ type: "thinking" }] : []),
       ],
     };
     return {
@@ -104,5 +114,5 @@ export default async function provider(service) {
 
   const TYPES = { dialogue };
 
-  return service.faculties.map((entry) => TYPES[entry.type](entry));
+  return faculties.map((entry) => TYPES[entry.type](entry));
 }

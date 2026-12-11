@@ -14,7 +14,7 @@ paths: ["systems/anima/**", "subsystems/dapper/**", "subsystems/drapes/**"]
 - `<Show when={open}>` is the lifecycle. Animation is CSS. A gesture ends in one repl command.
 - No row model: a section is a hand-written widget.
 - Density scopes `[data-sec=X]`. A new control keeps its neighbour's kind, ink and size. A raw payload folds closed behind one summary line.
-- A new class is grepped in `parts.css` first. A new part is seen under anima's own sheets, at phone and desk width, before it lands.
+- A new class is grepped in `parts.css`. A part I touch is seen under anima's own sheets, at phone and desk width, before it lands.
 - Sizes are rem, the root size is the scale. No `dark`: we have themes.
 - Hardware is owned once by the box's devices. A panel consumes `box.device.microphone`.
 - One view per place.
@@ -26,4 +26,4 @@ paths: ["systems/anima/**", "subsystems/dapper/**", "subsystems/drapes/**"]
 - A library sits behind a drapes export, never our own. `solid-js` is `npm:solid-js@1.9.12/dist/solid.js`, exact.
 - A view gets the terminal, never which vector called it.
 - A theme resolves bridge, client mask, user `THEMED`.
-- Grep the emitted `design().output.css`, never source. Every ink and ground pair passes on every theme.
+- Grep `(await design()).product.css`, never source. Every ink and ground pair passes on every theme.

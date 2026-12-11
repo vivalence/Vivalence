@@ -24,11 +24,11 @@ function pin(subject, file) {
   return pojo;
 }
 
-const opus = { id: "claude-opus-5", tune: [0.9, 0.3, 0.5], thinking: true };
+const opus = { id: "claude-opus-5", tune: [0.9, 0.3, 0.5], thinking: ["none", "low", "medium", "high"] };
 const haiku = {
   id: "claude-haiku-4-5",
   tune: [0.1, 1.0, 0.5],
-  thinking: false,
+  thinking: ["none"],
 };
 
 const LookupInputSchema = {
@@ -63,7 +63,7 @@ specimen.describe(
             }),
             thinkingUnderEffort: buildParams(opus, {
               ...conversation,
-              settings: { effort: "xhigh" },
+              settings: { effort: "high" },
             }),
             thinkingOff: buildParams(opus, {
               ...conversation,

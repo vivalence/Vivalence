@@ -63,6 +63,8 @@ specimen.describe("dictation integration — duplex verbatim over one socket, th
 
   specimen.it("audio frames up, the one grammar down, the polish after turn/close addressed to its turn — the mirror compiles the leaf", async () => {
     const thread = await scenario.createThread();
+    thread.trait.CONVERSATIONAL = { ...thread.trait.CONVERSATIONAL, polish: { engaged: true } };
+    await scenario.em.flush();
     const events = await drain(harness.verbatim.stream(frames(["one", "two", "three"]), { input: { thread: thread.id } }));
 
     const order = kinds(events);

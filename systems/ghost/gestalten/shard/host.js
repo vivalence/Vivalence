@@ -1,7 +1,7 @@
 import { Cortex, belt, shape, traits } from "@vivalence/typology";
-import { EXPOSED, HARNESS, HARNESSED, KEYMAPPED, REPLING } from "../../entities/mode/traits/index.js";
+import { CONVERSATION, EXPOSED, HARNESS, HARNESSED, KEYMAPPED, REPLING } from "../../entities/mode/traits/index.js";
 
-const catalog = { REPLING, KEYMAPPED, EXPOSED, HARNESS, HARNESSED };
+const catalog = { REPLING, KEYMAPPED, EXPOSED, CONVERSATION, HARNESS, HARNESSED };
 
 export const SETTLED = ["HEALTHY", "ERROR"];
 

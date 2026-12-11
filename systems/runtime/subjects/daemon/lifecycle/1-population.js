@@ -50,6 +50,11 @@ export const datamap = async (die, next) => {
     .use(shard.datamap.detached(die.daemon.datamap))
     .use(control.fault((die) => die.daemon.controller));
   if (die.daemon.domain.twitch) die.daemon.twitch.graft(die.daemon.domain.twitch);
+  for (const kind of ["literal", "symbol", "note", "mode"])
+    for (const trait of gather(die.daemon.domain, die.register.modes, kind))
+      if (trait.twitch)
+        for (const [phase, trajectory] of trait.twitch.trie)
+          die.daemon.twitch.seat(phase).branch(kind).graft(trajectory);
   die.daemon.datamap.registerSubscriber(die.daemon.twitch);
   await die.daemon.datamap.shard.scope(async () => {
     await die.daemon.twitch.dispatch("/after/datamap/boot");

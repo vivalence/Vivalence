@@ -9,7 +9,7 @@ export const ThreadSchematic = {
   own: {
     phase: v.enum(["inert", "manual", "continuous", "escort"]).default("manual").optional().desc("inert: the app manages itself · manual: cursor discipline, the app pulls · continuous: manual plus a queue kept at depth · escort: continuous, back to the launch buffer when the queue drains").example("manual"),
     traits: traits.names.thread.optional().desc("the trait names worn").example(["LABELED", "HARNESSED"]),
-    trait: traits.thread.default({}).desc("trait data by name, the whole vocabulary filled").example({ LABELED: {}, HARNESSED: { effort: "low", rounds: 12, tier: "capable", slugging: "deep" }, CONVERSATIONAL: { language: [], hear: {}, speak: {}, call: {}, polish: { engaged: true } }, TOOLED: {}, PRIMED: {}, AIMED: {}, MASKED: {}, QUEUEING: { depth: 1 } }),
+    trait: traits.thread.default({}).desc("trait data by name, the whole vocabulary filled").example({ LABELED: {}, HARNESSED: { effort: "low", rounds: 12, tier: "capable", slugging: "deep" }, CONVERSATIONAL: { language: [], hear: {}, speak: {}, call: {}, actor: { tier: "actor", window: 15 }, director: { tier: "director" }, polish: { engaged: true } }, TOOLED: {}, PRIMED: {}, AIMED: {}, MASKED: {}, QUEUEING: { depth: 1 } }),
     counter: v.integer().default(0).optional().desc("buffers minted").example(3),
   },
   relations: {
@@ -23,5 +23,5 @@ export const ThreadSchematic = {
   },
   traits: traits.thread,
   narrowable: ["trait"],
-  examples: [{ id: "01a1b609-5607-741b-98df-9899bdc62e02", user: "01a1b1c0-d3b4-724a-9452-32d250140280", mode: "01a1b1c0-f0c1-7559-a38c-d59d34854a75", intent: null, phase: "manual", traits: ["HARNESSED", "CONVERSATIONAL"], trait: { LABELED: {}, HARNESSED: { effort: "low", rounds: 12, tier: "capable", slugging: "deep" }, CONVERSATIONAL: { language: [], hear: {}, speak: {}, call: {}, polish: { engaged: true } }, TOOLED: {}, PRIMED: {}, AIMED: {}, MASKED: {}, QUEUEING: { depth: 1 } }, counter: 3, parent: null }],
+  examples: [{ id: "01a1b609-5607-741b-98df-9899bdc62e02", user: "01a1b1c0-d3b4-724a-9452-32d250140280", mode: "01a1b1c0-f0c1-7559-a38c-d59d34854a75", intent: null, phase: "manual", traits: ["HARNESSED", "CONVERSATIONAL"], trait: { LABELED: {}, HARNESSED: { effort: "low", rounds: 12, tier: "capable", slugging: "deep" }, CONVERSATIONAL: { language: [], hear: {}, speak: {}, call: {}, actor: { tier: "actor", window: 15 }, director: { tier: "director" }, polish: { engaged: true } }, TOOLED: {}, PRIMED: {}, AIMED: {}, MASKED: {}, QUEUEING: { depth: 1 } }, counter: 3, parent: null }],
 };

@@ -135,6 +135,10 @@ const Speech = v.object({
   model: v.string(),
   voice: v.string(),
   tune: v.primitives.hallucination.Tune,
+  limits: v.object({
+    speed: v.array(v.number(), { minItems: 2, maxItems: 2 }),
+    delivery: v.boolean(),
+  }),
 });
 
 const Verbatim = v.object({
@@ -152,6 +156,14 @@ export default async function provider(service) {
   const apiKey = service.secrets.key;
 
   function makeSpeech(entry) {
+    const bounded = (settings) => {
+      const [slowest, fastest] = entry.limits.speed;
+      if (settings.delivery && !entry.limits.delivery)
+        throw new Error(`[elevenlabs] '${entry.id}' takes no delivery`);
+      if (settings.speed < slowest || settings.speed > fastest)
+        throw new Error(`[elevenlabs] '${entry.id}' speaks at ${slowest}–${fastest}, not ${settings.speed}`);
+    };
+
     const voiced = async (text, settings, signal) => {
       const url = `https://api.elevenlabs.io/v1/text-to-speech/${entry.voice}` +
         `?output_format=mp3_44100_128`;
@@ -165,6 +177,7 @@ export default async function provider(service) {
           voice_settings: {
             stability: settings.stability ?? 0.5,
             similarity_boost: settings.similarityBoost ?? 0.75,
+            speed: settings.speed,
           },
         }),
       });
@@ -181,6 +194,7 @@ export default async function provider(service) {
     };
 
     const render = async ({ turns, settings = {} }, { signal } = {}) => {
+      bounded(settings);
       const texts = turns.flatMap((turn) => turn.parts).map((part) => part.text);
       return {
         role: "assistant",
@@ -199,6 +213,7 @@ export default async function provider(service) {
     };
 
     const stream = async function* ({ source, settings = {} }, { signal } = {}) {
+      bounded(settings);
       const url =
         `wss://api.elevenlabs.io/v1/text-to-speech/${entry.voice}/stream-input` +
         `?model_id=${entry.model}&output_format=pcm_16000`;
@@ -210,6 +225,7 @@ export default async function provider(service) {
         voice_settings: {
           stability: settings.stability ?? 0.5,
           similarity_boost: settings.similarityBoost ?? 0.75,
+          speed: settings.speed,
         },
         xi_api_key: apiKey,
       }));

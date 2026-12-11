@@ -38,7 +38,7 @@ const ANSWERED = [
   { event: "/part/full", index: 0, part: { type: "text", text: "Raccontami una storia." }, turn: "u1" },
 ];
 
-const world = () => {
+const world = (children = []) => {
   const bridge = { $call: atom(null), get call() { return this.$call.get(); } };
   const merges = [];
   const states = [];
@@ -53,26 +53,37 @@ const world = () => {
     yield* ANSWERED;
     await reading;
   };
-  const terminal = { thread: { id: "th1" }, mode: { id: "m1", harness: { call: { stream } } } };
+  const opened = [];
+  const open = async (input) => {
+    opened.push(input);
+    return { thread: { id: "th1" }, actorThread: { id: "actor-new" }, directorThread: { id: "director-new" } };
+  };
   const client = {
     app: { bridge, box: { device: { microphone, speaker } } },
-    runtime: { entities: { turn: { merge: async (turn) => void merges.push(structuredClone(turn)) } } },
+    runtime: {
+      entities: {
+        turn: { merge: async (turn) => void merges.push(structuredClone(turn)) },
+        thread: { find: async () => children, merge: async (thread) => thread },
+      },
+    },
   };
+  const terminal = { client, thread: { id: "th1" }, mode: { id: "m1", conversation: { open, call: { stream } } } };
   bridge.$call.listen((held) => states.push(held === null ? null : held.state));
   const controller = new Controller({ stdout: new Span("terminal") });
   const run = (typed) => steer.dispatch.execute(call, { client, terminal, controller }, new ReplSignal(typed));
-  return { bridge, merges, states, fed, microphone, speaker, run, controller };
+  return { bridge, merges, states, fed, opened, microphone, speaker, run, controller };
 };
 
 specimen.describe("/call — mic up, the reply aloud, captions as turns, spoken over it stops (milestone 7)", () => {
   specimen.it("a call: the voice states move, every touched turn merges, the sealed turn takes its polish, /call/end releases both devices", async () => {
-    const { bridge, merges, states, fed, microphone, speaker, run, controller } = world();
+    const { bridge, merges, states, fed, opened, microphone, speaker, run, controller } = world();
     const calling = run("/call");
     await until(() => merges.some((turn) => turn.id === "u1" && turn.parts.length > 0 && turn.parts[0].text === "Raccontami una storia."));
     specimen.expect([microphone.claimed, speaker.claimed]).toEqual([true, true]);
     for (const state of ["listening", "thinking", "speaking"]) specimen.expect(states).toContain(state);
     specimen.expect(merges.some((turn) => turn.id === "u1" && turn.parts.length > 0 && turn.parts[0].draft?.text === "racconta")).toBe(true);
-    specimen.expect(merges.find((turn) => turn.id === "a1").thread).toBe("th1");
+    specimen.expect(merges.find((turn) => turn.id === "a1").thread).toBe("actor-new");
+    specimen.expect(opened).toEqual([{ thread: "th1" }]);
     specimen.expect(bridge.$call.get().heard).toHaveProperty("a1");
     await until(() => fed.includes("/audio/packet"));
     await run("/call/end");
@@ -81,5 +92,19 @@ specimen.describe("/call — mic up, the reply aloud, captions as turns, spoken 
     specimen.expect(controller.stdout.history.filter((record) => record.track === "log").map((record) => record.data.call)).toEqual(["thinking", "speaking", "listening", "ended"]);
     specimen.expect(fed[0]).toEqual({ input: { thread: "th1" } });
     specimen.expect(fed.slice(1).every((event) => event === "/audio/packet" || event === "/audio/played")).toBe(true);
+  });
+
+  specimen.it("a conversation already open on the thread is called, not opened anew: the newest pair's actor takes the turns", async () => {
+    const pair = (actor, director) => [
+      { id: actor, traits: ["CONVERSATIONAL", "ACTED"], trait: { ACTED: {} } },
+      { id: director, traits: ["HARNESSED", "DIRECTED"], trait: { DIRECTED: { actor } } },
+    ];
+    const { merges, opened, run } = world([...pair("actor-1", "director-1"), ...pair("actor-2", "director-2")]);
+    const calling = run("/call");
+    await until(() => merges.some((turn) => turn.id === "a1"));
+    await run("/call/end");
+    await calling;
+    specimen.expect(opened).toEqual([]);
+    specimen.expect(new Set(merges.map((turn) => turn.thread))).toEqual(new Set(["actor-2"]));
   });
 });

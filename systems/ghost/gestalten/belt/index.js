@@ -1,5 +1,6 @@
 export * as activity from "./activity.js";
 export * as catalog from "./catalog.js";
+export * as conversation from "./conversation.js";
 export * as dictation from "./dictation.js";
 export * as dock from "./dock.js";
 export * as focus from "./focus.js";

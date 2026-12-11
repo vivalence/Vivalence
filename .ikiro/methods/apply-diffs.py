@@ -6,11 +6,11 @@
 REJECTED 10-08: a hard-coded root — a replay run from a copy with --write landed 11 ghost files in the repo.
 
 A block's first line is `// <path>:<line> …`; a `…` INSIDE a `-` or context row matches any text within that row (a word-guard cut, 11-09); a context row so cut writes back the text it MATCHED, never the `…` (11-09, two test names landed cut); `…` lines split sub-hunks (a sub-hunk may repeat the `// <path>:<line>` head, skipped); `-`/`+`/` ` prefixes are old/new/context,
-an empty line is empty context. Per file: every anchor must match exactly once BEFORE anything is written
+an empty line is empty context. A file not on disk is born from one block of `+` rows only, a blank row as `+` (12-12). A `…` that ends a row takes the rest of that row (12-12: it matched nothing, and the old row's tail stayed behind the new one). Per file: every anchor must match exactly once BEFORE anything is written
 (apply-diffs law), and once more AFTER each earlier hunk of that file is staged: a hunk that mints a second
 match for a later one is a MISS (11-20 a rename's `DaemonMask` turned twice, silently). Misses are listed by file and hunk head.
 """
-import re, sys
+import os, re, sys
 
 ROOT = (sys.argv[sys.argv.index("--root") + 1].rstrip("/") + "/") if "--root" in sys.argv else "/Users/finn/vivalence/code/vivalence/"
 quest, section = sys.argv[1], sys.argv[2]
@@ -57,7 +57,12 @@ def hunks(block):
     return path, out
 
 def pattern(old):
-    return re.compile("\n".join("(" + "[^\\n]*?".join(re.escape(piece) for piece in row.split("…")) + ")" for row in old.split("\n")))
+    def cut(row):
+        pieces = row.split("…")
+        tail = "[^\\n]*" if len(pieces) > 1 and pieces[-1] == "" else ""
+        body = pieces[:-1] if tail else pieces
+        return "(" + "[^\\n]*?".join(re.escape(piece) for piece in body) + tail + ")"
+    return re.compile("\n".join(cut(row) for row in old.split("\n")))
 
 def fill(old, new):
     rows = old.split("\n")
@@ -79,7 +84,13 @@ landed = missed = 0
 for path, hs in per_file.items():
     full = ROOT + path
     try: content = open(full, encoding="utf-8").read()
-    except FileNotFoundError: print(f"MISSING FILE {path}"); missed += len(hs); continue
+    except FileNotFoundError:
+        if len(hs) == 1 and hs[0][0] == "":
+            if write:
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                open(full, "w", encoding="utf-8").write(hs[0][1] + "\n")
+            landed += 1; print(f"{'BORN' if write else 'new   '}     1  {path}"); continue
+        print(f"MISSING FILE {path}"); missed += len(hs); continue
     everywhere = "--replace-all" in sys.argv
     faults = [(h[2], count(content, h[0])) for h in hs if count(content, h[0]) != 1 and not (everywhere and count(content, h[0]) > 1)]
     if not faults and not everywhere:

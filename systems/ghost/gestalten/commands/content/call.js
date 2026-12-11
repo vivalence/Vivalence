@@ -1,4 +1,5 @@
 import { Queue, Vector, soma } from "@vivalence/typology";
+import { seated } from "../../belt/conversation.js";
 
 const HUSHED = { turns: [], open: null };
 
@@ -42,6 +43,7 @@ export const call = new Vector()
     },
     async (ctx) => {
       const { microphone, speaker } = ctx.client.app.box.device;
+      const actorThread = await seated(ctx.terminal);
       await speaker.claim();
       await microphone.claim();
       const feed = microphone.feed.signal;
@@ -50,8 +52,9 @@ export const call = new Vector()
       ctx.client.app.bridge.$call.set(voice);
       try {
         const source = soma.merge(microphone.frames(), played(speaker, feed));
-        const heard = ctx.terminal.mode.harness.call.stream(source, { input: { thread: ctx.terminal.thread.id } });
+        const heard = ctx.terminal.mode.conversation.call.stream(source, { input: { thread: ctx.terminal.thread.id } });
         for await (const packet of heard) {
+          if (feed.aborted) break;
           if (packet.event === "/audio/packet") speaker.play(packet);
           if (packet.event === "/turn/open" && packet.turn.role === "user" && speaker.playing) speaker.flush();
           if (interrupted(packet)) voice = { ...voice, heard: { ...voice.heard, [folded.open.id]: speaker.played } };
@@ -63,7 +66,7 @@ export const call = new Vector()
           ctx.client.app.bridge.$call.set(voice);
           const turn = touched(folded, packet);
           if (turn !== undefined && turn !== null)
-            await ctx.client.runtime.entities.turn.merge({ ...turn, thread: ctx.terminal.thread.id, mode: ctx.terminal.mode.id });
+            await ctx.client.runtime.entities.turn.merge({ ...turn, thread: actorThread.id, mode: ctx.terminal.mode.id });
         }
       } finally {
         ctx.controller.stdout.log({ call: "ended", played: speaker.played });
@@ -74,6 +77,9 @@ export const call = new Vector()
     },
   )
   .open(
-    { nature: "/call/end", rank: "hidden", valence: "the call ends; what was said stays in the thread. Example: /call/end" },
-    (ctx) => ctx.client.app.box.device.microphone.release("end"),
+    { nature: "/call/end", rank: "hidden", valence: "the call ends; what was said stays with the thread. Example: /call/end" },
+    (ctx) => {
+      ctx.client.app.box.device.speaker.flush();
+      ctx.client.app.box.device.microphone.release("end");
+    },
   );

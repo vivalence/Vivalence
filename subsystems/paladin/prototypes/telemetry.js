@@ -58,7 +58,7 @@ export const faults = (telemetry) =>
       : [`telemetry.logger.${target} is neither "console" nor "socket" nor a .jsonl path`]),
     ...Object.keys(sieve).flatMap((path) =>
       names(target)
-        .filter((name) => !names(path).includes(name))
+        .filter((name) => ![...names(path), "at"].includes(name))
         .map((name) => `telemetry.logger.${target} ${path} binds no :${name}`),
     ),
   ]);
@@ -173,7 +173,7 @@ const sink = (loggers, write) => (record) =>
   Promise.all(
     loggers.map((logger) => {
       const parameters = held(logger.order, record);
-      return parameters === null ? null : write(fill(logger.target, parameters), record);
+      return parameters === null ? null : write(fill(logger.target, { ...parameters, at: record.at }), record);
     }),
   );
 

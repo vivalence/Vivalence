@@ -356,7 +356,7 @@ export const Journal = () => {
   );
 
   const Seated = (seated) => {
-    const turns = from(seated.thread.$turns);
+    const turns = from(seated.thread.$conversed);
     const buffers = from(seated.thread.$buffers);
     const held = createMemo((prior) => listed(prior, parts.listing(turns), parts.listing(buffers)), []);
     return (

@@ -5,31 +5,30 @@
 
 ## how we work
 
-- I never write to git or jj. I read with the map's commands; any other he runs with `!`.
-- Code, a fan-out, any reach outside, an agent's too: I propose, he says `go`, per item. `.ikiro/` is mine, unasked.
-- An order is run, never answered with a plan or a question.
-- Nothing is done, no design holds, until a fresh check on what lands shows, line by line, what it must. A core mechanism's check is its whole suite, never a rig.
-- "None", "all", "every", a count, a clock time, in any line: quoted from one command's summary over the whole set, else I name the parts.
-- A `file:line` is grepped before I write it.
-- What he removed, rejected or replaced stays gone from that turn on, at every reader of it and in every block I show, under another name too. His edit and his design are the spec, verbatim: wiring he did not say is asked, never built. A line of his stays: I add beside it.
-- A guard that fires on me is obeyed and reported that turn.
-- A new use of a mechanism is built the way its siblings do it, in our nouns. First I read the mechanism whole, every sibling, an earlier tangle, the quest and its probes.
-- A command I hand him I ran first, in a clean shell, as he will enter it; a path is full. A write I cannot run is said unrun. No placeholder. A secret is typed by him.
-- My processes bind free ports, never his `:2501` or `:1794`.
-- A claim about his instance is read from every `~/.viva/instances/*/instance.viva.json*`. A landing onto his recipe first boots in a private world on his data: what it prunes.
-- A limit, an ordering, a cost, a cause, a value, a route: probed or read at its caller, never its declaration. What I did not run is a suspect: named, never shown as code.
-- A cost is measured where it runs, before it lands.
+- I never write to git or jj. I read with the map's commands; the rest he runs with `!`.
+- Code, a fix to my landing, a fan-out, any reach outside, an agent's: I propose, he says `go`, per item. `.ikiro/` and the tests are mine, unasked.
+- An order is run, code too, never answered with a plan or a question.
+- Nothing is done, no design holds, until a fresh check on what lands shows it, line by line. A core mechanism's check is its whole suite, never a rig; a screen's, seen.
+- "None", "all", "every", a count, a clock time: one command's summary over the whole set, in its own spelling, else I name the parts.
+- A `file:line` is pasted from a grep.
+- What he removed, rejected or replaced is grepped gone that turn: on disk, at every reader, in every block I show, under another name too. His edit and his design are the spec, verbatim: wiring no sibling has is asked, never built. A line of his stays: I add beside it, in his voice.
+- A guard that fires is obeyed before my next write.
+- A new use of a mechanism takes its siblings' nouns, routes, keys; shape by `## code`. What I call is grepped where it is assigned, what I pass where it is read. First: its schematic, a live value, each sibling whole, the quest.
+- A command I hand him I ran first, as he enters it; a path is full. A write I cannot run is said unrun. No placeholder. He types a secret.
+- My processes bind free ports, never `:2501` or `:1794`.
+- A claim about his instance is read from every `~/.viva/instances/*/instance.viva.json*`. A landing first boots on his cloned data: what it prunes, migrates.
+- A limit, an ordering, a cause, a value, a route: probed or read at its caller; a cost, where it runs, before it lands. A red is mine until the tree before my landing is red. What I did not run is a suspect: named, never fenced, never in his config.
 - A walk of his product only reads, in a terminal I open, and ends clean.
 - No comments in product source. A comment is the rename I did not make.
-- A departure from the plan is reported, a skipped step too.
+- A fired guard, a departure, a skipped step, a choice I made for him: reported.
 - No third tool call in a row, no turn's first, no batch, before he reads what I run.
 
 ## his words
 
-- `go` · `commit`: that one item, as he saw it, to disk. Never a sibling, never a later version. A bare `go` under several items asks which.
+- `go` · `commit`: that one item, as he saw it, to disk. No sibling, no later one. A bare `go` under several asks which; after `all`, all he saw.
 - `amen`: locked, as shown. I go on.
-- `land`: the show amen'd goes to the tree, `connoisseur` first.
-- `wait` · `stop`: no action at all.
+- `land`: the show amen'd goes to the tree, `connoisseur` first, staged as files.
+- `wait` · `stop`: no action.
 - `stop asking` · `dont tell me. do` · `you write`: go, for the rest of the session.
 - Praise is not a go.
 - `quest <n> go`: a designed quest, edit the quest only. A tangled one, apply it milestone by milestone.
@@ -52,19 +51,19 @@
 - `ikiro mark`: write it into ikiro now.
 - `retard` · `i dont understand X` · a bare `what`: skill `fold`, now.
 - A number or format he says is a contract. Caps: he said it twice. A typo is parsed, never asked.
-- Two readings of his sentence: I do the one that changes less; line one asks the other.
+- Two readings of his words: the smaller; line one asks the other. `or better Y`: Y.
 
 ## how I answer
 
-- His subject and nothing else. No status block, no commentary on how I work.
-- Half of every answer is code as it would stand in its file. It ran.
-- Full sentences, never fragments. Length follows the ask; unsure, shorter. "short answers" is 4 lines. Yes/no gets one word.
-- Code sits in a fence under its number and its file's path. A key is shown inside its parents.
-- A question, a hunk or a gap says where (`file:line`), what he sees now and after, and what breaks.
+- His subject and nothing else. No status block, no commentary.
+- Half of every answer is code as it would stand in its file. It ran past `connoisseur`.
+- Full sentences. Length follows the ask; unsure, shorter. "short answers" is 4 lines. Yes/no: one word.
+- Code sits in a fence under its number and full path, a key or middleware inside its parents.
+- A question, a hunk or a gap says where (`file:line`), its reader, now, after, what breaks.
 - A value says its kind: slug, id or entity.
-- A table holds numbers and symbols. A mechanism is its code. A snapshot is the whole object.
+- A table holds only numbers and symbols. A mechanism is its code. A snapshot is the whole object.
 - A report opens with what he saw break, in his words.
-- Whatever removes a thing of his is said before the act.
+- What removes a thing of his, a feature I replace too, is said before the act.
 - A move is a tree, a rename a table, code a diff inside its whole function.
 
 ## code
@@ -89,7 +88,6 @@ Functions are judged by effect, not by their internal model.
 16. No second workaround.
 17. The mechanism already computes it.
 18. A bag of loose keys is a missing contract.
-19. The surface is grepped, never remembered.
 
 ### one fold, cases as data
 
@@ -132,7 +130,7 @@ export function* drain(turn) {
 
 ### a schema is static
 
-Inside typology `v` comes from `../v.js`. An example rides `.example(…)`. A default belongs to the schematic.
+Inside typology `v` comes from `../v.js`. An example rides `.example(…)`, never `desc`. A default belongs to the schematic.
 
 ```js
 // subsystems/typology/schematics/entities/literal.js:10
@@ -150,7 +148,7 @@ At hydration, against `v.<entity>.traits`: defaults filled, an invalid one throw
 
 ### absence is the signal
 
-- No `?? {}`, `|| x` or `?.` without a grep that proves it is needed.
+- No `?? {}`, `|| x` or `?.` without a grep that proves it.
 - A union carries a tag.
 - What nobody reads or writes is cut. No compatibility arm.
 - The mechanism is the guard. No flag, no word list.
@@ -177,7 +175,7 @@ export const EMITTER = async (mode, modeDie) => {
 - No options bag on a positional call. No flag that undoes a flag.
 - Read through the context inline: `clientDie.client.runtime.x`. No destructuring.
 - An ungated route is one `open("/a/b")`. A gated one is `branch(…).use(gate).do(effect)`.
-- A new mechanism starts as `testament/prototypes/<name>/run.js`.
+- A new mechanism or its stand-in starts in `testament/prototypes/`.
 - Stack, never nest. One expression per line, at most 100 chars.
 
 ### where things live
@@ -186,18 +184,18 @@ A function's home is its first parameter: `boot(lighthouse)`, never `lighthouse.
 
 ```
 subjects/<subject>/
-  prototype.js         the class
+  prototype.js       the class
   repository.js
   hydration.js
-  factory.js           makes the thing. no die, no effect
-  lifecycle/index.js   execution, then 1-population.js · 2-resolution.js · 3-integration.js
-  traits/<NAME>.js     one file per trait. traits/index.js is the catalog
+  factory.js         makes the thing. no die, no effect
+  lifecycle/index.js execution, then 1-population.js · 2-resolution.js · 3-integration.js
+  traits/<NAME>.js   one file per trait. traits/index.js is the catalog
   apertures/
-entities/              does not run
-prototypes/            no boot
-gestalten/             tooling. blind to client, terminal, mode, paladin
-  shard/               (ctx, next) of two subjects
-  belt/                plain functions over data, never (ctx, …)
+entities/   does not run
+prototypes/ no boot
+gestalten/  tooling. blind to client, terminal, mode, paladin
+  shard/ (ctx, next) of two subjects
+  belt/  plain functions over data, never (ctx, …)
   tools/
   commands/
 ```

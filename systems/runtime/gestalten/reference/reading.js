@@ -8,7 +8,7 @@ const absolute = (owner, mode) =>
 export const home = (ctx) => absolute(ctx.reference, ctx.mode);
 
 export const narrow = (ctx, reference) =>
-  belt.reference.narrow(home(ctx), reference, ctx.thread.trait.HARNESSED.slugging);
+  belt.reference.narrow(home(ctx), reference, (ctx.thread.parent ?? ctx.thread).trait.HARNESSED.slugging);
 
 export const readings = (ctx, reference) => {
   const [first, second, ...rest] = natures(reference);

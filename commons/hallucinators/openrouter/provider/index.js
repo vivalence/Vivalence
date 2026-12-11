@@ -37,7 +37,7 @@ const Dialogue = v.object({
   upstream: v.string().optional(),
   tune: Tune,
   context: v.integer(),
-  thinking: v.boolean().optional(),
+  thinking: v.array(v.primitives.hallucination.Effort, { minItems: 1 }).default(["none"]),
 });
 
 const Choice = v.object({
@@ -63,7 +63,8 @@ const Picture = v.object({
 const Faculties = v.array(v.union([Dialogue, Choice, Picture]));
 
 export default async function provider(service) {
-  const [violation] = v.faults(Faculties, service.faculties);
+  const faculties = Faculties.fill(service.faculties);
+  const [violation] = v.faults(Faculties, faculties);
   if (violation) throw new Error(`[openrouter] faculties${violation.at} ${violation.reason}`);
   const client = new OpenAI({
     apiKey: service.secrets.key,
@@ -72,10 +73,10 @@ export default async function provider(service) {
 
   function makeDialogue(model) {
     const render = async (request, { signal } = {}) => {
+      const body = buildParams(model, request);
       try {
-        const turn = translateResponse(
-          await client.chat.completions.create(buildParams(model, request), { signal }),
-        );
+        const answer = await client.chat.completions.create(body, { signal });
+        const turn = translateResponse(answer);
         return request.output?.schema
           ? extractObject(turn, request.output.schema)
           : turn;
@@ -85,12 +86,10 @@ export default async function provider(service) {
     };
 
     const stream = async (request, { signal } = {}) => {
+      const body = buildParams(model, request, true);
       let raw;
       try {
-        raw = await client.chat.completions.create(
-          buildParams(model, request, true),
-          { signal },
-        );
+        raw = await client.chat.completions.create(body, { signal });
       } catch (error) {
         throw fault(error);
       }
@@ -108,11 +107,12 @@ export default async function provider(service) {
 
   function makeChoice(model) {
     const render = async (round, { signal } = {}) => {
+      const sent = translateChoice(model, round);
       const response = await fetch(DECISIONS, {
         method: "POST",
         signal,
         headers: { authorization: `Bearer ${service.secrets.key}`, "content-type": "application/json" },
-        body: JSON.stringify(translateChoice(model, round)),
+        body: JSON.stringify(sent),
       }).catch((error) => { throw fault(error); });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw fault(Object.assign(new Error(body.error?.message ?? response.statusText), { status: response.status }));
@@ -127,11 +127,12 @@ export default async function provider(service) {
       if (request.settings?.aspect && !model.limits.aspects.includes(request.settings.aspect)) {
         throw new Error(`[openrouter] ${model.id} paints ${model.limits.aspects.join(" · ")}, not ${request.settings.aspect}`);
       }
+      const sent = buildPicture(model, request);
       const response = await fetch(IMAGES, {
         method: "POST",
         signal,
         headers: { Authorization: `Bearer ${service.secrets.key}`, "Content-Type": "application/json" },
-        body: JSON.stringify(buildPicture(model, request)),
+        body: JSON.stringify(sent),
       }).catch((error) => { throw fault(error); });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw fault(Object.assign(new Error(body.error?.message ?? response.statusText), { status: response.status }));
@@ -154,7 +155,7 @@ export default async function provider(service) {
       out: [
         { type: "text" },
         { type: "tool_use" },
-        ...(model.thinking ? [{ type: "thinking" }] : []),
+        ...(model.thinking.some((effort) => effort !== "none") ? [{ type: "thinking" }] : []),
       ],
     };
     return {
@@ -209,5 +210,5 @@ export default async function provider(service) {
 
   const TYPES = { dialogue, choice, picture };
 
-  return service.faculties.map((entry) => TYPES[entry.type](entry));
+  return faculties.map((entry) => TYPES[entry.type](entry));
 }

@@ -21,9 +21,9 @@ when_to_use: >-
 ```
 
 - Milestone states: `DECLARED` · `DESIGNED` · `TANGLED` · `LANDED`.
-- No changelog, no transcript, no done list, nothing about one moment of the machine.
+- No changelog, no transcript, no done list, no moment of the machine.
 - A name he killed leaves every block that turn. His words and `@beef` marks are never cut.
-- A new file is shown whole. An edit is a diff block under `// <path>:<line>`, old lines exact, replayed on a copy that turn:
+- A new file is whole under `:tangle <path>`, an edit a diff under `// <path>:<line>`, old lines exact, replayed on a copy that turn:
 
 ```sh
 python3 .ikiro/methods/apply-diffs.py --root <copy>

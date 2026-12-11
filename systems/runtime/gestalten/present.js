@@ -16,6 +16,7 @@ const fact = () => true;
 export const PRESENT = [
   ["HARNESS", (ctx, mode) => Object.keys(mode.harness)],
   ["TOOLING", (ctx, mode) => reached(mode.tools)],
+  ["EMBEDDING", (ctx, mode) => named(mode.embedding)],
   ["PRIMER", (ctx, mode) => shape.primer.nodes(mode.primer).map((node) => ({ path: `/${node.nature}`, valence: node.valence }))],
   ["REPLING", (ctx, mode) => reached(mode.repl)],
   ["EXPOSED", (ctx, mode) => named(mode.aperture)],

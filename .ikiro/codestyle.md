@@ -8,8 +8,8 @@ An alias is a second name, a helper beside the function a second place.
 
 ## a clean function
 
-Everything on the page is used, and used here. Nothing is left lying around:
-no variable for one use, no helper beside the function, no name without a home.
+Everything on the page is used, and used here:
+no variable for one use, no helper beside the function, no key, field or method for what reads in place.
 
 ## a function is read in one pass
 

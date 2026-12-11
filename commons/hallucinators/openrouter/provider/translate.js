@@ -1,4 +1,4 @@
-import { belt } from "@vivalence/typology";
+import { belt, v } from "@vivalence/typology";
 
 const STATES = {
   stop: "complete",
@@ -93,11 +93,15 @@ export const RESPOND = {
 
 export function buildParams(model, request, stream = false) {
   const sections = Object.values(request.system ?? {}).map((content) => ({
-    role: "system",
-    content: [{ type: "text", text: typeof content === "string" ? content : JSON.stringify(content) }],
+    type: "text",
+    text: typeof content === "string" ? content : JSON.stringify(content),
   }));
-  const messages = [...sections, ...translateTurns(request.turns)];
+  const messages = [
+    ...(sections.length ? [{ role: "system", content: sections }] : []),
+    ...translateTurns(request.turns),
+  ];
   const settings = request.settings ?? {};
+  const thinks = model.thinking.some((level) => level !== "none");
   const marks = new Set(request.cache?.marks ?? []);
   const structured = request.output?.schema;
   const tool_choice = structured
@@ -106,7 +110,7 @@ export function buildParams(model, request, stream = false) {
   const params = {
     model: model.model ?? model.id,
     messages,
-    max_tokens: settings.maxTokens ?? (model.thinking ? 32000 : 8192),
+    max_tokens: settings.maxTokens ?? (thinks ? 32000 : 8192),
   };
   if (model.upstream) params.provider = { only: [model.upstream], allow_fallbacks: false };
   if (marks.has("context")) {
@@ -117,9 +121,14 @@ export function buildParams(model, request, stream = false) {
     params.stream = true;
     params.usage = { include: true };
   }
-  params.reasoning = !model.thinking || settings.effort === "none"
-    ? { enabled: false }
-    : settings.effort ? { effort: settings.effort } : { enabled: true };
+  const effort =
+    settings.effort ??
+    v.primitives.hallucination.EFFORTS.find((level) => model.thinking.includes(level));
+  if (!model.thinking.includes(effort))
+    throw new Error(
+      `[openrouter] '${model.id}' thinks at ${model.thinking.join(" · ")}, not ${effort}`,
+    );
+  params.reasoning = effort === "none" ? { enabled: false } : { effort };
   if (request.tools?.length) params.tools = translateTools(request.tools);
   if (structured)
     params.tools = [
@@ -148,11 +157,12 @@ export function translateTools(tools) {
   }));
 }
 
-export const fault = (error) => ({
-  kind: error.status === 429 ? "throttled" : [502, 503, 529].includes(error.status) ? "overloaded" : "request",
-  retryable: [408, 429, 500, 502, 503, 529].includes(error.status),
-  provider: { status: error.status, message: error.message },
-});
+export const fault = (error) =>
+  Object.assign(new Error(`openrouter ${error.status ?? ""} ${error.error?.metadata?.raw ?? error.message}`.trim(), { cause: error }), {
+    kind: error.status === 429 ? "throttled" : [502, 503, 529].includes(error.status) ? "overloaded" : "request",
+    retryable: [408, 429, 500, 502, 503, 529].includes(error.status),
+    provider: { status: error.status, message: error.message },
+  });
 
 const counted = (usage) => [
   { name: "input", unit: "tokens", amount: usage.prompt_tokens },

@@ -13,6 +13,7 @@ export { environment, KEY as ENVIRONMENT_KEY } from "./environment.js";
 export * as kernel from "./kernel.js";
 export * as instance from "./instance.ts";
 export * as theme from "./theme.js";
+export * as orm from "./orm.js";
 
 // import { Type } from "@sinclair/typebox";
 

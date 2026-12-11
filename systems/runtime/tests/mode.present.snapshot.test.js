@@ -5,11 +5,12 @@ import { mountMode } from "@vivalence/runtime/scenarios";
 
 const SNAPSHOTS = new URL("./snapshots", import.meta.url).pathname;
 const HOT = Deno.env.get("SNAPSHOT_HOT") === "1";
-const { SURFACED, REPLING, TWITCHY, FILESET, FILESINK, DATASINK, ATTACHED, SURFACING, BOOTED, LOOPING, CONVERSATION } = traits.mode;
+const { SURFACED, REPLING, TWITCHY, FILESET, FILESINK, DATASINK, ATTACHED, SURFACING, BOOTED, LOOPING, CONVERSATION, EMBEDDING } = traits.mode;
 
 const TRAITS = [
   "HARNESS",
   "TOOLING",
+  "EMBEDDING",
   "PRIMER",
   "REPLING",
   "EXPOSED",
@@ -86,6 +87,7 @@ specimen.beforeAll(async () => {
     BOOTED,
     LOOPING,
     CONVERSATION,
+    EMBEDDING,
   });
   for (const finalize of finalizers) await finalize();
   scenario.daemon.entities.literal.create({ slug: "brest", ontology: "port", mode: mode.id, daemon: scenario.daemon.slug });

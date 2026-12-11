@@ -69,6 +69,7 @@ specimen.describe("controller — one process, driven from stdin", () => {
       "hallucination log",
       "hallucination log",
       "hallucination usage",
+      "hallucination hallucination",
       "hallucination › lookup/c1 status RUNNING",
       "hallucination › lookup/c1 start",
       "hallucination › lookup/c1 log",
@@ -84,6 +85,7 @@ specimen.describe("controller — one process, driven from stdin", () => {
       "hallucination status STOPPING",
       "hallucination log",
       "hallucination usage",
+      "hallucination hallucination",
       "hallucination stop",
       "hallucination status STOPPED",
     ]);
@@ -125,10 +127,11 @@ specimen.describe("controller — one process, driven from stdin", () => {
     specimen.expect((await streaming.root.settled).code).toBe("ABORTED");
     specimen.expect(streaming.clock.seen.aborted).toEqual(["operator"]);
     specimen.expect(streaming.out.at(-1)).toBe("/response/close");
-    specimen.expect(streaming.journal().slice(-4)).toEqual([
+    specimen.expect(streaming.journal().slice(-5)).toEqual([
       "hallucination status ABORTED",
       "hallucination log",
       "hallucination usage",
+      "hallucination hallucination",
       "hallucination stop",
     ]);
   });

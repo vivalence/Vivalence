@@ -1,4 +1,5 @@
 import { Queue } from "../../prototypes/queue.js";
+import * as sleep from "../belt/sleep.js";
 import * as soma from "../belt/soma.js";
 
 async function* polishing(packets, repair) {
@@ -50,10 +51,12 @@ async function* polishing(packets, repair) {
 }
 
 const repairing = (ctx, controller, polish) => {
-  const { engaged, ...selector } = ctx.conversational.polish;
+  const { engaged, deadline, ...selector } = ctx.conversational.polish;
   const repair = async (text) => {
+    const repairing = controller.branch("dialogue");
+    sleep.signal(deadline).addEventListener("abort", () => repairing.abort.abort("late"));
     const rendered = await ctx.cortex.hallucinate.dialogue.render({
-      controller: controller.branch("dialogue"),
+      controller: repairing,
       system: { polish },
       turns: [{ role: "user", parts: [{ type: "text", text }] }],
       settings: { effort: "none" },
@@ -64,25 +67,28 @@ const repairing = (ctx, controller, polish) => {
   return (packets) => (engaged ? polishing(packets, repair) : packets);
 };
 
-const heard = (ctx, name) => {
+export const heard = (ctx, name) => {
   const source = ctx.input.source ?? (ctx.request.raw?.body && ctx.request.subscribe());
   if (!source) throw new Error(`[hal.${name}] no audio source — pass input.source or feed the request body`);
   return source;
 };
 
-export const verbatim = ({ polish, tier } = {}) => async (ctx) => {
+export const listening = async (ctx, controller, source, { polish, tier }) => {
   const conversational = ctx.conversational;
-  const source = heard(ctx, "verbatim");
   const hear = conversational.hear;
   const picked = { provider: hear.provider, id: hear.id, tier: hear.tier ?? tier, tune: hear.tune };
-  const controller = ctx.controller;
   const events = await ctx.cortex.hallucinate.verbatim.stream({
     controller: controller.branch("verbatim"),
     source,
     settings: { language: conversational.language },
     policy: { ...picked, ...(conversational.harmonize && { harmonize: conversational.harmonize }) },
   });
-  ctx.output = controlled(controller, repairing(ctx, controller, polish)(events));
+  return repairing(ctx, controller, polish)(events);
+};
+
+export const verbatim = ({ polish, tier } = {}) => async (ctx) => {
+  const packets = await listening(ctx, ctx.controller, heard(ctx, "verbatim"), { polish, tier });
+  ctx.output = controlled(ctx.controller, packets);
 };
 
 export const call = ({ polish, tier } = {}) => async (ctx) => {
@@ -105,7 +111,7 @@ export const call = ({ polish, tier } = {}) => async (ctx) => {
   ctx.output = controlled(controller, repairing(ctx, controller, polish)(packets));
 };
 
-async function* controlled(controller, output) {
+export async function* controlled(controller, output) {
   controller.start();
   try {
     yield* output;

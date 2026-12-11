@@ -16,7 +16,7 @@ const ANY = { in: KINDS, out: KINDS };
 
 const invalid = (schema, value) => [...v.errors(schema, value)].length > 0;
 const conversed = (conversational = {}) =>
-  belt.traits.cast({ id: "dictation", traits: ["CONVERSATIONAL"], trait: { CONVERSATIONAL: conversational } }, v.thread.traits).CONVERSATIONAL;
+  belt.traits.cast({ id: "dictation", traits: ["CONVERSATIONAL"], trait: { CONVERSATIONAL: { ...conversational, polish: { engaged: true, ...conversational.polish } } } }, v.thread.traits).CONVERSATIONAL;
 
 specimen.describe("a dictation speaks the one content grammar; audio its own family", () => {
   specimen.it("accepts every packet a dictation carries", () => {
@@ -212,6 +212,21 @@ specimen.describe("dictation flow — hal.verbatim over the cortex", () => {
     specimen.expect(spoken(packets)).toBe("hi there");
     specimen.expect(packets.some((packet) => packet.event === "/part/full")).toBe(false);
     specimen.expect(packets.at(-1).event).toBe("/turn/close");
+  });
+
+  specimen.it("a repair that never answers is cut at polish.deadline, the words intact, the stream closes", async () => {
+    const never = ({ signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+    const started = Date.now();
+    const packets = await pipeline({
+      conversational: { polish: { deadline: 40 } },
+      hypotheses: ["hi"],
+      final: "hi there",
+      minds: [{ ...fastDialogue((text) => text), channels: { render: { ...ANY, via: (request, wire) => never(wire) } } }],
+    });
+    specimen.expect(spoken(packets)).toBe("hi there");
+    specimen.expect(packets.some((packet) => packet.event === "/part/full")).toBe(false);
+    specimen.expect(packets.at(-1).event).toBe("/turn/close");
+    specimen.expect(Date.now() - started).toBeLessThan(1000);
   });
 
   specimen.it("polish is concurrent — a slow repair never holds the next turn's packets", async () => {

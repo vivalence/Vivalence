@@ -194,6 +194,28 @@ describe("paladin.telemetry — a process taps the sinks it can show", () => {
     expect(printed.at(-1)[1].split("\n")[1]).toBe("│ TypeError: The database connection is not open");
   });
 
+  it("a target's :at is the record's time: the path binds the folders, the record names the file", async () => {
+    const timed = {
+      logger: {
+        "hallucinations/:daemon/:thread/:at.jsonl": {
+          "/runtime/runtime/daemon/:daemon/hallucination/:thread": ["hallucination"],
+          "/runtime/runtime/daemon/:daemon/hallucination/:thread/(.*)": ["hallucination"],
+        },
+      },
+    };
+    expect(Schematic.faults(timed)).toEqual([]);
+    expect(faults(timed)).toEqual([]);
+    const { telemetry, appended } = paladin(timed);
+    const seated = { ...record("runtime/runtime/daemon/droneaid/hallucination/t1", "hallucination"), at: 1765477210163.25 };
+    const below = { ...record("runtime/runtime/daemon/droneaid/hallucination/t1/call/actor", "hallucination"), at: 1765477215277.5 };
+    const above = record("runtime/runtime/daemon/droneaid/hallucination", "hallucination");
+    for (const sent of [seated, below, above]) await telemetry.file(sent);
+    expect(appended.map(([path]) => path.split("/hallucinations/")[1])).toEqual([
+      `droneaid/t1/${seated.at}.jsonl`,
+      `droneaid/t1/${below.at}.jsonl`,
+    ]);
+  });
+
   it("the file sink appends under the instance's logs, one file per capture", () => {
     const { telemetry, appended } = paladin(AMEN);
     boot([telemetry.file]);

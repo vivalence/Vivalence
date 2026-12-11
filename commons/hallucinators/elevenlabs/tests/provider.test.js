@@ -92,8 +92,8 @@ class ScribeSocket {
 }
 
 const FACULTIES = [
-  { type: "speech", id: "luiza", model: "eleven_flash_v2_5", voice: "21m00Tcm4TlvDq8ikWAM", tune: [0.3, 0.4, 0.1] },
-  { type: "speech", id: "leandro", model: "eleven_flash_v2_5", voice: "EXAVITQu4vr4xnSDxMaL", tune: [0.5, 0.5, 0.1] },
+  { type: "speech", id: "luiza", model: "eleven_flash_v2_5", voice: "21m00Tcm4TlvDq8ikWAM", tune: [0.3, 0.4, 0.1], limits: { speed: [0.7, 1.2], delivery: false } },
+  { type: "speech", id: "leandro", model: "eleven_flash_v2_5", voice: "EXAVITQu4vr4xnSDxMaL", tune: [0.5, 0.5, 0.1], limits: { speed: [0.7, 1.2], delivery: false } },
   { type: "verbatim", id: "scribe_v3_live", model: "scribe_v3_live", tune: [0.8, 0.9, 0.7] },
 ];
 
@@ -217,6 +217,60 @@ specimen.describe("elevenlabs provider", () => {
     } finally {
       globalThis.WebSocket = original;
     }
+  });
+
+  specimen.it("a speed inside the faculty's limits reaches the socket's voice settings; none given, none sent", async () => {
+    const original = globalThis.WebSocket;
+    globalThis.WebSocket = SpeechSocket;
+    try {
+      const voice = await faculty("speech");
+      const signal = new AbortController().signal;
+      const paces = [];
+      for (const settings of [{ speed: 0.9 }, {}]) {
+        SpeechSocket.instances = [];
+        for await (const packet of voice.channels.stream.via({ source: "buongiorno", settings }, { signal }));
+        paces.push(SpeechSocket.instances[0].messages[0].voice_settings.speed);
+      }
+      specimen.expect(paces).toEqual([0.9, undefined]);
+    } finally {
+      globalThis.WebSocket = original;
+    }
+  });
+
+  specimen.it("a speed outside the limits and a delivery the faculty lacks are refused loudly, before a socket opens", async () => {
+    SpeechSocket.instances = [];
+    const original = globalThis.WebSocket;
+    globalThis.WebSocket = SpeechSocket;
+    try {
+      const voice = await faculty("speech");
+      const faults = [];
+      for (const settings of [{ speed: 1.5 }, { speed: 0.5 }, { delivery: "warm, unhurried" }]) {
+        try {
+          for await (const packet of voice.channels.stream.via({ source: "buongiorno", settings }, { signal: new AbortController().signal }));
+        } catch (error) {
+          faults.push(error.message);
+        }
+      }
+      specimen.expect(faults).toEqual([
+        "[elevenlabs] 'luiza' speaks at 0.7–1.2, not 1.5",
+        "[elevenlabs] 'luiza' speaks at 0.7–1.2, not 0.5",
+        "[elevenlabs] 'luiza' takes no delivery",
+      ]);
+      specimen.expect(SpeechSocket.instances).toEqual([]);
+    } finally {
+      globalThis.WebSocket = original;
+    }
+  });
+
+  specimen.it("a speech faculty without limits is refused when the provider is built", async () => {
+    const { limits, ...bare } = FACULTIES[0];
+    let fault = null;
+    try {
+      await provider({ secrets: { key: "fake-key" }, faculties: [bare] });
+    } catch (error) {
+      fault = error.message;
+    }
+    specimen.expect(fault).toContain("[elevenlabs] faculties");
   });
 
   specimen.it("an abort closes the speech socket before the flush, no audio follows", async () => {

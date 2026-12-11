@@ -21,7 +21,7 @@ specimen.describe("v.traits — one schema per carrier at v.traits.<entity>; its
     specimen.expect(Object.keys(v.traits.terminal.properties)).toEqual(["LABELED", "DOCKED"]);
     specimen.expect(Object.keys(v.traits.user.properties)).toEqual(["HOME", "DOCKED", "THEMED"]);
     specimen.expect(Object.keys(v.traits.client.properties)).toEqual(["HOME", "DOCKED", "THEMED"]);
-    specimen.expect(Object.keys(v.traits.thread.properties)).toEqual(["LABELED", "HARNESSED", "CONVERSATIONAL", "TOOLED", "PRIMED", "AIMED", "MASKED", "QUEUEING"]);
+    specimen.expect(Object.keys(v.traits.thread.properties)).toEqual(["LABELED", "HARNESSED", "CONVERSATIONAL", "TOOLED", "PRIMED", "AIMED", "MASKED", "QUEUEING", "ACTED", "DIRECTED"]);
     specimen.expect(Object.keys(v.traits.buffer.properties)).toEqual(["LABELED", "RENDERED"]);
     specimen.expect(Object.keys(v.traits.surface.properties)).toEqual(["FRAME", "CELL"]);
     specimen.expect(Object.keys(v.traits.mode.properties)).toContain("PRIMER");
@@ -59,7 +59,7 @@ specimen.describe("belt.traits.cast — the door: every name filled, the claimed
     specimen.expect(trait.QUEUEING).toEqual({ depth: 0 });
     specimen.expect(trait.AIMED).toEqual({});
     specimen.expect(trait.LABELED).toEqual({});
-    specimen.expect(Object.keys(trait)).toEqual(["QUEUEING", "LABELED", "HARNESSED", "CONVERSATIONAL", "TOOLED", "PRIMED", "AIMED", "MASKED"]);
+    specimen.expect(Object.keys(trait)).toEqual(["QUEUEING", "LABELED", "HARNESSED", "CONVERSATIONAL", "TOOLED", "PRIMED", "AIMED", "MASKED", "ACTED", "DIRECTED"]);
   });
 
   specimen.it("a claimed invalid value throws, the name in the message", () => {
@@ -69,7 +69,7 @@ specimen.describe("belt.traits.cast — the door: every name filled, the claimed
   });
 
   specimen.it("an undeclared claimed name throws, the vocabulary named", () => {
-    specimen.expect(() => belt.traits.cast({ id: "th-1", traits: ["RATED"], trait: {} }, v.thread.traits)).toThrow("[traits] th-1: no trait RATED in a vocabulary of LABELED · HARNESSED · CONVERSATIONAL · TOOLED · PRIMED · AIMED · MASKED · QUEUEING");
+    specimen.expect(() => belt.traits.cast({ id: "th-1", traits: ["RATED"], trait: {} }, v.thread.traits)).toThrow("[traits] th-1: no trait RATED in a vocabulary of LABELED · HARNESSED · CONVERSATIONAL · TOOLED · PRIMED · AIMED · MASKED · QUEUEING · ACTED · DIRECTED");
   });
 
   specimen.it("an OPEN vocabulary passes an undeclared name as data; a declared one still fills and validates", () => {
@@ -91,7 +91,7 @@ specimen.describe("belt.traits.cast — the door: every name filled, the claimed
       trait: { HARNESSED: { tier: "fast", rounds: 21 }, CONVERSATIONAL: {} },
     });
     specimen.expect(trait.HARNESSED).toEqual({ tier: "fast", effort: "low", rounds: 21, slugging: "deep" });
-    specimen.expect(trait.CONVERSATIONAL).toEqual({ language: [], hear: {}, speak: {}, call: {}, polish: { engaged: true } });
+    specimen.expect(trait.CONVERSATIONAL).toEqual({ language: [], hear: {}, speak: {}, call: {}, actor: { tier: "actor", window: 15, primed: {} }, director: { tier: "director" }, polish: { engaged: false, deadline: 3000 } });
     specimen.expect(JSON.stringify(stored)).toBe(before);
     const literal = { id: "l-1", traits: ["LABELED"], trait: { LABELED: { name: "ciao" } } };
     specimen.expect(belt.traits.heal(literal, v.traits.literal)).toEqual({ traits: literal.traits, trait: literal.trait });

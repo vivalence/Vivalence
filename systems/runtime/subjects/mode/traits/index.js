@@ -4,6 +4,7 @@ export * from "./intented.js";
 export * from "./emitter.js";
 export * from "./booted.js";
 export * from "./surfacing.js";
+export * from "./embedding.js";
 export * from "./harness.js";
 export * from "./tooling.js";
 export * from "./primer.js";

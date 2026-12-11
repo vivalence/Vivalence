@@ -12,6 +12,7 @@ import { IntentEntity } from "./index.ts";
 import { BufferEntity } from "./index.ts";
 import { TurnEntity } from "./index.ts";
 import { FileEntity } from "./index.ts";
+import { NoteEntity } from "./index.ts";
 
 export enum ThreadPhaseEnum {
   INERT = "inert", // app/target self-manages; deliberate-empty respected
@@ -37,6 +38,7 @@ export class ThreadEntity extends DataEntity {
   buffers = new Collection<BufferEntity>(this);
   turns = new Collection<TurnEntity>(this);
   files = new Collection<FileEntity>(this);
+  notes = new Collection<NoteEntity>(this);
 
   counter: number & Opt = 0; // these two might be candidates for a trait?!
 
@@ -159,6 +161,15 @@ export const ThreadSchema = new EntitySchema<ThreadEntity, DataEntity>({
       pivotTable: "thread_files",
       joinColumns: ["thread_id"],
       inverseJoinColumns: ["file_id"],
+    },
+
+    notes: {
+      kind: "m:n",
+      entity: () => NoteEntity,
+      owner: true,
+      pivotTable: "thread_notes",
+      joinColumns: ["thread_id"],
+      inverseJoinColumns: ["note_id"],
     },
 
     parent: {

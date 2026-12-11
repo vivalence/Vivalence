@@ -131,7 +131,7 @@ describe("registry.wire — a daemon mask to its bag", () => {
     const registry = boot([...MODULES, talker]);
     const mute = { module: "@probe/game/talker", traits: ["CONVERSATION"], hallucinators: [] };
     const bag = await registry.wire({ ...mask, modes: [mute, { module: "@probe/game/board", traits: [], hallucinators: [] }] });
-    expect(bag.modes.map((citizen) => citizen.manifest.traits)).toEqual([["HARNESS", "CONVERSATION"], ["EXPOSED"]]);
+    expect(bag.modes.map((citizen) => citizen.manifest.traits)).toEqual([["HARNESS", "CONVERSATION", "EMBEDDING"], ["EXPOSED"]]);
     expect(bag.dormant).toEqual([
       { at: "daemons.d.modes.game.talker", module: "@probe/game/talker", empty: [], why: "HARNESS — no dialogue among its faculties" },
       { at: "daemons.d.modes.game.talker", module: "@probe/game/talker", empty: [], why: "CONVERSATION — no call, nor verbatim + dialogue + speech among its faculties" },
@@ -151,7 +151,7 @@ describe("registry.wire — a daemon mask to its bag", () => {
     const entry = { module: "@probe/game/board", traits: [], trait: { HARNESSED: { tier: "fast" } }, hallucinators: [] };
     await expect(registry.wire({ ...mask, modes: [entry] })).rejects.toThrow("[registry] game/board: trait HARNESSED configured, HARNESS not among its traits EXPOSED");
     const bag = await registry.wire({ ...mask, modes: [{ ...entry, traits: ["HARNESS"] }] });
-    expect(bag.modes[0].manifest.traits).toEqual(["EXPOSED", "HARNESS"]);
+    expect(bag.modes[0].manifest.traits).toEqual(["EXPOSED", "HARNESS", "EMBEDDING"]);
     expect(bag.modes[0].trait).toEqual(entry.trait);
   });
 
@@ -177,7 +177,7 @@ describe("registry.accio — a service mask", () => {
     const filled = await boot(SERVICES).accio({ manifest: { type: "service", slug: "mine", traits: [] }, module: "@probe/service/attached", mountpoint: new Path("/s") });
     expect(filled.manifest.traits).toEqual(["ATTACHED"]);
     const added = await boot(SERVICES).accio({ manifest: { type: "service", slug: "mine", traits: ["CONVERSATION"] }, module: "@probe/service/attached", mountpoint: new Path("/s") });
-    expect(added.manifest.traits).toEqual(["ATTACHED", "CONVERSATION"]);
+    expect(added.manifest.traits).toEqual(["ATTACHED", "CONVERSATION", "EMBEDDING"]);
   });
 
   it("a consumed-only service folds like any other — the runtime, not the registry, decides not to spawn it", async () => {

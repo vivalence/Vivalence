@@ -1,6 +1,6 @@
 import { belt, Controller, Cortex, Path, Span, soma, Twitch, v, Vector, mime } from "@vivalence/typology";
 import { traits } from "@vivalence/runtime";
-const { EMITTER, SURFACING, HARNESS } = traits.mode;
+const { EMITTER, SURFACING, HARNESS, EMBEDDING } = traits.mode;
 import { drawing, emitter } from "../page/index.js";
 import { web } from "../tools/web.js";
 
@@ -158,6 +158,7 @@ export const rig = async (script) => {
   await SURFACING(mode, daemon);
   mode.tools.graft(web).graft(drawing);
   mode.surface.bundle = held.bundle;
+  EMBEDDING(mode, daemon);
   (await HARNESS(mode, daemon))();
   return { row, daemon, mode, seen: scripted.seen, surfaces: held.rows };
 };

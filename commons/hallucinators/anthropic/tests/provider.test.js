@@ -1,3 +1,5 @@
+import Anthropic from "@anthropic-ai/sdk";
+import paladin from "@vivalence/paladin";
 import { specimen, v } from "@vivalence/typology";
 import provider from "../provider/index.js";
 import {
@@ -8,17 +10,17 @@ import {
   translateTurns,
 } from "../provider/translate.js";
 
-const opus = { id: "claude-opus-5", tune: [0.9, 0.3, 0.5], thinking: true };
+const opus = { id: "claude-opus-5", tune: [0.9, 0.3, 0.5], thinking: ["none", "low", "medium", "high"] };
 const haiku = {
   id: "claude-haiku-4-5",
   tune: [0.1, 1.0, 0.5],
-  thinking: false,
+  thinking: ["none"],
 };
 
 const FACULTIES = [
-  { type: "dialogue", id: "claude-opus-5-5", tune: [1.0, 0.8, 0.1], context: 1000000, thinking: true },
-  { type: "dialogue", id: "claude-sonnet-5-5", tune: [0.6, 0.6, 0.5], context: 1000000, thinking: true },
-  { type: "dialogue", id: "claude-haiku-5-5", tune: [0.25, 0.95, 0.5], context: 1000000, thinking: true },
+  { type: "dialogue", id: "claude-opus-5-5", tune: [1.0, 0.8, 0.1], context: 1000000, thinking: ["none", "low", "medium", "high"] },
+  { type: "dialogue", id: "claude-sonnet-5-5", tune: [0.6, 0.6, 0.5], context: 1000000, thinking: ["none", "low", "medium", "high"] },
+  { type: "dialogue", id: "claude-haiku-5-5", tune: [0.25, 0.95, 0.5], context: 1000000, thinking: ["none", "low", "medium", "high"] },
 ];
 
 const service = (faculties = FACULTIES) => ({ secrets: { key: "fake-key" }, faculties });
@@ -399,13 +401,13 @@ specimen.describe("anthropic provider", () => {
     specimen.it(
       "a thinking model runs adaptive + bumps max_tokens under the SDK's non-stream ceiling",
       () => {
-        const params = buildParams(opus, request());
+        const params = buildParams(opus, { ...request(), settings: { effort: "low" } });
         specimen.expect(params.thinking).toEqual({
           type: "adaptive",
           display: "summarized",
         });
         specimen.expect(params.max_tokens).toBe(16000);
-        specimen.expect(params.output_config).toBe(undefined);
+        specimen.expect(params.output_config).toEqual({ effort: "low" });
       },
     );
 
@@ -421,7 +423,7 @@ specimen.describe("anthropic provider", () => {
     specimen.it("thinking survives a forced tool_choice", () => {
       const params = buildParams(opus, {
         ...request(),
-        settings: { tool_choice: { type: "any" } },
+        settings: { effort: "low", tool_choice: { type: "any" } },
       });
       specimen.expect(params.thinking).toEqual({
         type: "adaptive",
@@ -433,9 +435,9 @@ specimen.describe("anthropic provider", () => {
     specimen.it("settings.effort rides output_config", () => {
       const params = buildParams(opus, {
         ...request(),
-        settings: { effort: "xhigh" },
+        settings: { effort: "high" },
       });
-      specimen.expect(params.output_config).toEqual({ effort: "xhigh" });
+      specimen.expect(params.output_config).toEqual({ effort: "high" });
     });
 
     specimen.it(
@@ -560,5 +562,91 @@ specimen.describe("anthropic · a faculty carries its entry forward (m126 Q7A)",
     specimen.expect([faculty.type, faculty.id, faculty.tier, faculty.provider]).toEqual([entry.type, entry.id, "actor", "anthropic"]);
     specimen.expect(Object.keys(faculty.channels).length).toBeGreaterThan(0);
     specimen.expect(entry.tier).toBeUndefined();
+  });
+});
+
+specimen.describe("anthropic · a dialogue writes its own log: the body sent, the answer as it came", () => {
+  const create = Anthropic.Messages.prototype.create;
+  const request = { turns: [{ role: "user", parts: [{ type: "text", text: "hola" }] }] };
+  const message = {
+    id: "msg-1",
+    type: "message",
+    role: "assistant",
+    model: FACULTIES[0].id,
+    content: [{ type: "text", text: "Hola." }],
+    stop_reason: "end_turn",
+    usage: { input_tokens: 3, output_tokens: 2 },
+  };
+  const chunked = [
+    { type: "message_start", message: { id: "msg-2", type: "message", role: "assistant", model: FACULTIES[0].id, content: [], usage: { input_tokens: 3, output_tokens: 0 } } },
+    { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+    { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Hola." } },
+    { type: "content_block_stop", index: 0 },
+    { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 2 } },
+    { type: "message_stop" },
+  ];
+  let sent;
+  let written;
+
+  const stub = (answer) => {
+    sent = [];
+    written = [];
+    paladin.telemetry.append = (target, record) => written.push([target, record]);
+    Anthropic.Messages.prototype.create = async (body) => {
+      sent.push(body);
+      return answer;
+    };
+  };
+
+  specimen.afterEach(() => {
+    Anthropic.Messages.prototype.create = create;
+    delete paladin.telemetry.append;
+  });
+
+  specimen.it("a render writes one file: the body as sent, the provider's answer whole", async () => {
+    stub(message);
+    const [faculty] = await provider(service());
+    const turn = await faculty.channels.render.via(request);
+    specimen.expect(turn.parts).toEqual([{ type: "text", text: message.content[0].text }]);
+    specimen.expect(written).toHaveLength(1);
+    const [[target, record]] = written;
+    specimen.expect(target).toMatch(/^hallucinators\/anthropic\/\d+\.jsonl$/);
+    specimen.expect(record).toEqual({ body: sent[0], answer: message });
+  });
+
+  specimen.it("a stream writes one file when it ends: the body as sent, every event in order", async () => {
+    stub((async function* () { yield* chunked; })());
+    const [faculty] = await provider(service());
+    const packets = await Array.fromAsync(await faculty.channels.stream.via(request));
+    specimen.expect(packets.at(-1).event).toBe("/turn/close");
+    specimen.expect(written).toHaveLength(1);
+    const [[target, record]] = written;
+    specimen.expect(target).toMatch(/^hallucinators\/anthropic\/\d+\.jsonl$/);
+    specimen.expect(sent[0].stream).toBe(true);
+    specimen.expect(record).toEqual({ body: sent[0], chunks: chunked });
+  });
+});
+
+specimen.describe("anthropic · a request's effort is one of the efforts its faculty declares", () => {
+  const restless = { ...opus, thinking: ["low", "medium", "high"] };
+  const asked = { turns: [{ role: "user", parts: [{ type: "text", text: "hola" }] }] };
+
+  specimen.it("no effort named runs the lowest declared: a faculty that can stop, stops", () => {
+    specimen.expect(buildParams(opus, asked).thinking).toEqual({ type: "disabled" });
+  });
+
+  specimen.it("no effort named on a faculty that cannot stop thinks at its lowest", () => {
+    const params = buildParams(restless, asked);
+    specimen.expect(params.thinking).toEqual({ type: "adaptive", display: "summarized" });
+    specimen.expect(params.output_config).toEqual({ effort: "low" });
+  });
+
+  specimen.it("an effort the faculty does not declare is refused before any request", () => {
+    specimen
+      .expect(() => buildParams(restless, { ...asked, settings: { effort: "none" } }))
+      .toThrow("[anthropic] 'claude-opus-5' thinks at low · medium · high, not none");
+    specimen
+      .expect(() => buildParams(haiku, { ...asked, settings: { effort: "high" } }))
+      .toThrow("thinks at none, not high");
   });
 });

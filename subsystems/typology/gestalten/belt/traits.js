@@ -19,8 +19,8 @@ export async function stagger(module, context, traits) {
   return finalizers;
 }
 
-export function define(name, { schematic = null, repository = {}, entity = {} } = {}) {
-  return { name, schematic, repository, entity };
+export function define(name, { schematic = null, repository = {}, entity = {}, twitch = null } = {}) {
+  return { name, schematic, repository, entity, twitch };
 }
 
 export function heal(entity, vocabulary) {

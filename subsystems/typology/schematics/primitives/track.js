@@ -52,7 +52,25 @@ export const Usage = v
   )
   .desc("What a subject used so far; it carries a state once it closed.");
 
+export const Hallucination = v
+  .object(
+    {
+      subject: v
+        .record(v.string(), v.union([v.string(), v.number()]))
+        .desc("Who was asked, as the keys a reader groups by."),
+      state: v.string().desc("How the round closed.").example("complete"),
+      request: v
+        .object({}, { additionalProperties: true })
+        .desc("The context sent, as the faculty received it."),
+      turn: v
+        .union([v.object({}, { additionalProperties: true }), v.null()])
+        .desc("The turn that came back; null when none arrived."),
+    },
+    { additionalProperties: false },
+  )
+  .desc("One round of a hallucination, assembled: what was sent and what came back.");
+
 export const Track = v
-  .enum(["start", "stop", "request", "response", "fault", "log", "entity", "status", "usage"])
-  .desc("The nine tracks a span can write; a span grafts usage itself.")
+  .enum(["start", "stop", "request", "response", "fault", "log", "entity", "status", "usage", "hallucination"])
+  .desc("The ten tracks a span can write; a span grafts usage and hallucination itself.")
   .example("fault");

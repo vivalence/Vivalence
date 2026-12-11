@@ -1,7 +1,9 @@
+import { OpenAI } from "openai";
 import { specimen, v } from "@vivalence/typology";
 import provider from "../provider/index.js";
 import {
   buildParams,
+  fault,
   readChoice,
   streamTranslator,
   translateChoice,
@@ -10,17 +12,17 @@ import {
   translateTurns,
 } from "../provider/translate.js";
 
-const strong = { id: "openai/gpt-5.1", tune: [0.9, 0.3, 0.5], thinking: true };
+const strong = { id: "openai/gpt-5.1", tune: [0.9, 0.3, 0.5], thinking: ["none", "low", "medium", "high"] };
 const light = {
   id: "google/gemini-2.5-flash-lite",
   tune: [0.1, 1.0, 0.5],
-  thinking: false,
+  thinking: ["none"],
 };
 
 const FACULTIES = [
-  { type: "dialogue", id: "openai/gpt-6.1-sol", tune: [0.8, 0.35, 0.3], context: 1050000, thinking: true },
-  { type: "dialogue", id: "google/gemini-3.8-flash", tune: [0.45, 0.85, 0.7], context: 1048576, thinking: true },
-  { type: "dialogue", id: "google/gemini-3.5-flash-lite", tune: [0.1, 1.0, 0.95], context: 1048576, thinking: true },
+  { type: "dialogue", id: "openai/gpt-6.1-sol", tune: [0.8, 0.35, 0.3], context: 1050000, thinking: ["none", "low", "medium", "high"] },
+  { type: "dialogue", id: "google/gemini-3.8-flash", tune: [0.45, 0.85, 0.7], context: 1048576, thinking: ["none", "low", "medium", "high"] },
+  { type: "dialogue", id: "google/gemini-3.5-flash-lite", tune: [0.1, 1.0, 0.95], context: 1048576, thinking: ["none", "low", "medium", "high"] },
   { type: "choice", id: "typesafe/jev-1.13", tune: [0.4, 1.0, 0.95], context: 32000, options: 255, choices: null },
   {
     type: "picture",
@@ -484,6 +486,39 @@ specimen.describe("openrouter provider", () => {
         },
       );
 
+      specimen.it(
+        "the system's sections ride one system message, a block each, the context mark on the last — cerebras answers a second one with 400 'System message must be at the beginning' (qwen-cerebras, 12-11)",
+        () => {
+          const params = buildParams(light, {
+            system: { identity: "You are Francesca.", language: "The learner knows English." },
+            turns: [{ role: "user", parts: [{ type: "text", text: "hola" }] }],
+            cache: { marks: ["context"] },
+          });
+          specimen.expect(params.messages).toEqual([
+            {
+              role: "system",
+              content: [
+                { type: "text", text: "You are Francesca." },
+                { type: "text", text: "The learner knows English.", cache_control: { type: "ephemeral" } },
+              ],
+            },
+            { role: "user", content: [{ type: "text", text: "hola" }] },
+          ]);
+        },
+      );
+
+      specimen.it("a request with no system sections builds no system message", () => {
+        const params = buildParams(light, { turns: [{ role: "user", parts: [{ type: "text", text: "hola" }] }] });
+        specimen.expect(params.messages.map((message) => message.role)).toEqual(["user"]);
+      });
+
+      specimen.it("a fault's message carries the upstream's raw reason; without one, the error's own", () => {
+        const raw = '{"message":"System message must be at the beginning."}';
+        const refused = Object.assign(new Error("400 Provider returned error"), { status: 400, error: { metadata: { raw } } });
+        specimen.expect(fault(refused).message).toBe(`openrouter 400 ${raw}`);
+        specimen.expect(fault(Object.assign(new Error("fetch failed"), { status: 502 })).message).toBe("openrouter 502 fetch failed");
+      });
+
       specimen.it("settings.maxTokens overrides the default", () => {
         specimen.expect(
           buildParams(light, { ...request(), settings: { maxTokens: 500 } })
@@ -500,8 +535,8 @@ specimen.describe("openrouter provider", () => {
       specimen.it(
         "a thinking model enables reasoning + bumps max_tokens to 32000",
         () => {
-          const params = buildParams(strong, request());
-          specimen.expect(params.reasoning).toEqual({ enabled: true });
+          const params = buildParams(strong, { ...request(), settings: { effort: "low" } });
+          specimen.expect(params.reasoning).toEqual({ effort: "low" });
           specimen.expect(params.max_tokens).toBe(32000);
         },
       );
@@ -696,7 +731,7 @@ specimen.describe("openrouter provider", () => {
               id: "qwen/qwen3-coder",
               tune: [0.5, 0.5, 0.5],
               context: 262144,
-              thinking: false,
+              thinking: ["none"],
             },
           },
         },
@@ -791,6 +826,15 @@ specimen.describe("openrouter provider", () => {
       specimen.expect([...v.primitives.hallucination.Picture.Response.errors(response)]).toEqual([]);
     });
 
+    specimen.it("a choice posts to the decisions api and reads its answer", async () => {
+      const answer = { model: "typesafe/jev-1.13", answers: { sure: { type: "noul", noul: 0.8 } } };
+      stub(200, answer);
+      const jev = await faculty("typesafe/jev-1.13");
+      const round = { system: "the learner said hola", questions: { sure: { type: "noul", ask: "is this a greeting?" } } };
+      specimen.expect(await jev.channels.render.via(round)).toEqual({ sure: 0.8 });
+      specimen.expect(calls[0].url).toBe("https://openrouter.ai/api/alpha/decisions");
+    });
+
     specimen.it("a mask is refused before any fetch", async () => {
       stub(200, OK);
       const gpt = await faculty("openai/gpt-image-2.6-sunburst");
@@ -812,10 +856,13 @@ specimen.describe("openrouter provider", () => {
     });
 
     specimen.it("a 502 faults overloaded, retryable", async () => {
-      stub(502, { error: { message: "Generation failed" } });
+      const failed = { error: { message: "Generation failed" } };
+      stub(502, failed);
       const flux = await faculty("black-forest-labs/flux-3-image");
       const error = await flux.channels.render.via({ prompt: "a fox", images: [] }).catch((caught) => caught);
-      specimen.expect(error).toEqual({ kind: "overloaded", retryable: true, provider: { status: 502, message: "Generation failed" } });
+      specimen.expect(error).toBeInstanceOf(Error);
+      specimen.expect(error.message).toBe(`openrouter 502 ${failed.error.message}`);
+      specimen.expect(error).toMatchObject({ kind: "overloaded", retryable: true, provider: { status: 502, message: failed.error.message } });
     });
 
     specimen.it("only the row's faculties load: one entry yields one faculty; an unknown type faults naming it", async () => {
@@ -847,5 +894,27 @@ specimen.describe("openrouter · a faculty carries its entry forward (m126 Q7A)"
     specimen.expect([faculty.type, faculty.id, faculty.tier, faculty.provider]).toEqual([entry.type, entry.id, "director", "openrouter"]);
     specimen.expect(Object.keys(faculty.channels).length).toBeGreaterThan(0);
     specimen.expect(entry.tier).toBeUndefined();
+  });
+});
+
+specimen.describe("openrouter · a request's effort is one of the efforts its faculty declares", () => {
+  const restless = { ...strong, thinking: ["low", "medium", "high"] };
+  const asked = { turns: [{ role: "user", parts: [{ type: "text", text: "hola" }] }] };
+
+  specimen.it("no effort named runs the lowest declared: a faculty that can stop, stops", () => {
+    specimen.expect(buildParams(strong, asked).reasoning).toEqual({ enabled: false });
+  });
+
+  specimen.it("no effort named on a faculty that cannot stop thinks at its lowest", () => {
+    specimen.expect(buildParams(restless, asked).reasoning).toEqual({ effort: "low" });
+  });
+
+  specimen.it("an effort the faculty does not declare is refused before any request", () => {
+    specimen
+      .expect(() => buildParams(restless, { ...asked, settings: { effort: "none" } }))
+      .toThrow("[openrouter] 'openai/gpt-5.1' thinks at low · medium · high, not none");
+    specimen
+      .expect(() => buildParams(light, { ...asked, settings: { effort: "high" } }))
+      .toThrow("thinks at none, not high");
   });
 });

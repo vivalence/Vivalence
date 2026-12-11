@@ -1,19 +1,10 @@
 import { join } from "@std/path";
-import { decodeBase64, encodeBase64 } from "@std/encoding/base64";
+import { decodeBase64 } from "@std/encoding/base64";
 import paladin from "@vivalence/paladin";
-import { belt, contexts, Controller, fromm, mime, shape, shard, Signal, soma, steer, ToolCall, v, Vector } from "@vivalence/typology";
-import { v7 } from "uuid";
-import { FileEntity, TurnEntity } from "@vivalence/runtime";
+import { belt, contexts, fromm, mime, shape, shard, Signal, soma, steer, ToolCall, v, Vector } from "@vivalence/typology";
 import * as gestalten from "../../../gestalten/index.js";
 
 const { Packet, Audio, REQUIRES } = v.primitives.hallucination;
-
-const POLISH = [
-  "You repair the formatting of a machine transcription of dictated speech.",
-  "Fix punctuation and casing; normalize numbers, dates and units the way a careful typist would.",
-  "Preserve every word as spoken, in whatever language it was spoken — never translate, never correct grammar or word choice, never add, remove or reorder content, never answer or comment.",
-  "Output only the corrected transcript.",
-].join(" ");
 
 //@beef i think it might make sense to isolate some of the middlewares into
 //@beef ... shards.hal.["xyz"]() which would become our source of truth for cohesion in turn, hallucination etc implementation. nifty.
@@ -24,7 +15,7 @@ const normalizing = async (ctx, next) => {
 };
 
 const claiming = async (ctx, next) => {
-  ctx.thread = await ctx.entities.thread.findOneOrFail({ id: ctx.input.thread });
+  ctx.thread = await ctx.entities.thread.findOneOrFail({ id: ctx.input.thread }, { populate: ["parent"] });
   ctx.terminal = ctx.input.terminal
     ? await ctx.entities.terminal.findOneOrFail(
         { id: ctx.input.terminal, thread: ctx.thread },
@@ -32,19 +23,8 @@ const claiming = async (ctx, next) => {
       )
     : null;
   ctx.user ??= ctx.thread.user;
-  ctx.harnessed = ctx.thread.traits.includes("HARNESSED") ? ctx.thread.trait.HARNESSED : null;
+  ctx.harnessed = (ctx.thread.parent ?? ctx.thread).trait.HARNESSED ?? null;
   ctx.conversational = ctx.thread.trait.CONVERSATIONAL;
-  await next();
-};
-
-const activating = async (ctx, next) => {
-  if (!ctx.input.controller) {
-    ctx.activity = await ctx.entities.activity.control(
-      { user: ctx.user?.id ?? null, mode: ctx.mode.id, thread: ctx.thread.id },
-      new Controller({ stdout: ctx.mode.stdout.branch("hallucination") }),
-    );
-  }
-  ctx.controller = ctx.input.controller ?? ctx.activity.controller;
   await next();
 };
 
@@ -53,7 +33,7 @@ const own = (ctx) => gestalten.reference.narrow(ctx, gestalten.reference.home(ct
 const priming = (ctx, place) => {
   const primer = new Vector();
   if (ctx.mode.primer) primer.branch(place).graft(ctx.mode.primer);
-  if (ctx.domain?.primer) primer.branch(ctx.domain.manifest.slug).graft(ctx.domain.primer);
+
   if (ctx.input.system) for (const [nature, effect] of Object.entries(ctx.input.system)) primer.open(nature, effect);
   return primer;
 };
@@ -109,7 +89,7 @@ const arming = async (ctx) => {
     toolDie.output = {
       ...toolDie.output,
       parts: await Promise.all(
-        toolDie.output.product.file.map((file) => handed(ctx)({ type: "file", file: file.id })),
+        toolDie.output.product.file.map((file) => gestalten.handed(ctx)({ type: "file", file: file.id })),
       ),
     };
   });
@@ -128,20 +108,20 @@ const depth = (reference) => gestalten.reference.natures(reference).length;
 const delta = (trait) => Object.entries(trait).sort(([a], [b]) => depth(a) - depth(b));
 
 const preloaded = (ctx) =>
-  delta(ctx.thread.trait.TOOLED)
+  delta({ ...ctx.thread.parent?.trait.TOOLED, ...ctx.thread.trait.TOOLED })
     .filter(([, load]) => load === "lazy")
     .flatMap(([reference]) => gestalten.reference.found(ctx, reference).flatMap(gestalten.reference.outline))
     .map((held) => `${held.reference}${held.valence ? ` — ${held.valence}` : ""}`);
 
 const composing = (ctx) => {
   const { primer, tools } = ctx.hallucination;
-  for (const [reference, load] of delta(ctx.thread.trait.PRIMED)) {
+  for (const [reference, load] of delta({ ...ctx.thread.parent?.trait.PRIMED, ...ctx.thread.trait.PRIMED })) {
     if (load === "none") primer.trim(gestalten.reference.narrow(ctx, reference));
     else
       for (const entry of gestalten.reference.found(ctx, reference, (mode) => mode.primer))
         gestalten.reference.section(ctx, primer, entry, load);
   }
-  for (const [reference, load] of delta(ctx.thread.trait.TOOLED)) {
+  for (const [reference, load] of delta({ ...ctx.thread.parent?.trait.TOOLED, ...ctx.thread.trait.TOOLED })) {
     if (load === "eager")
       for (const entry of gestalten.reference.found(ctx, reference)) gestalten.reference.seat(ctx, tools, entry);
     if (load === "none") tools.trim(gestalten.reference.narrow(ctx, reference));
@@ -200,49 +180,6 @@ const attending = async (ctx, next) => {
   await next();
 };
 
-const persisting = async (ctx, next) => {
-  await next();
-  if (ctx.output?.[Symbol.asyncIterator]) ctx.output = recording(ctx, ctx.output);
-  else if (ctx.output?.turns) await appending(ctx, ctx.output.turns);
-};
-
-const narrating = async (ctx, next) => {
-  await next();
-  ctx.output = narrated(ctx.controller.stdout, ctx.output);
-};
-
-const inline = (kind) => (file, bytes) => ({
-  type: kind,
-  mime: file.mime,
-  data: encodeBase64(bytes),
-  file: file.id,
-});
-
-const spelled = (file, bytes) => ({
-  type: "text",
-  text: belt.envelope.enclosed(
-    "file",
-    { id: file.id, path: file.path, mime: file.mime },
-    new TextDecoder().decode(bytes),
-  ),
-  file: file.id,
-});
-
-const HANDED = [
-  [(type) => type.startsWith("image/"), inline("image")],
-  [(type) => type.startsWith("audio/"), inline("audio")],
-  [(type) => type.startsWith("video/"), inline("video")],
-  [(type) => type === "application/pdf", inline("document")],
-  [(type) => type.startsWith("text/") || type === mime.json, spelled],
-];
-
-const handed = (ctx) => async (part) => {
-  const file = await ctx.entities.file.findOneOrFail({ id: part.file, threads: ctx.thread.id });
-  const found = HANDED.find(([carries]) => carries(file.mime));
-  if (!found) throw new Error(`[harness] no part carries '${file.mime}': ${file.path}`);
-  return found[1](file, await paladin.read.bytes(file.mount));
-};
-
 const filed = (ctx) => async (part) => {
   if ("file" in part && part.type !== "file") return [];
   if (!("mime" in part)) return part;
@@ -291,245 +228,10 @@ async function* landing(ctx, packets) {
 }
 
 const filing = async (ctx, next) => {
-  const embedded = new Vector()
-    .open("file", (ctx) => handed(ctx)(ctx.part))
-    .open("buffer", (ctx) => ({
-      type: "text",
-      text: belt.envelope.enclosed(
-        "buffer",
-        {
-          id: ctx.part.buffer.id,
-          index: ctx.part.buffer.index,
-          name: ctx.part.buffer.trait.LABELED.name,
-          mime: ctx.part.buffer.mime,
-        },
-        ctx.part.buffer.data,
-      ),
-    }))
-    .open("literal", (ctx) => ({
-      type: "text",
-      text: belt.envelope.enclosed(
-        "literal",
-        { id: ctx.part.literal.id, slug: ctx.part.literal.slug, ontology: ctx.part.literal.ontology },
-        { symbol: ctx.part.literal.symbol, trait: ctx.part.literal.trait },
-      ),
-    }))
-    .open("symbol", (ctx) => ({
-      type: "text",
-      text: belt.envelope.enclosed(
-        "symbol",
-        { id: ctx.part.symbol.id, slug: ctx.part.symbol.slug },
-        ctx.part.symbol.trait,
-      ),
-    }))
-    .open("note", (ctx) => ({
-      type: "text",
-      text: belt.envelope.enclosed(
-        "note",
-        { id: ctx.part.note.id, slug: ctx.part.note.slug },
-        ctx.part.note.trait,
-      ),
-    }))
-    .open("mode", async (ctx) => {
-      const held = gestalten.reference.modes(ctx).find((entry) => entry.mode.id === ctx.part.mode);
-      if (!held) throw new Error(`[harness] no live mode holds the entity ${ctx.part.mode}`);
-      return {
-        type: "text",
-        text: belt.envelope.enclosed(
-          "mode",
-          {
-            id: held.mode.id,
-            type: held.mode.manifest.type,
-            slug: held.mode.manifest.slug,
-            name: held.mode.manifest.name,
-            version: held.mode.manifest.version,
-            description: held.mode.manifest.description,
-          },
-          await gestalten.present(ctx, held.mode),
-        ),
-      };
-    })
-    .open("thread", async (ctx) => {
-      const thread = await ctx.entities.thread.findOneOrFail({ id: ctx.part.thread });
-      return {
-        type: "text",
-        text: belt.envelope.enclosed(
-          "thread",
-          { id: thread.id, name: thread.trait.LABELED.name, phase: thread.phase, buffers: thread.counter },
-          thread.trait,
-        ),
-      };
-    })
-    .open("primer", async (ctx) => {
-      const loaded = new Vector();
-      for (const entry of gestalten.reference.found(ctx, ctx.part.reference, (held) => held.primer))
-        gestalten.reference.section(ctx, loaded, entry, "eager");
-      const [node] = shape.primer.nodes(loaded);
-      if (!node) throw new Error(`[harness] no primer at ${ctx.part.reference}`);
-      return {
-        type: "text",
-        text: belt.envelope.enclosed(
-          "primer",
-          { path: ctx.part.reference, valence: node.valence },
-          await shape.primer.read(loaded, node.nature, ctx),
-        ),
-      };
-    })
-    .open("tool", (ctx) => {
-      const [entry] = gestalten.reference.found(ctx, ctx.part.reference);
-      if (!entry) throw new Error(`[harness] no tool at ${ctx.part.reference}`);
-      return {
-        type: "text",
-        text: belt.envelope.enclosed(
-          "tool",
-          { path: entry.reference, valence: entry.pattern.valence },
-          entry.pattern.input,
-        ),
-      };
-    })
-    .open("*", (ctx) => ctx.part);
-
-  const parsed = (turn) => [
-    ...turn.parts.flatMap((part) =>
-      part.type === "tool_result" && "file" in part.product
-        ? [part, ...part.product.file.map((file) => ({ type: "file", file: file.id }))]
-        : [part],
-    ),
-    ...("buffers" in turn ? turn.buffers.map((buffer) => ({ type: "buffer", buffer })) : []),
-    ...("literals" in turn ? turn.literals.map((literal) => ({ type: "literal", literal })) : []),
-    ...("symbols" in turn ? turn.symbols.map((symbol) => ({ type: "symbol", symbol })) : []),
-    ...("notes" in turn ? turn.notes.map((note) => ({ type: "note", note })) : []),
-  ];
-
-  const transmute = (turn) =>
-    Promise.all(
-      parsed(turn).map((part) =>
-        steer.dispatch.execute(embedded, { ...ctx, part }, new Signal(part.type)),
-      ),
-    );
-  ctx.hallucination.turns = await Promise.all(
-    ctx.hallucination.turns.map(async (turn) => ({
-      role: turn.role,
-      parts: (await transmute(turn)).flat(),
-      meta: turn.meta,
-    })),
-  );
+  ctx.hallucination.turns = await gestalten.shard.hallucination.embedded(ctx, ctx.hallucination.turns);
   await next();
   if (ctx.output[Symbol.asyncIterator]) ctx.output = landing(ctx, ctx.output);
   else if (ctx.output.turns) ctx.output.turns = await swapped(ctx.output.turns, filed(ctx));
-};
-
-const OPENING = ["/turn/open", "/turn/full"];
-const SEALING = ["/turn/close", "/turn/full"];
-
-const NARRATED = [
-  [
-    (packet) => packet.event === "/turn/open",
-    (packet) => ({ opened: packet.turn.role, turn: packet.turn.id }),
-  ],
-  [
-    (packet) => SEALING.includes(packet.event),
-    (packet, call) => ({
-      sealed: call.turns.at(-1).role,
-      turn: call.turns.at(-1).id,
-      state: call.turns.at(-1).meta?.state,
-      parts: call.turns.at(-1).parts.map((part) => part.text ?? part.name ?? part.type),
-    }),
-  ],
-  [
-    (packet) => packet.event === "/audio/close",
-    (packet, call, audio) => ({ spoken: audio, state: packet.audio.meta.state }),
-  ],
-];
-
-async function* narrated(span, packets) {
-  let call = null;
-  let audio = 0;
-  for await (const packet of packets) {
-    call = soma.transcript(call, packet);
-    if (packet.event === "/audio/packet") audio += 1;
-    const found = NARRATED.find(([tells]) => tells(packet));
-    if (found) span.log(found[1](packet, call, audio));
-    if (packet.event === "/audio/close") audio = 0;
-    yield packet;
-  }
-}
-
-async function* recording(ctx, packets) {
-  const em = ctx.entities.em.fork();
-  let folded = null;
-  let parent = ctx.turn === null ? null : em.getReference(TurnEntity, ctx.turn.id);
-  try {
-    for await (const packet of packets) {
-      if (packet.event === "/part/full" && packet.turn) {
-        const sealed = await em.findOneOrFail(TurnEntity, packet.turn, { populate: ["files"] });
-        sealed.parts = sealed.parts.with(packet.index, packet.part);
-        sealed.files.set(soma.files(sealed.parts).map((id) => em.getReference(FileEntity, id)));
-        await em.flush();
-      }
-      if (OPENING.includes(packet.event)) {
-        parent = em.create(TurnEntity, {
-          id: packet.turn.id ?? v7(),
-          role: packet.turn.role,
-          parts: [],
-          parent,
-          thread: ctx.thread.id,
-          mode: ctx.mode.id,
-        });
-        packet.turn = { ...packet.turn, id: parent.id };
-      }
-      folded = soma.transcript(folded, packet);
-      if (SEALING.includes(packet.event)) {
-        Object.assign(parent, { parts: folded.turns.at(-1).parts, meta: folded.turns.at(-1).meta });
-        parent.files.set(soma.files(parent.parts).map((id) => em.getReference(FileEntity, id)));
-        await em.flush();
-      }
-      yield packet;
-    }
-    if (folded?.open) {
-      Object.assign(parent, { parts: folded.open.parts, meta: folded.meta });
-      folded = { ...folded, turns: [...folded.turns, folded.open], open: null };
-    }
-    parent = verdict(ctx, em, folded, parent);
-    await em.flush();
-  } catch (error) {
-    em.clear();
-    throw error;
-  }
-}
-
-const verdict = (ctx, em, folded, parent) => {
-  const close = folded?.meta;
-  if (!close || close.state === "complete") return parent;
-  const last = folded.turns.at(-1);
-  if (last?.role === "assistant" && last.parts.length) return parent;
-  if (last?.role === "assistant") {
-    parent.meta = { ...last.meta, ...close };
-    return parent;
-  }
-  return em.create(TurnEntity, {
-    role: "assistant",
-    parts: [],
-    meta: close,
-    parent,
-    thread: ctx.thread.id,
-    mode: ctx.mode.id,
-  });
-};
-
-const appending = async (ctx, turns) => {
-  let parent = ctx.turn;
-  for (const turn of turns) {
-    parent = await ctx.entities.turn.chain({
-      role: turn.role,
-      parts: turn.parts,
-      files: soma.files(turn.parts),
-      meta: turn.meta,
-      parent,
-      thread: ctx.input.thread,
-      mode: ctx.mode.id,
-    });
-  }
 };
 
 const marking = (system) => {
@@ -573,13 +275,13 @@ export const HARNESS = (mode, modeDie) => {
     .use(normalizing)
     .use(claiming)
     .use(shard.datamap.bind(modeDie.entities.em, "thread", (ctx) => ({ thread: ctx.thread.id })))
-    .use(activating)
+    .use(gestalten.shard.hallucination.activating((ctx) => ctx.thread))
     .use(requesting);
 
   for (const op of ["create", "update"])
     mode.twitch.open(`/before/thread/${op}`, (ctx) => {
       const thread = ctx.input.entity;
-      if (thread.mode?.id !== mode.id || thread.traits.includes("HARNESSED")) return;
+      if (thread.mode?.id !== mode.id || thread.parent || thread.traits.includes("HARNESSED")) return;
       const starter = { HARNESSED: mode.trait.HARNESSED ?? {} };
       Object.assign(thread, belt.traits.patch(thread, starter));
     });
@@ -591,7 +293,7 @@ export const HARNESS = (mode, modeDie) => {
       .branch("/verbatim")
       .open(
         { nature: "stream", feeds: Audio.Packet, yields: Packet.Response },
-        shard.hal.verbatim({ polish: POLISH, tier: "fast" }),
+        shard.hal.verbatim({ polish: gestalten.shard.conversation.POLISH, tier: "fast" }),
       );
 
   if (modeDie.cortex.find({ type: "verbatim", via: "render" }).length > 0)
@@ -617,15 +319,21 @@ export const HARNESS = (mode, modeDie) => {
     harness
       .branch("/call")
       .use(attending)
-      .use(narrating)
-      .use(persisting)
+      .use(gestalten.shard.hallucination.narrating)
+      .use(gestalten.shard.hallucination.persisting((ctx) => ctx.thread))
       .use(filing)
       .open(
         { nature: "stream", feeds: v.union([Audio.Packet, Audio.Played]), yields: Packet.Call },
-        shard.hal.call({ polish: POLISH, tier: "fast" }),
+        shard.hal.call({ polish: gestalten.shard.conversation.POLISH, tier: "fast" }),
       );
 
-  harness.branch("/dialogue").use(arriving).use(chaining).use(sticking).use(persisting).use(filing);
+  harness
+    .branch("/dialogue")
+    .use(arriving)
+    .use(chaining)
+    .use(sticking)
+    .use(gestalten.shard.hallucination.persisting((ctx) => ctx.thread))
+    .use(filing);
   harness.branch("/object").use(filing);
   harness.branch("/dialogue").open({ nature: "render", input: v.primitives.harness.Request, output: v.primitives.hallucination.Response }, async (ctx) => ctx.cortex.hallucinate.dialogue.render(await primed(ctx)));
   harness.branch("/dialogue").open({ nature: "stream", input: v.primitives.harness.Request, yields: Packet.Response }, async (ctx) => ctx.cortex.hallucinate.dialogue.stream(await primed(ctx)));
@@ -636,6 +344,7 @@ export const HARNESS = (mode, modeDie) => {
   if (mode.module.harness) harness.graft(mode.module.harness);
 
   mode.stickers = new Vector().graft(gestalten.stickers);
+  if (modeDie.domain?.stickers) mode.stickers.graft(modeDie.domain.stickers);
   if (mode.module.stickers) mode.stickers.graft(mode.module.stickers);
 
   harness

@@ -69,14 +69,6 @@ specimen.describe("harness — the request's primer", () => {
     specimen.expect(system).toEqual({ dewey: "You are Dewey.", "tactics/harvest/archivist": "ARCHIVIST" });
   });
 
-  specimen.it("a domain's primer hangs under the domain's slug on every request", async () => {
-    const { daemon } = scenario;
-    daemon.domain = { manifest: { type: "domain", slug: "memo" }, primer: new Vector().open("srs", "GLOSSARY") };
-    const system = await ask();
-    specimen.expect(Object.keys(system)).toEqual(["dewey", "memo/srs"]);
-    specimen.expect(system["memo/srs"]).toBe("GLOSSARY");
-    delete daemon.domain;
-  });
 
   specimen.it("PRIMER on a mode that exports no primer is loud", () => {
     const bare = new Mode({ module: { manifest: { type: "tactics", slug: "bare", traits: ["PRIMER"] } } });

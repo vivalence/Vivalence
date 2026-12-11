@@ -11,8 +11,10 @@ import { Aimed } from "./aimed.js";
 import { Masked } from "./masked.js";
 import { Queueing } from "./queueing.js";
 import { Rendered } from "./rendered.js";
+import { Acted } from "./acted.js";
+import { Directed } from "./directed.js";
 
-export { Docked, Themed, Harnessed, Conversational, Aimed, Masked, Queueing, Rendered };
+export { Docked, Themed, Harnessed, Conversational, Aimed, Masked, Queueing, Rendered, Acted, Directed };
 
 const open = { additionalProperties: true };
 const DOCK = { align: "right", share: 0.38, view: "docked", lens: ["turns", "harness"], markdown: "pretty" };
@@ -44,6 +46,12 @@ export const mode = v.object({
     .desc("a human converses with it: typed, dictated, called")
     .example({}), //deprecated
   TOOLING: v.object({}).default({}).optional().desc("brings tools the model can call").example({}),
+  EMBEDDING: v
+    .object({})
+    .default({})
+    .optional()
+    .desc("turns each part of a turn into what a model reads; worn with HARNESS or CONVERSATION")
+    .example({}),
   EMITTER: v.object({}).default({}).optional().desc("mints buffers on demand").example({}),
   DATASET: v.object({}).default({}).optional().desc("ships symbols and literals").example({}),
   SURFACING: v
@@ -96,12 +104,14 @@ export const thread = v.object({
     .example({ provider: "anthropic", tier: "capable", effort: "low", rounds: 12, thinking: false, slugging: "deep" }),
   CONVERSATIONAL: Conversational.default({})
     .optional()
-    .desc("a human converses here: languages, the ear, the voice, the call")
+    .desc("a human converses here: languages, the ear, the voice, the call, its actor and director")
     .example({
       language: ["it", "en"],
       hear: { provider: "deepgram", id: "flux-general-multi" },
       speak: { provider: "elevenlabs", tier: "fast" },
       call: { provider: "openai" },
+      actor: { provider: "groq", tier: "actor", window: 15 },
+      director: { id: "openai/gpt-6.1-sol", tier: "director" },
       harmonize: { window: 3, tolerance: 0.2, tail: 1 },
       polish: { id: "google/gemini-3.5-flash-lite", engaged: true },
     }),
@@ -116,6 +126,14 @@ export const thread = v.object({
   AIMED: Aimed.default({}).optional().desc("the emitter route it pulls buffers from").example({ mount: "/emitter/drill" }),
   MASKED: Masked.default({}).optional().desc("fields merged into every pull").example({ level: "a1" }),
   QUEUEING: Queueing.default({}).optional().desc("how many buffers it keeps queued ahead").example({ depth: 2 }),
+  ACTED: Acted.default({})
+    .optional()
+    .desc("a conversation's actor speaks here; her model sits in the thread's CONVERSATIONAL.actor")
+    .example({}),
+  DIRECTED: Directed.default({})
+    .optional()
+    .desc("a conversation's director works here: the actor's thread it directs")
+    .example({ actor: "01a1b609-5607-741b-98df-9899bdc62e02" }),
 }, { retired: { INTELLIGENT: "HARNESSED", VOCAL: "CONVERSATIONAL" } });
 export const buffer = v.object({
   LABELED: Label.default({}).optional().desc("its name, read on its tab").example({ name: "Annual accounts", description: "The 2026 accounts as filed" }),

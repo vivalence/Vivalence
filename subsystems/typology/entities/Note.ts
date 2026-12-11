@@ -1,4 +1,5 @@
 import { Collection, EntitySchema, types, type Opt, type Rel } from "@mikro-orm/core";
+import { Vector } from "../prototypes/vector.js";
 import { DataEntity, DataRepository, DataSchema } from "./index.ts";
 import {
   DaemonEntity,
@@ -8,6 +9,7 @@ import {
   SymbolEntity,
   BufferEntity,
   TurnEntity,
+  ThreadEntity,
 } from "./index.ts";
 
 export class NoteRepository extends DataRepository {
@@ -16,8 +18,6 @@ export class NoteRepository extends DataRepository {
       daemon: query.daemon ?? null,
       mode: query.mode ?? null,
       user: query.user ?? null,
-      buffer: query.buffer ?? null,
-      turn: query.turn ?? null,
       slug: query.slug,
     };
   }
@@ -33,8 +33,9 @@ export class NoteEntity extends DataEntity {
   mode?: Rel<ModeEntity>;
 
   literal?: Rel<LiteralEntity>;
-  buffer?: Rel<BufferEntity>;
-  turn?: Rel<TurnEntity>;
+  buffers = new Collection<BufferEntity>(this);
+  turns = new Collection<TurnEntity>(this);
+  threads = new Collection<ThreadEntity>(this);
 
   // literals = new Collection<Entity>(this);
   // buffers = new Collection<Entity>(this);
@@ -60,7 +61,7 @@ export const NoteSchema = new EntitySchema<NoteEntity, DataEntity>({
     {
       name: "Note_scope_slug_unique",
       expression:
-        "create unique index `Note_scope_slug_unique` on `Note` (coalesce(`daemon_slug`, ''), coalesce(`mode_id`, ''), coalesce(`user_id`, ''), coalesce(`buffer_id`, ''), coalesce(`turn_id`, ''), `slug`)",
+        "create unique index `Note_scope_slug_unique` on `Note` (coalesce(`daemon_slug`, ''), coalesce(`mode_id`, ''), coalesce(`user_id`, ''), `slug`)",
     },
   ],
   filters: {
@@ -107,20 +108,9 @@ export const NoteSchema = new EntitySchema<NoteEntity, DataEntity>({
       nullable: true,
       deleteRule: "cascade",
     },
-    buffer: {
-      kind: "m:1",
-      entity: () => BufferEntity,
-      inversedBy: (buffer) => buffer.notes,
-      nullable: true,
-      deleteRule: "cascade",
-    },
-    turn: {
-      kind: "m:1",
-      entity: () => TurnEntity,
-      inversedBy: (turn) => turn.notes,
-      nullable: true,
-      deleteRule: "cascade",
-    },
+    buffers: { kind: "m:n", entity: () => BufferEntity, mappedBy: (buffer) => buffer.notes },
+    turns: { kind: "m:n", entity: () => TurnEntity, mappedBy: (turn) => turn.notes },
+    threads: { kind: "m:n", entity: () => ThreadEntity, mappedBy: (thread) => thread.notes },
     parent: { kind: "m:1", entity: () => NoteEntity, nullable: true, deleteRule: "cascade" },
     children: { kind: "1:m", entity: () => NoteEntity, mappedBy: (note) => note.parent },
     traits: { type: types.json, defaultRaw: `'[]'` },
@@ -136,4 +126,14 @@ export const NoteSchema = new EntitySchema<NoteEntity, DataEntity>({
   },
 });
 
-export default { type: "note", schema: NoteSchema, entity: NoteEntity, repository: NoteRepository };
+const twitch = new Vector().open("/before/datamap/migrate/2026.12.1", (ctx) =>
+  ctx.migrate.rebuilding("Note"),
+);
+
+export default {
+  type: "note",
+  schema: NoteSchema,
+  entity: NoteEntity,
+  repository: NoteRepository,
+  twitch,
+};

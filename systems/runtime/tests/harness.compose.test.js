@@ -178,4 +178,31 @@ specimen.describe("the composer — every request rebuilt from TOOLED · PRIMED 
     console.log(JSON.stringify(system, null, 2));
     specimen.expect(system).toEqual({});
   });
+
+  specimen.it("a child thread — its parent's TOOLED · PRIMED · HARNESSED are read at each request, its own loads lie on top; nothing is copied", async () => {
+    const parent = await ask({ TOOLED: { [FS]: "eager", [`${FS}/delete`]: "none" }, PRIMED: { [HARVEST]: "eager" } });
+    parent.trait.HARNESSED = { ...parent.trait.HARNESSED, effort: "high" };
+    const child = await scenario.createThread();
+    child.parent = parent;
+    Object.assign(child.trait, { TOOLED: { [`${FS}/write`]: "none" }, PRIMED: {} });
+    await scenario.em.flush();
+    scenario.em.clear();
+    const fs = (names) => names.filter((name) => name.startsWith("runtime_harness_runtime_fs_")).sort();
+    const first = await again(child);
+    specimen.expect(fs(first.declared)).toEqual([
+      "runtime_harness_runtime_fs_find",
+      "runtime_harness_runtime_fs_move",
+      "runtime_harness_runtime_fs_read",
+      "runtime_harness_runtime_fs_stat",
+      "runtime_harness_runtime_fs_tree",
+    ]);
+    specimen.expect(first.system["tactics/harvest/archivist"]).toBe("ARCHIVIST");
+    specimen.expect(captured.settings).toEqual({ effort: "high" });
+    await scenario.dewey.harness.tool.unload({ thread: parent.id, references: [`${FS}/move`] });
+    scenario.em.clear();
+    const next = await again(child);
+    specimen.expect(fs(next.declared)).not.toContain("runtime_harness_runtime_fs_move");
+    specimen.expect((await stored(child)).TOOLED).toEqual({ [`${FS}/write`]: "none" });
+    specimen.expect((await stored(child)).PRIMED).toEqual({});
+  });
 });

@@ -1,13 +1,8 @@
 {
-  "version": "2026.11.6",
+  "version": "2026.12.1",
   "nodeModulesDir": "auto",
   "importMap": "./import_map.json",
   "exclude": ["./testament", "./docs"],
-  "compilerOptions": {
-    "jsx": "react",
-    "jsxFactory": "React.createElement",
-    "jsxFragmentFactory": "React.Fragment",
-  },
   "workspace": [
     "./systems/runtime",
     "./systems/anima",
@@ -78,6 +73,11 @@
   "allowScripts": {
     "allow": [],
     "deny": ["npm:argon2", "npm:esbuild", "npm:svelte-preprocess", "npm:fsevents"],
+  },
+  "compilerOptions": {
+    "jsx": "react",
+    "jsxFactory": "React.createElement",
+    "jsxFragmentFactory": "React.Fragment",
   },
 }
 

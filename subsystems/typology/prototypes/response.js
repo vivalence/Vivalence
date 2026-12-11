@@ -20,6 +20,9 @@ export class Response {
         if (done) return controller.close();
         controller.enqueue(value instanceof Uint8Array ? value : encoder.encode(String(value)));
       },
+      async cancel() {
+        await iterator.return?.();
+      },
     });
     return this;
   }

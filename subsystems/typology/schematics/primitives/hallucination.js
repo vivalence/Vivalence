@@ -295,16 +295,28 @@ export const Tool = v.object({
   output: v.unknown().optional(),
 });
 
+export const EFFORTS = ["none", "low", "medium", "high"];
+export const Effort = v.enum(EFFORTS);
+
 export const Settings = v.object(
   {
     maxTokens: v.integer().optional(),
-    thinking: v.boolean().optional(),
-    thinkingBudget: v.integer().optional(),
+    effort: Effort.optional().desc("how hard the faculty thinks: one of the efforts it declares").example("low"),
     temperature: v.number().optional(),
     tool_choice: v.record(v.string(), v.unknown()).optional(),
   },
   { additionalProperties: true },
 );
+
+export const Speech = {};
+Speech.Settings = v.object(
+  {
+    language: v.array(v.string()).optional().desc("the languages spoken, likeliest first").example(["it"]),
+    speed: v.number({ exclusiveMinimum: 0 }).optional().desc("the pace, a ratio of the voice's own; refused LOUD outside the faculty's limits").example(0.9),
+    delivery: v.string({ minLength: 1 }).optional().desc("how the words are said, in plain words; refused LOUD when the faculty lacks it").example("warm, unhurried"),
+  },
+  { additionalProperties: true },
+).desc("the three every mouth maps; the rest pass through opaque").example({ speed: 0.9, stability: 0.3 });
 
 export const Output = v.object({
   schema: v.object({}, { additionalProperties: true }).optional(),
@@ -334,6 +346,7 @@ export const Faculty = v.object({
     .desc('Who runs the weights behind a broker; one per faculty, never a fallback. Example: "groq"'),
   tune: Tune,
   context: v.integer().optional(),
+  thinking: v.array(Effort, { minItems: 1 }).optional().desc("the efforts this faculty can run; absent, it never thinks").example(["low", "medium", "high"]),
   options: v.integer({ minimum: 2 }).optional().desc("Depth — the largest answer space one choice question may carry. Example: 255"),
   choices: v.union([v.integer({ minimum: 1 }), v.null()]).optional().desc("Width — questions in one choice render; null unbounded. Example: 1"),
   channels: Channels,
@@ -584,7 +597,7 @@ Hallucination.speech = v.object({
     .optional()
     .desc('On stream: text, or an async iterable of text. Example: "buongiorno"'),
   turns: v.array(Turn, { default: [] }).desc("On render: the turns whose text parts are spoken."),
-  settings: Settings.optional().desc('Provider knobs, opaque. Example: { voice: "aria" }'),
+  settings: Speech.Settings.optional(),
 });
 
 Hallucination.call = v.object({

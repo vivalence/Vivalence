@@ -12,7 +12,7 @@ const STARTER = {
 };
 const FILLED = {
   HARNESSED: { tier: "fast", effort: "low", rounds: 6, slugging: "deep" },
-  CONVERSATIONAL: { language: ["it"], hear: {}, speak: {}, call: {}, polish: { engaged: false } },
+  CONVERSATIONAL: { language: ["it"], hear: {}, speak: {}, call: {}, actor: { tier: "actor", window: 15, primed: {} }, director: { tier: "director" }, polish: { engaged: false, deadline: 3000 } },
   TOOLED: { "/daemon/house/mode/teacher/dewey": "eager" },
   PRIMED: { "/daemon/house/mode/teacher/dewey/voice": "lazy" },
 };
@@ -25,7 +25,7 @@ specimen.describe("a thread's starter — each mode trait seeds its own twin on 
     scenario = await create();
     const { dewey } = scenario;
     dewey.module.primer = new Vector();
-    CONVERSATION(dewey);
+    CONVERSATION(dewey, scenario.daemon);
     TOOLING(dewey);
     PRIMER(dewey);
     dewey.trait = STARTER;

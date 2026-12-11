@@ -388,7 +388,7 @@ specimen.describe("Note — one class, daemon nullable", { sanitizeResources: fa
 
   specimen.it("the unique is a single expression index", async () => {
     const [index] = await rig.orm.em.getConnection().execute(`select sql from sqlite_master where name = 'Note_scope_slug_unique'`);
-    specimen.expect(index?.sql).toMatch(/coalesce\(`daemon_slug`, ''\), coalesce\(`mode_id`, ''\), coalesce\(`user_id`, ''\), coalesce\(`buffer_id`, ''\), coalesce\(`turn_id`, ''\), `slug`/);
+    specimen.expect(index?.sql).toMatch(/coalesce\(`daemon_slug`, ''\), coalesce\(`mode_id`, ''\), coalesce\(`user_id`, ''\), `slug`/);
   });
 });
 

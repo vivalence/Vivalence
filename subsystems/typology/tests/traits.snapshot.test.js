@@ -19,9 +19,9 @@ describe("snapshot: thread traits", () => {
     expect(pojo.properties.depth.default).toBe(1);
   });
 
-  it("captures the thread vocabulary — eight names, each defaulted", () => {
+  it("captures the thread vocabulary — ten names, each defaulted", () => {
     const { pojo } = snapshot(v.traits.thread, { base, locate: "trait-thread.snapshot.json", parse: (schema) => schema });
-    expect(Object.keys(pojo.properties)).toEqual(["LABELED", "HARNESSED", "CONVERSATIONAL", "TOOLED", "PRIMED", "AIMED", "MASKED", "QUEUEING"]);
+    expect(Object.keys(pojo.properties)).toEqual(["LABELED", "HARNESSED", "CONVERSATIONAL", "TOOLED", "PRIMED", "AIMED", "MASKED", "QUEUEING", "ACTED", "DIRECTED"]);
     expect(pojo.properties.HARNESSED.properties.rounds.default).toBe(12);
   });
 });

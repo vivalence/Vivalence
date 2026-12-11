@@ -60,6 +60,7 @@ const world = (held = {}) => {
     $turns: atom(held.turns ?? []),
     $buffers: atom([]),
   };
+  thread.$conversed = thread.$turns;
   const terminal = {
     id: "t1",
     $thread: atom(thread),

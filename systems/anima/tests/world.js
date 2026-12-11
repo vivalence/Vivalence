@@ -82,6 +82,7 @@ export const world = () => {
       ]),
     ]),
   });
+  thread.$conversed = thread.$turns;
   const seated = (index, held) => {
     const terminal = {
       id: `terminal-${index + 1}`,

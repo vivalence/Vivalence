@@ -267,7 +267,7 @@ export const ROWS = [
 
 export function Journal(props) {
   const terminal = ambient.terminal.consume();
-  const turns = from(props.thread.$turns);
+  const turns = from(props.thread.$conversed);
   const buffers = from(props.thread.$buffers);
   const activities = from(props.thread.$activities);
   const records = from(terminal.controller.stdout.$history);

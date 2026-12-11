@@ -45,6 +45,8 @@ specimen.describe("call integration — /harness/call: heard turns and replies s
 
   specimen.it("a spoken turn is answered aloud; every packet is the call's family", async () => {
     const thread = await scenario.createThread();
+    thread.trait.CONVERSATIONAL = { ...thread.trait.CONVERSATIONAL, polish: { engaged: true } };
+    await scenario.em.flush();
     const packets = [];
     for await (const packet of await scenario.dewey.harness.call.stream({ source: microphone(["ciao"]), thread: thread.id }))
       packets.push(packet);

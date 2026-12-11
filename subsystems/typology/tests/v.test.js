@@ -310,7 +310,7 @@ specimen.describe("v", () => {
       .check({ user: "u", mode: "m", trait: { progress: { level: 3 } } })).toBe(true);
   });
   specimen.it("an entity's vocabulary is ONE schema — its names are its properties", () => {
-    specimen.expect(Object.keys(v.thread.traits.properties)).toEqual(["LABELED", "HARNESSED", "CONVERSATIONAL", "TOOLED", "PRIMED", "AIMED", "MASKED", "QUEUEING"]);
+    specimen.expect(Object.keys(v.thread.traits.properties)).toEqual(["LABELED", "HARNESSED", "CONVERSATIONAL", "TOOLED", "PRIMED", "AIMED", "MASKED", "QUEUEING", "ACTED", "DIRECTED"]);
     specimen.expect(Object.keys(v.user.traits.properties)).toEqual(["HOME", "DOCKED", "THEMED"]);
     specimen.expect(v.thread.trait).toBeUndefined();
   });

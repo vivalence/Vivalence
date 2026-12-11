@@ -117,19 +117,20 @@ specimen.describe("entities — Surface · File · Buffer · Turn · Note", () =
     specimen.expect(heard).toEqual([{ hook: "afterFlush", changeSets: [], collections: ["turns"] }]);
   });
 
-  specimen.it("a Note hangs on a buffer or a turn, never both required; the scope index admits one slug per carrier", async () => {
-    const { em, repos, fixtures } = scenario;
+  specimen.it("a Note hangs on buffers and turns, many to many; the scope index admits one slug per daemon · mode · user", async () => {
+    const { em, repos } = scenario;
     const buffer = await repos.buffer.findOneOrFail({ data: { fen: "start" } });
     const turn = await repos.turn.findOneOrFail({ role: "assistant" });
-    const onBuffer = await repos.note.create({ slug: "margin", buffer });
-    const onTurn = await repos.note.create({ slug: "margin", turn });
+    const margin = await repos.note.create({ slug: "margin" });
+    buffer.notes.add(margin);
+    turn.notes.add(margin);
     await em.flush();
 
-    specimen.expect((await reload(em, BufferEntity, buffer.id, ["notes"])).notes.getItems().map((held) => held.id)).toEqual([onBuffer.id]);
-    specimen.expect((await reload(em, TurnEntity, turn.id, ["notes"])).notes.getItems().map((held) => held.id)).toEqual([onTurn.id]);
-    specimen.expect((await reload(em, NoteEntity, onBuffer.id)).turn).toBe(null);
+    specimen.expect((await reload(em, BufferEntity, buffer.id, ["notes"])).notes.getItems().map((held) => held.id)).toEqual([margin.id]);
+    specimen.expect((await reload(em, TurnEntity, turn.id, ["notes"])).notes.getItems().map((held) => held.id)).toEqual([margin.id]);
+    specimen.expect((await reload(em, NoteEntity, margin.id, ["buffers", "turns"])).buffers.getItems().map((held) => held.id)).toEqual([buffer.id]);
 
-    await repos.note.create({ slug: "margin", buffer });
+    await repos.note.create({ slug: "margin" });
     await specimen.expect(em.flush()).rejects.toThrow(UniqueConstraintViolationException);
     em.clear();
   });

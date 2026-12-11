@@ -9,6 +9,7 @@ export const strip = (cortex) =>
     context: faculty.context,
     ...(faculty.options !== undefined && { options: faculty.options }),
     ...(faculty.choices !== undefined && { choices: faculty.choices }),
+    ...(faculty.thinking !== undefined && { thinking: faculty.thinking }),
     channels: bare(faculty.channels),
     ...(faculty.provider && { provider: faculty.provider }),
   }));

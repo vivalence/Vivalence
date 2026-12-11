@@ -1,5 +1,5 @@
 // Bidirectional translation: vivalence turns/parts ↔ Anthropic messages API
-import { belt } from "@vivalence/typology";
+import { belt, v } from "@vivalence/typology";
 
 // --- outbound: turns/parts → Anthropic format ---
 
@@ -96,6 +96,14 @@ export function buildParams(model, request, stream = false) {
   }));
   const system = [...sections.map((section) => section.block), ...hoisted];
   const settings = request.settings ?? {};
+  const thinks = model.thinking.some((level) => level !== "none");
+  const effort =
+    settings.effort ??
+    v.primitives.hallucination.EFFORTS.find((level) => model.thinking.includes(level));
+  if (!model.thinking.includes(effort))
+    throw new Error(
+      `[anthropic] '${model.id}' thinks at ${model.thinking.join(" · ")}, not ${effort}`,
+    );
   const marks = new Set(request.cache?.marks ?? []);
   const structured = request.output?.schema;
   const tool_choice = structured ? { type: "auto" } : settings.tool_choice;
@@ -103,16 +111,16 @@ export function buildParams(model, request, stream = false) {
     model: model.id,
     system,
     messages,
-    max_tokens: settings.maxTokens ?? (model.thinking ? (stream ? 64000 : 16000) : 8192),
+    max_tokens: settings.maxTokens ?? (thinks ? (stream ? 64000 : 16000) : 8192),
   };
   for (const section of sections)
     if (marks.has(section.key)) section.block.cache_control = { type: "ephemeral" };
   if (marks.has("context") && system.length) system.at(-1).cache_control = { type: "ephemeral" };
   if (stream) params.stream = true;
-  if (model.thinking && settings.effort === "none") params.thinking = { type: "disabled" };
-  else if (model.thinking) {
+  if (thinks && effort === "none") params.thinking = { type: "disabled" };
+  else if (thinks) {
     params.thinking = { type: "adaptive", display: "summarized" };
-    if (settings.effort) params.output_config = { effort: settings.effort };
+    params.output_config = { effort };
   }
   if (request.tools?.length) {
     params.tools = translateTools(request.tools);

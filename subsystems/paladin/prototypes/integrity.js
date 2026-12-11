@@ -24,6 +24,11 @@ export const TRAITS = {
   SELFEVIDENT: null,
   CONVERSATION: null,
   CONVERSATIONAL: null, //deprecated
+  EMBEDDING: null,
+};
+
+export const INFERRED = {
+  EMBEDDING: ["HARNESS", "HARNESSED", "CONVERSATION", "CONVERSATIONAL"],
 };
 
 const SCHEMATICS = { domain: v.primitives.kernel.Domain };
@@ -42,6 +47,10 @@ export const RULES = [
   ...Object.entries(TRAITS)
     .filter(([, prototype]) => prototype)
     .map(([name, prototype]) => [(module) => traits(module).includes(name) && module[prototype] === undefined, fault(() => `${name}: no ${prototype} export`)]),
+  ...Object.entries(INFERRED).map(([name, bearers]) => [
+    (module) => !traits(module).includes(name) && bearers.some((bearer) => traits(module).includes(bearer)),
+    (module) => ({ ...module, manifest: { ...module.manifest, traits: [...traits(module), name] } }),
+  ]),
 ];
 
 export const probe = (rules) => (module, span) =>

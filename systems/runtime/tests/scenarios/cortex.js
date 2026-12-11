@@ -2,7 +2,7 @@ import { Aperture, contexts, Cortex, Mode, Path, shard, Span, Twitch, Vector } f
 import { seed, tiers, faculties } from "./fixtures.js";
 
 import { traits } from "@vivalence/runtime";
-const { HARNESS } = traits.mode;
+const { HARNESS, EMBEDDING } = traits.mode;
 
 export async function create({ harness, faculties: extra = [] } = {}) {
   const { orm, em, datamap, entities, runtime, twitch, fixtures, held } = await seed();
@@ -39,6 +39,7 @@ export async function create({ harness, faculties: extra = [] } = {}) {
 
   daemon.aperture.use(shard.context.spread(contexts.daemonDie, daemon));
 
+  EMBEDDING(dewey, daemon);
   const finalizer = HARNESS(dewey, daemon);
   if (typeof finalizer === "function") await finalizer();
   datamap.registerSubscriber(dewey.twitch);

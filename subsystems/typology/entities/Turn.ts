@@ -145,7 +145,14 @@ export const TurnSchema = new EntitySchema<TurnEntity, DataEntity>({
       joinColumns: ["turn_id"],
       inverseJoinColumns: ["symbol_id"],
     },
-    notes: { kind: "1:m", entity: () => NoteEntity, mappedBy: (note) => note.turn },
+    notes: {
+      kind: "m:n",
+      entity: () => NoteEntity,
+      owner: true,
+      pivotTable: "turn_notes",
+      joinColumns: ["turn_id"],
+      inverseJoinColumns: ["note_id"],
+    },
   },
 });
 

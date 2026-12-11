@@ -360,12 +360,12 @@ specimen.describe("harness filing — a file part reaches a faculty as its bytes
     });
     const note = await scenario.entities.note.create({
       slug: `seen.${thread.id}`,
-      turn: turn.id,
       mode: scenario.dewey.id,
       daemon: scenario.daemon.slug,
     });
     turn.literals.add(literal);
     turn.symbols.add(symbol);
+    turn.notes.add(note);
     await scenario.em.flush();
     scenario.em.clear();
     await scenario.dewey.harness.dialogue.render({

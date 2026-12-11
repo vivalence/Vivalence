@@ -113,6 +113,7 @@ const seated = (repl, turns = []) => {
     $turns: atom(turns),
     $buffers: atom([]),
   };
+  thread.$conversed = thread.$turns;
   const lighthouse = {
     isAuthorized: true,
     status: { code: "VERIFIED" },

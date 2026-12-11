@@ -2,6 +2,7 @@ export { entity } from "./entity.js";
 export { buffer } from "./buffer.js";
 export { thread } from "./thread.js";
 export { literal } from "./literal.js";
+export { note } from "./note.js";
 export { symbol } from "./symbol.js";
 export { mode } from "./mode.js";
 export { primer } from "./primer.js";

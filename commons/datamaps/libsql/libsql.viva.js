@@ -40,7 +40,7 @@ async function provider(datamap, options) {
     const read = (sql) => orm.em.getConnection().execute(sql);
     const stood = migrate.reached(await migrator.getExecuted(), datamap.version);
     const arrived = stood !== datamap.version;
-    options.twitch.branch("/before/datamap/migrate").use(migrate.before(read, arrived));
+    options.twitch.branch("/before/datamap/migrate").use(migrate.before(read, arrived, orm.schema));
     options.twitch.branch("/after/datamap/migrate").use(migrate.after(orm, datamap.version));
 
     for (const release of migrate.releases(options.twitch, stood, datamap.version)) {

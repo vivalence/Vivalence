@@ -1,4 +1,5 @@
 import { TSMigrationGenerator } from "@mikro-orm/migrations";
+import { DatabaseSchema } from "@mikro-orm/sqlite";
 import { belt, steer } from "@vivalence/typology";
 
 const { compare, parse } = belt.release;
@@ -7,7 +8,7 @@ const creates = (table) => (sql) => sql.startsWith(`create table \`${table}\` `)
 
 const drops = (table) => (sql) => sql.startsWith(`drop table if exists \`${table}\``);
 
-export const before = (read, arrived) => async (ctx, next) => {
+export const before = (read, arrived, schema) => async (ctx, next) => {
   if (!arrived) return;
 
   const diff = ctx.input;
@@ -35,6 +36,21 @@ export const before = (read, arrived) => async (ctx, next) => {
       );
 
       diff.up = kept.some(creates(to)) ? swapped : [...statements, ...kept];
+    },
+
+    async rebuilding(table) {
+      const standing = await DatabaseSchema.create(schema.connection, schema.platform, schema.config);
+      const fromTable = standing.getTable(table);
+      const indexes = fromTable.getIndexes().map((index) => index.keyName);
+      const altering = (statement) =>
+        statement.startsWith(`alter table \`${table}\` `) ||
+        statement.includes(` on \`${table}\` (`) ||
+        indexes.some((name) => statement.startsWith(`drop index \`${name}\``));
+      if (!diff.up.some(altering)) return;
+
+      const toTable = schema.getTargetSchema().getTable(table);
+      const rebuilt = schema.helper.getAlterTempTableSQL({ toTable, fromTable, renamedColumns: {} });
+      diff.up = [...diff.up.filter((statement) => !altering(statement)), ...rebuilt];
     },
   };
 

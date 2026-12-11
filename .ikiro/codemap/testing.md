@@ -5,7 +5,7 @@ paths: ["**/tests/**", "**/specimen/**", "**/fixtures/**"]
 # testing — scenarios are the rigs, specimen is the toolbox
 
 - Fewer, richer. A life-sized scenario gates. A new break is a fixture entry, never a file.
-- An expectation never spells a value. It is read off the fixture or the live value.
+- An expectation, a message too, reads the fixture or live value, never a literal.
 - A reader of the world's files lands with one fixture the world made.
 - A suite on a live port runs only if it listens: `{ ignore: !listening }`.
 - An `/after` twitch is detached. Probe after it drains.

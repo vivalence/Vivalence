@@ -140,6 +140,6 @@ specimen.describe("Thread", () => {
     specimen.expect([seen.trait.TOOLED, seen.trait.PRIMED]).toEqual([{}, {}]);
     specimen.expect(written.traits).toEqual(["HARNESSED", "CONVERSATIONAL"]);
     specimen.expect(written.trait.HARNESSED).toEqual({ tier: "fast", effort: "low", rounds: 21, slugging: "deep" });
-    specimen.expect(written.trait.CONVERSATIONAL).toEqual({ language: [], hear: {}, speak: {}, call: {}, polish: { engaged: true } });
+    specimen.expect(written.trait.CONVERSATIONAL).toEqual({ language: [], hear: {}, speak: {}, call: {}, actor: { tier: "actor", window: 15, primed: {} }, director: { tier: "director" }, polish: { engaged: false, deadline: 3000 } });
   });
 });

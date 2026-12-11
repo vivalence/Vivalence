@@ -10,9 +10,9 @@ when_to_use: >-
 
 ## prepare
 
-- Read the subject whole: the quest, `jj diff -r <change>`, or the drill's locks. My hunks pass connoisseur first.
-- One concern per stop, titled in his words as a thing to do, 5 to 12 stops, in flow order: entity, contract, datamap, remote, UI.
-- Mechanical hunks, tests and names he knows go into one closing table.
+- Read it whole: the quest, `jj diff -r <change>`, the drill's locks. No quest: write one first.
+- One concern per stop, titled in his words as a thing to do, 3 to 6 stops, in flow order: entity, contract, datamap, remote, UI; a trait: mode, runtime, surface.
+- Mechanical hunks, tests, names he knows: one closing table.
 - An open fork is asked before its stop.
 
 ## a stop
@@ -32,9 +32,9 @@ the code after · the caller, whole · one real entity's `toPOJO()`, printed now
 S3/8: amen, or what changes?
 ````
 
-- Every fence names a repo path and holds code as it will stand, copied from what ran.
+- A fence: the target file, code whole as it ran, a vector with its signature.
 - A chain is one fence in call order.
-- Each name is shown at its familiarity level, the lowest first.
+- Each name at its familiarity level, the lowest first.
 - No fork, no lean, no `go?` inside a stop.
 
 ## his answer

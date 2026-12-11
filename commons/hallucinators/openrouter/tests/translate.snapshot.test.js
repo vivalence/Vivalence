@@ -24,11 +24,11 @@ function pin(subject, file) {
   return pojo;
 }
 
-const strong = { id: "openai/gpt-5.1", tune: [0.9, 0.3, 0.5], thinking: true };
+const strong = { id: "openai/gpt-5.1", tune: [0.9, 0.3, 0.5], thinking: ["none", "low", "medium", "high"] };
 const light = {
   id: "google/gemini-2.5-flash-lite",
   tune: [0.1, 1.0, 0.5],
-  thinking: false,
+  thinking: ["none"],
 };
 
 const LookupInputSchema = {
@@ -51,7 +51,7 @@ specimen.describe(
   "openrouter translate snapshot — pure outbound/inbound pins, offline",
   () => {
     specimen.it("a faculty with an upstream pins the request to it, no fallback", () => {
-      const seat = { id: "oss-groq", model: "openai/gpt-oss-120b", upstream: "groq", tune: [0.4, 1.0, 0.4], thinking: true };
+      const seat = { id: "oss-groq", model: "openai/gpt-oss-120b", upstream: "groq", tune: [0.4, 1.0, 0.4], thinking: ["none", "low", "medium", "high"] };
       const pinned = buildParams(seat, conversation);
       specimen.expect(pinned.model).toBe("openai/gpt-oss-120b");
       specimen.expect(pinned.provider).toEqual({ only: ["groq"], allow_fallbacks: false });

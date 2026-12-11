@@ -12,7 +12,7 @@ import * as soma from "./soma.js";
 import * as steer from "../steer/index.js";
 import * as verbatim from "./verbatim.js";
 import * as entities from "../../schematics/entities/index.js";
-import { Usage } from "../../schematics/primitives/track.js";
+import { Hallucination, Usage } from "../../schematics/primitives/track.js";
 
 export const signalOf = (name) => new ToolCall(name).signal;
 export const nameOf = (steps) => new ToolCall(steps).name;
@@ -190,6 +190,8 @@ const now = () => performance.timeOrigin + performance.now();
 
 const USAGE = new Vector().open("usage", record(Usage));
 
+const HALLUCINATION = new Vector().open("hallucination", record(Hallucination));
+
 const PARTED = [
   [
     (part) => typeof part.text === "string",
@@ -308,6 +310,7 @@ export async function* respond(faculty, streamOrRender, request, policy) {
   const { controller } = policy;
   const span = controller.stdout;
   policy.controller.start();
+  span.tracks(HALLUCINATION);
   span.log({ streamOrRender, faculty: faculty.type });
   let turns = request.turns;
   let rounds = 0;
@@ -322,18 +325,14 @@ export async function* respond(faculty, streamOrRender, request, policy) {
       let turn = null;
       const metered = meter(span, faculty, streamOrRender, rounds);
       let closed = "abort";
+      const sent = { ...declared(request, policy.tools), turns };
       try {
         for await (const packet of metered.flowed(
           gated(
             faculty,
             streamOrRender,
             deliver(
-              (signal) =>
-                pump[streamOrRender](
-                  faculty,
-                  { ...declared(request, policy.tools), turns },
-                  signal,
-                ),
+              (signal) => pump[streamOrRender](faculty, sent, signal),
               policy.backoff,
               span,
               controller.abort.signal,
@@ -356,9 +355,11 @@ export async function* respond(faculty, streamOrRender, request, policy) {
         closed = controller.abort.signal.aborted ? "abort" : "error";
         throw fault;
       } finally {
+        const closing = metered.closed(closed);
         span
           .log({ round: rounds, state: closed, usage: turn?.meta?.usage })
-          .usage(metered.closed(closed));
+          .usage(closing)
+          .hallucination({ subject: closing.subject, state: closed, request: sent, turn });
       }
       if (closed !== "tools") {
         yield { event: "/response/close", response: { meta: { ...turn?.meta, state: closed, rounds } } };
