@@ -1,6 +1,7 @@
 workflow:
   rules:
     - if: $CI_COMMIT_TAG =~ /^v[0-9]{4}\.[0-9]{2}\.[0-9]+$/
+    - if: $CI_COMMIT_BRANCH == "master"
 
 stages:
   - build
@@ -37,11 +38,11 @@ build-and-push:
 
     - |
       for image in viva runtime anima documentation; do
-        docker tag vivalence/$image:alpine $REGISTRY/vivalence/$image:alpine
         docker tag vivalence/$image:alpine $REGISTRY/vivalence/$image:$CI_COMMIT_SHORT_SHA
-        docker push $REGISTRY/vivalence/$image:alpine
         docker push $REGISTRY/vivalence/$image:$CI_COMMIT_SHORT_SHA
         if [ -n "$CI_COMMIT_TAG" ]; then
+          docker tag vivalence/$image:alpine $REGISTRY/vivalence/$image:alpine
+          docker push $REGISTRY/vivalence/$image:alpine
           docker tag vivalence/$image:alpine $REGISTRY/vivalence/$image:$CI_COMMIT_TAG
           docker push $REGISTRY/vivalence/$image:$CI_COMMIT_TAG
           docker tag vivalence/$image:alpine $REGISTRY/vivalence/$image:$VIVA_CHANNEL
@@ -54,7 +55,7 @@ deploy-anima:
   image: curlimages/curl:latest
   needs: [build-and-push]
   rules:
-    - if: $COOLIFY_TOKEN && $COOLIFY_BASE
+    - if: $CI_COMMIT_TAG && $COOLIFY_TOKEN && $COOLIFY_BASE
   script:
     - >-
       curl --fail -X POST -H "Authorization:Bearer $COOLIFY_TOKEN"
@@ -65,7 +66,7 @@ deploy-runtime:
   image: curlimages/curl:latest
   needs: [build-and-push]
   rules:
-    - if: $COOLIFY_TOKEN && $COOLIFY_BASE
+    - if: $CI_COMMIT_TAG && $COOLIFY_TOKEN && $COOLIFY_BASE
   script:
     - >-
       curl --fail -X POST -H "Authorization:Bearer $COOLIFY_TOKEN"

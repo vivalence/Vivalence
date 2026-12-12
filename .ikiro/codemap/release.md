@@ -7,7 +7,7 @@ paths: ["deno.jsonc", ".gitlab-ci.yml", "commons/datamaps/**", ".ikiro/cut/**"]
 - A rolling version is `YYYY.MM.N`: two-digit month, `N` counts that month's publishes from 0. An LTS version is `N.N.N`.
 - The one source is `deno.jsonc:2`. The tag is `v` + that version, never typed from memory.
 - A published version is never published again. A fix is `N + 1`.
-- A pipeline starts on a tag `vYYYY.MM.N` only. The tag's push deploys prod.
+- A pipeline starts on a tag `vYYYY.MM.N` or a push to master. Only the tag's push deploys prod and moves `:alpine`; master leaves `:<short sha>` to switch to by hand.
 
 Tag `v2026.11.1` and image `:v2026.11.1` never move. Image `:2026.11` moves on every tag of that month.
 
